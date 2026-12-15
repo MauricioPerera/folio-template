@@ -1,3 +1,4 @@
+import {i18n} from './i18n.js'
 import {newConcept,validId,reserved,relativeLink,resolveLink,assetPrefix,patchNote} from './okf.js'
 import {serialize,parseBlocks} from './blocks.js'
 import {fromTable} from './database.js'
@@ -22,9 +23,9 @@ export function readCSV(text) {
       if(c==='\n') { rows.push(row);row=[] }
     } else value+=c
   }
-  if(quoted) throw Error('Hay comillas sin cerrar en el CSV.')
+  if(quoted) throw Error(i18n('Hay comillas sin cerrar en el CSV.'))
   if(row.length || value) rows.push([...row,value])
-  if(!rows.length) throw Error('El CSV está vacío.')
+  if(!rows.length) throw Error(i18n('El CSV está vacío.'))
   const width=rows.reduce((n,r)=>Math.max(n,r.length),0)
   return rows.map(r=>r.concat(Array(width-r.length).fill('')))
 }
@@ -65,7 +66,7 @@ function convert(node) {
   const kind=node.nodeName
   if(kind==='BR') return '\n'
   if(kind==='PRE') return '\n'+serialize({type:'fence',value:node.textContent})+'\n'
-  if(kind==='IMG') return '!['+escapeLabel(node.getAttribute('alt')||'Imagen')+']('+(node.getAttribute('src')||'')+')'
+  if(kind==='IMG') return '!['+escapeLabel(node.getAttribute('alt')||i18n('Imagen'))+']('+(node.getAttribute('src')||'')+')'
   if(kind==='TABLE') {
     const rows=Array.from(node.rows,r=>Array.from(r.cells,c=>line(c.textContent)))
     return rows.length?'\n'+serialize({type:'table',rows})+'\n':''
@@ -86,7 +87,7 @@ function csvBlock(rows,name) {
   return serialize(db)
 }
 function offidia(doc,file,add,binaries,warn) {
-  if(doc?.format!=='offidia/notes' || !Array.isArray(doc.pages)) throw Error('Se esperaba un documento de Offidia.')
+  if(doc?.format!=='offidia/notes' || !Array.isArray(doc.pages)) throw Error(i18n('Se esperaba un documento de Offidia.'))
   const ids=new Map(doc.pages.map(p=>[p.id,crypto.randomUUID()]))
   const source=key=>doc.pages.find(p=>p.id===key)
   const link=id=>ids.has(id)?'['+escapeLabel(source(id).title)+']('+ids.get(id)+'.md)':''
@@ -101,8 +102,8 @@ function offidia(doc,file,add,binaries,warn) {
         const show=v=>f.options?.find(o=>o.id===v)?.name??source(v)?.title??(typeof v==='object'?JSON.stringify(v):String(v??''))
         return Array.isArray(cell)?cell.map(show).join(', '):show(cell)
       }))
-      if(props.length) lines.push(csvBlock(rows,p.title||'Datos'))
-      warn('Offidia: las bases se importan como texto y las filas también se conservan como páginas.')
+      if(props.length) lines.push(csvBlock(rows,p.title||i18n('Datos')))
+      warn(i18n('Offidia: las bases se importan como texto y las filas también se conservan como páginas.'))
     }
     for(const b of p.blocks||[]) {
       const text=b.html?convert(markup(b.html)).trim():String(b.text||'')
@@ -120,17 +121,17 @@ function offidia(doc,file,add,binaries,warn) {
           if(match) {
             path='media-'+crypto.randomUUID()+'.'+(b.name?.match(/\.([a-z0-9]+)$/i)?.[1]||match[1].split('/').at(-1))
             binaries.set(normalize(file.slice(0,file.lastIndexOf('/')+1)+path),Uint8Array.from(atob(match[2]),c=>c.charCodeAt(0)))
-          } else warn('Offidia: falta un adjunto integrado.')
+          } else warn(i18n('Offidia: falta un adjunto integrado.'))
         }
-        lines.push((b.type==='image'?'!':'')+'['+escapeLabel(b.name||b.caption||'Archivo')+']('+path+')')
+        lines.push((b.type==='image'?'!':'')+'['+escapeLabel(b.name||b.caption||i18n('Archivo'))+']('+path+')')
       } else {
         if(text || b.url || b.label) lines.push(text||b.url||b.label)
-        warn('Offidia: bloque simplificado u omitido · '+b.type)
+        warn(i18n('Offidia: bloque simplificado u omitido · ')+b.type)
       }
     }
-    add({file,id:ids.get(p.id),title:line(p.title)||'Sin título',body:lines.join('\n'),parent:ids.get(p.parent),offidia:true})
+    add({file,id:ids.get(p.id),title:line(p.title)||i18n('Sin título'),body:lines.join('\n'),parent:ids.get(p.parent),offidia:true})
   }
-  warn('Offidia: se convierten las páginas activas. No se transfieren historial, reglas, comentarios ni ajustes.')
+  warn(i18n('Offidia: se convierten las páginas activas. No se transfieren historial, reglas, comentarios ni ajustes.'))
 }
 
 async function unpack(files) {
@@ -138,7 +139,7 @@ async function unpack(files) {
   let size=0,count=0
   function check(n) {
     size+=n
-    if(size>40*1024*1024 || ++count>600) throw Error('El lote supera 40 MiB descomprimidos o 600 entradas.')
+    if(size>40*1024*1024 || ++count>600) throw Error(i18n('El lote supera 40 MiB descomprimidos o 600 entradas.'))
   }
   function take(name,bytes,depth) {
     const path=normalize(name)
@@ -151,12 +152,12 @@ async function unpack(files) {
       }})
       for(const [key,value] of Object.entries(data)) take(key,value,depth+1)
     } else {
-      if(entries.has(path)) throw Error('Ruta repetida: '+path)
+      if(entries.has(path)) throw Error(i18n('Ruta repetida: ')+path)
       entries.set(path,bytes)
     }
   }
   for(const f of files) {
-    if(f.size>40*1024*1024) throw Error('El archivo supera 40 MiB.')
+    if(f.size>40*1024*1024) throw Error(i18n('El archivo supera 40 MiB.'))
     if(!/\.zip$/i.test(f.name)) check(f.size)
     take(f.webkitRelativePath||f.name,new Uint8Array(await f.arrayBuffer()),0)
   }
@@ -187,7 +188,7 @@ export async function prepare(files,{parseNote,encodeNote,okfEnabled=false,exist
       if(/\.(csv|tsv)$/i.test(file)) {
         const rows=readCSV(text)
         add({file,title,body:csvBlock(rows,title)})
-        warn('CSV: las celdas se conservan como texto, incluidos los ceros iniciales.')
+        warn(i18n('CSV: las celdas se conservan como texto, incluidos los ceros iniciales.'))
       } else if(/\.json$/i.test(file)) offidia(JSON.parse(text),file,add,binaries,warn)
       else if(/\.html?$/i.test(file)) {
         const json=/<script\b[^>]*\btype=["']application\/offidia\+json["'][^>]*>([\s\S]*?)<\/script>/i.exec(text)
@@ -206,7 +207,7 @@ export async function prepare(files,{parseNote,encodeNote,okfEnabled=false,exist
           root.querySelectorAll('title').forEach(n=>n.remove())
           const body=convert(root.querySelector('article')||root).replace(/\n\s*\n+/g,'\n').trim()
           add({file,title:name,body})
-          warn('HTML: se convierte el contenido a Markdown sin scripts ni diseño original.')
+          warn(i18n('HTML: se convierte el contenido a Markdown sin scripts ni diseño original.'))
         }
       } else if(text.startsWith('---\n') && parseNote(text,title).okf) {
         const source=parseNote(text,title)
@@ -219,7 +220,7 @@ export async function prepare(files,{parseNote,encodeNote,okfEnabled=false,exist
       } else {
         const fm=/^---\n([\s\S]*?)\n---\n/.exec(text)
         const name=fm?.[1].match(/^title:\s*(.*)$/m)?.[1]?.replace(/^["']|["']$/g,'')
-        if(fm) warn('Obsidian: las propiedades YAML se conservan como texto.')
+        if(fm) warn(i18n('Obsidian: las propiedades YAML se conservan como texto.'))
         add({file,title:name||title,body:text.replace(/\n$/,'')})
       }
       used.add(file)
@@ -229,11 +230,11 @@ export async function prepare(files,{parseNote,encodeNote,okfEnabled=false,exist
   const taken=new Set(existing.map(id=>id.toLowerCase()))
   const copy=notes.some(n=>n.source && taken.has(n.original.toLowerCase()))
   const prefix=copy?'importacion-'+crypto.randomUUID().slice(0,8)+'/':''
-  if(copy) warn('Hay rutas repetidas. Las notas OKF se copiarán a '+prefix)
+  if(copy) warn(i18n('Hay rutas repetidas. Las notas OKF se copiarán a ')+prefix)
   for(const n of notes) if(n.source) {
     const id=prefix+n.original
     if(validId(id) && !taken.has(id.toLowerCase())) n.id=id
-    else warn('Se asignó un identificador nuevo a '+n.file)
+    else warn(i18n('Se asignó un identificador nuevo a ')+n.file)
     taken.add(n.id.toLowerCase())
     conceptPaths.set(n.original,n)
   }
@@ -291,12 +292,12 @@ export async function prepare(files,{parseNote,encodeNote,okfEnabled=false,exist
         for(const f of b.schema.fields) if(f.type==='relation') {
           const owner=f.target.slice(0,f.target.lastIndexOf('/')),key=f.target.split('/').at(-1)
           if(remap(owner)) f.target=remap(owner)+'/'+key
-          else warn('Falta la página de destino de una relación.')
+          else warn(i18n('Falta la página de destino de una relación.'))
         }
       }
       if(b.type==='mirror') {
         if(remap(b.owner)) b.owner=remap(b.owner)
-        else warn('Falta el original de un bloque sincronizado.')
+        else warn(i18n('Falta el original de un bloque sincronizado.'))
       }
       if(!['text','heading','task','bullet','quote'].includes(b.type)) {output.push(serialize(b));continue}
       let value=n.source?b.value.replace(/^(\s{0,3}\[[^\]]+\]:\s*)(\S+)/,(_,prefix,url)=>prefix+rewrite(n,url)):b.value.replace(/(!?)\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g,(_,bang,dest,label)=>bang+'['+(label||dest)+']('+dest+')')
@@ -314,27 +315,27 @@ export async function prepare(files,{parseNote,encodeNote,okfEnabled=false,exist
         if(target) result+=bang+'['+(label||target.title)+']('+(n.source?rewrite(n,url):relativeLink(n.id,target.id))+')'
         else if(binaries.has(path) && (!n.source || !textExt.test(path))) {
           const data=binaries.get(path)
-          if(data.length>10*1024*1024) {warn('Adjunto mayor de 10 MiB: '+raw);result+=m[0];continue}
+          if(data.length>10*1024*1024) {warn(i18n('Adjunto mayor de 10 MiB: ')+raw);result+=m[0];continue}
           if(!mapped.has(path)) mapped.set(path,await asset(data,path))
           const a=mapped.get(path)
           assets.set(a.name,a)
           used.add(path)
           result+=bang+'['+(label||plainName(raw))+']('+assetPrefix(n.id)+a.name+')'
         } else {
-          if(!notes.some(p=>raw===p.id+'.md')) warn('Enlace local sin resolver: '+raw)
+          if(!notes.some(p=>raw===p.id+'.md')) warn(i18n('Enlace local sin resolver: ')+raw)
           result+=m[0]
         }
       }
       b.value=result+value.slice(start)
       output.push(serialize(b))
     }
-    const title=line(n.title)||'Sin título'
+    const title=line(n.title)||i18n('Sin título')
     const text=n.source?remapFields(n,encodeNote(n.title,meta,output,n.source)):
       okfEnabled?newConcept(title,meta,output):encodeNote(title,meta,output)
-    if(text.length>2000000) throw Error('Página mayor del límite: '+n.title)
+    if(text.length>2000000) throw Error(i18n('Página mayor del límite: ')+n.title)
     pages.push({id:n.id,text})
   }
-  for(const file of entries.keys()) if(!used.has(file)) warn('Archivo omitido: '+file)
-  if(pages.length+assets.size>250) throw Error('El lote supera las 250 páginas y adjuntos. Divide la importación.')
+  for(const file of entries.keys()) if(!used.has(file)) warn(i18n('Archivo omitido: ')+file)
+  if(pages.length+assets.size>250) throw Error(i18n('El lote supera las 250 páginas y adjuntos. Divide la importación.'))
   return {pages,assets:[...assets.values()],warnings:[...messages]}
 }

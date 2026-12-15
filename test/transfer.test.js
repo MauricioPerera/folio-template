@@ -39,7 +39,7 @@ test('Importación por lote, ZIP, enlaces, adjuntos y exportaciones', {timeout:3
   const {chromium}=createRequire(import.meta.url)(process.env.FOLIO_PW)
   const browser=await chromium.launch({executablePath:process.env.FOLIO_BROWSER})
   t.after(()=>browser.close())
-  const tab=await browser.newPage({viewport:{width:1280,height:900}})
+  const tab=await browser.newPage({locale:'es-MX',viewport:{width:1280,height:900}})
   tab.setDefaultTimeout(20000)
   const errors=[]
   tab.on('pageerror',e=>errors.push(e.message))

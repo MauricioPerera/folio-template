@@ -1,4 +1,4 @@
-# Aportes y agentes en Folio 0.7
+# Aportes y agentes en Folio 0.8
 
 Un aporte registra lo que una fuente dice sobre una entidad de un proyecto. Un agente puede aportar el plazo de una oferta, otro puede aportar una referencia al documento y un tercero puede consultar ambos desde Folio. Cada uno opera con sus propios permisos. Solo necesitan acordar cómo identificar el proyecto, la entidad y los campos que quieren relacionar.
 
@@ -83,7 +83,9 @@ El proceso local consulta la rama remota de seguimiento, en su defecto `origin` 
 
 ### Lector privado de Folio
 
-El adaptador para Cloudflare Artifacts 0.7 ofrece un lector opcional. Cuando `folio_contract.links.view` es `folio`, sus enlaces indican `urlVersion: "commit"`. El agente debe conservar la URL completa, incluido el parámetro `v`. Las citas anteriores que apuntaban al panel mantienen su destino.
+Desde Folio 0.7, el adaptador para Cloudflare Artifacts ofrece un lector opcional. Cuando `folio_contract.links.view` es `folio`, sus enlaces indican `urlVersion: "commit"`. El agente debe conservar la URL completa, incluido el parámetro `v`. Las citas anteriores que apuntaban al panel mantienen su destino.
+
+Desde Folio 0.8, el lector elige español, portugués o inglés según el navegador. El menú junto al nombre del proyecto cambia el idioma de la ficha, la comparación y el historial. La selección viaja en los enlaces de navegación. Conserva la URL que entrega el MCP al citar una ficha desde un agente.
 
 1. Toca el enlace de una fuente en Dot. La primera vez, identifícate en el navegador con una cuenta permitida por el propietario. La sesión del agente es independiente.
 2. **Comparar fuentes** contrasta valores de distintas fuentes con el mismo campo, unidad y condición en el commit citado. Una referencia pendiente de lectura carece de datos para comparar.

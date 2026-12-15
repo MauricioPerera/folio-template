@@ -1,3 +1,4 @@
+import {i18n} from './i18n.js'
 import {noteLinks,resolveLink,sourcesOf,string} from './okf.js'
 import {taskGraph,settings} from './workflow.js'
 import {calculations} from './calculations.js'
@@ -13,7 +14,7 @@ export function scoped(doc,scope) {
   return scope.startsWith('d:')?doc.id.startsWith(scope.slice(2)+'/'):doc.id===scope.slice(2)
 }
 const list=x=>Array.isArray(x)?x:[]
-const projectName=name=>/^(proyectos?|projects?)$/.test(normalize(name))
+const projectName=name=>/^(proyectos?|projetos?|projects?)$/.test(normalize(name))
 const add=(map,key,value)=>{
   if(!map.has(key))map.set(key,new Set())
   map.get(key).add(value)
@@ -64,7 +65,7 @@ export function related(rec,scope=''){
     .filter(r=>r!==rec && active(r.base.doc) && scoped(r.base.doc,scope)))]
 }
 function ownerField(rec){
-  return rec.base.db.schema.fields.find(f=>/^(responsables?|asignado a|persona|owner|dri|assignee)$/.test(normalize(f.name)))
+  return rec.base.db.schema.fields.find(f=>/^(responsables?|asignado a|persona|responsavel|responsaveis|atribuid[oa] a|pessoa|owner|dri|assignee|assigned to)$/.test(normalize(f.name)))
 }
 export function ownerOf(rec,scope=''){
   if(!rec)return ''
@@ -81,11 +82,11 @@ export function taskRows(base,dateField,index,scope=''){
   return db.rows.map(row=>{
     const node=graph.nodes.get(row.id)
     const rec=index?.graph.byRow.get(row)
-    const title=row.title||'Sin título'
+    const title=row.title||i18n('Sin título')
     const owner=ownerOf(rec,scope)
     const direct=rec&&ownerField(rec)?.type!=='relation'?owner:''
-    const blockers=node.blockers.map(n=>n.row.title||'Sin título')
-    const text=[title,direct?'Responsable · '+direct:'',blockers.length?'Depende de · '+blockers.join(', '):''].filter(Boolean).join(' / ')
+    const blockers=node.blockers.map(n=>n.row.title||i18n('Sin título'))
+    const text=[title,direct?i18n('Responsable · ')+direct:'',blockers.length?i18n('Depende de · ')+blockers.join(', '):''].filter(Boolean).join(' / ')
     const match=normalize([text,db.schema.name,owner,...(rec?related(rec,scope).map(r=>r.row.title):[])].join(' '))
     return {doc,block,kind:'record',section:db.schema.name,match,text,title,owner,row:row.id,open:!node.complete,
       blocked:!!blockers.length,blockers:node.blockers.map(n=>n.row.id),date:field?row[field.id]:undefined,rec}
@@ -109,7 +110,7 @@ export function projects(index,scope=''){
   const used=new Set([...result.values()].map(p=>p.rec))
   for(const [key,rec] of records){
     if(!projectBases.has(pathFor(rec.base))||!inScope(rec,scope)||used.has(rec))continue
-    result.set(key,{key,title:rec.row.title||'Sin título',rec,doc:null,config:{}})
+    result.set(key,{key,title:rec.row.title||i18n('Sin título'),rec,doc:null,config:{}})
   }
   return [...result.values()].sort((a,b)=>a.title.localeCompare(b.title,'es'))
 }
@@ -133,7 +134,7 @@ export function matchProjects(all,question){
     return exact.filter(p=>normalize(p.title).length===max)
   }
   return all.filter(p=>normalize(p.title).split(' ').some(w=>w.length>=4 &&
-    !/^(proyecto|plan|equipo|tareas|pendientes|reunion|informe|general|para|desde|este|esta|sobre)$/.test(w)&&q.includes(' '+w+' ')))
+    !/^(proyecto|plan|equipo|tareas|pendientes|reunion|informe|general|para|desde|este|esta|sobre|projeto|equipe|tarefas|pendencias|reuniao|relatorio|geral|project|team|tasks|pending|meeting|report|about|from|this)$/.test(w)&&q.includes(' '+w+' ')))
 }
 export function relatedBase(p,base){
   if(!p.rec)return false
@@ -142,7 +143,7 @@ export function relatedBase(p,base){
 }
 export function likelyTasks(p,base){
   if(!relatedBase(p,base))return false
-  const names=/\b(tareas?|acciones?|tasks?|trabajo|pendientes?|entregas?)\b/
+  const names=/\b(tareas?|acciones?|trabajo|pendientes?|entregas?|tarefas?|acoes|acao|trabalho|pendencias?|tasks?|action items?|work|deliverables?|to do)\b/
   return names.test(normalize(base.db.schema.name))||
     base.db.schema.fields.some(f=>f.type==='relation'&&projectName(f.name)&&f.target===pathFor(p.rec.base))||
     p.rec.base.db.schema.fields.some(f=>f.type==='relation'&&f.target===pathFor(base)&&names.test(normalize(f.name)))
@@ -171,17 +172,17 @@ export function projectData(index,p,{scope='',taskBases=taskSelection(index,p),t
   const {doc,rec,config}=p
   const allowed=d=>d&&scoped(d,scope)&&active(d)
   const pages=new Set(),records=new Set(),tasks=[],warnings=[]
-  if(p.unavailable)warnings.push('No está disponible la fila de proyecto. Revisa su referencia o el alcance.')
+  if(p.unavailable)warnings.push(i18n('No está disponible la fila de proyecto. Revisa su referencia o el alcance.'))
   if(doc)pages.add(doc)
   if(rec){
     records.add(rec)
     for(const other of related(rec,scope))records.add(other)
-    if(rec.missing)warnings.push('La fila del proyecto contiene referencias sin resolver.')
+    if(rec.missing)warnings.push(i18n('La fila del proyecto contiene referencias sin resolver.'))
   }
   for(const id of list(config.notes)){
     const page=byId.get(id)
     if(allowed(page))pages.add(page)
-    else warnings.push('Hay una página vinculada fuera del alcance, retirada o ausente.')
+    else warnings.push(i18n('Hay una página vinculada fuera del alcance, retirada o ausente.'))
   }
   const incoming=new Set()
   if(doc){
@@ -194,8 +195,8 @@ export function projectData(index,p,{scope='',taskBases=taskSelection(index,p),t
   }
   for(const item of list(config.tasks)){
     const base=graph.bases.get(item?.base)
-    if(!allowed(base?.doc))warnings.push('Una base de tareas está fuera del alcance o ya no existe.')
-    else if(item?.all!==true&&!relatedBase(p,base))warnings.push('Falta la relación entre el proyecto y '+base.db.schema.name+'.')
+    if(!allowed(base?.doc))warnings.push(i18n('Una base de tareas está fuera del alcance o ya no existe.'))
+    else if(item?.all!==true&&!relatedBase(p,base))warnings.push(i18n('Falta la relación entre el proyecto y ')+base.db.schema.name+'.')
   }
   for(const base of index.bases){
     if(!allowed(base.doc)||!taskBases.has(base.key))continue
@@ -204,7 +205,7 @@ export function projectData(index,p,{scope='',taskBases=taskSelection(index,p),t
     if(!entire&&!relatedBase(p,base))continue
     const date=taskBases.get(base.key)
     if(date&&!base.db.schema.fields.some(f=>f.type==='date'&&f.id===date))
-      warnings.push('Falta la fecha elegida en '+base.db.schema.name+'.')
+      warnings.push(i18n('Falta la fecha elegida en ')+base.db.schema.name+'.')
     for(const task of taskRows(base,date,index,scope)){
       if(!entire&&!records.has(task.rec))continue
       tasks.push(task)
@@ -217,7 +218,7 @@ export function projectData(index,p,{scope='',taskBases=taskSelection(index,p),t
     const f=metric?.base.db.schema.fields.find(f=>f.id===config.metric.field)
     const catalog=new Map([...index.catalog].filter(([k])=>allowed(graph.bases.get(k)?.doc)))
     current=inScope(metric,scope)&&f?calculations(catalog)(metric.base.db,metric.row,f):undefined
-    if(!Number.isFinite(current)){current=undefined;warnings.push('La medida del objetivo no está disponible.')}
+    if(!Number.isFinite(current)){current=undefined;warnings.push(i18n('La medida del objetivo no está disponible.'))}
     else records.add(metric)
   }
   const ids=new Set([...pages].map(d=>d.id))
@@ -235,16 +236,16 @@ export function projectData(index,p,{scope='',taskBases=taskSelection(index,p),t
   const sources=new Set([...pages,...[...records].map(r=>r.base.doc)])
   for(const d of sources){
     const flags=new Set()
-    if(d.state.trust==='unverified')flags.add('Sin verificar')
-    if(d.state.freshness==='stale')flags.add('Revisión vencida')
-    if(d.state.freshness==='invalid')flags.add('Fecha de revisión inválida')
+    if(d.state.trust==='unverified')flags.add(i18n('Sin verificar'))
+    if(d.state.freshness==='stale')flags.add(i18n('Revisión vencida'))
+    if(d.state.freshness==='invalid')flags.add(i18n('Fecha de revisión inválida'))
     for(const s of sourcesOf(d.note.data)){
       const rev=s['x-folio']?.sha256
       const id=resolveLink(d.id,s.resource)
       if(!id)continue
       const source=byId.get(id)
-      if(!allowed(source))flags.add('Fuente no disponible')
-      else if(rev&&source.rev!==rev)flags.add('La fuente cambió desde la cita')
+      if(!allowed(source))flags.add(i18n('Fuente no disponible'))
+      else if(rev&&source.rev!==rev)flags.add(i18n('La fuente cambió desde la cita'))
     }
     if(flags.size)issues.set(d,[...flags])
   }

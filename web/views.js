@@ -1,10 +1,11 @@
+import {i18n,localeTag} from './i18n.js'
 import {numeric,aggregates} from './calculations.js'
 
-export const views={table:'Tabla',board:'Kanban',list:'Lista',gallery:'Galería',calendar:'Calendario',timeline:'Cronograma',chart:'Gráficos'}
+export const views={table:i18n('Tabla'),board:'Kanban',list:i18n('Lista'),gallery:i18n('Galería'),calendar:i18n('Calendario'),timeline:i18n('Cronograma'),chart:i18n('Gráficos')}
 const colors=['#b56842','#587d9f','#48816d','#8766a0','#b15563','#9a8233']
-const shortDate=new Intl.DateTimeFormat('es-MX',{day:'numeric',month:'short',timeZone:'UTC'})
-const monthName=new Intl.DateTimeFormat('es-MX',{month:'long',year:'numeric',timeZone:'UTC'})
-const numbers=new Intl.NumberFormat('es-MX',{maximumSignificantDigits:10})
+const shortDate=new Intl.DateTimeFormat(localeTag,{day:'numeric',month:'short',timeZone:'UTC'})
+const monthName=new Intl.DateTimeFormat(localeTag,{month:'long',year:'numeric',timeZone:'UTC'})
+const numbers=new Intl.NumberFormat(localeTag,{maximumSignificantDigits:10})
 const pad=n=>String(n).padStart(2,'0')
 function today() {
   const d=new Date()
@@ -45,7 +46,7 @@ export function summarize(rows,group,op,measure,read) {
         if(op==='avg') value/=values.length
       }
     }
-    return {name:name||'Sin asignar',value,rows:members,errors:raw.filter(v=>v instanceof Error).length,color:colors[i%colors.length]}
+    return {name:name||i18n('Sin asignar'),value,rows:members,errors:raw.filter(v=>v instanceof Error).length,color:colors[i%colors.length]}
   }).filter(bucket=>bucket.rows.length)
 }
 
@@ -54,7 +55,7 @@ export function renderView(area,rows,ctx) {
   const fields=s.fields
   const dateFields=fields.filter(f=>f.type==='date')
   const cfg=s.layout||{}
-  const title=r=>[r.title||'Sin título',ctx.summary(r)].filter(Boolean).join(' · ')
+  const title=r=>[r.title||i18n('Sin título'),ctx.summary(r)].filter(Boolean).join(' · ')
   const status=fields.find(f=>f.id==='status')
   const tone=r=>String(status.options.indexOf(r.status)%5)
   const tag=(parent,r)=>{
@@ -98,8 +99,8 @@ export function renderView(area,rows,ctx) {
   function dates() {
     const timeline=s.view==='timeline'
     if(!dateFields.length) {
-      const panel=make(area,'div','dvNotice','Para esta vista necesitas una propiedad de fecha.')
-      if(!ctx.readonly) button(panel,'+ Añadir fecha',()=>property(undefined,'date'))
+      const panel=make(area,'div','dvNotice',i18n('Para esta vista necesitas una propiedad de fecha.'))
+      if(!ctx.readonly) button(panel,i18n('+ Añadir fecha'),()=>property(undefined,'date'))
       return
     }
     const start=dateFields.find(f=>f.id===cfg.start)||dateFields[0]
@@ -116,24 +117,24 @@ export function renderView(area,rows,ctx) {
       dates()
       area.scrollLeft=0
     }
-    button(bar,'‹',()=>jump(shiftMonth(month,-1))).title='Mes anterior'
+    button(bar,'‹',()=>jump(shiftMonth(month,-1))).title=i18n('Mes anterior')
     const text=monthName.format(new Date(info.first))
     make(bar,'strong','dvMonth',text.charAt(0).toUpperCase()+text.slice(1))
-    button(bar,'›',()=>jump(shiftMonth(month,1))).title='Mes siguiente'
-    button(bar,'Hoy',()=>jump(now))
+    button(bar,'›',()=>jump(shiftMonth(month,1))).title=i18n('Mes siguiente')
+    button(bar,i18n('Hoy'),()=>jump(now))
     const changes=make(bar,'div','dvChoices')
-    pick(changes,'Fecha de inicio',dateFields.map(f=>[f.id,(timeline?'Inicio · ':'Por ')+f.name]),start.id,id=>{
+    pick(changes,i18n('Fecha de inicio'),dateFields.map(f=>[f.id,(timeline?i18n('Inicio · '):i18n('Por '))+f.name]),start.id,id=>{
       state.month=null
       save({start:id,end:cfg.end===id?'':cfg.end||''})
     })
-    if(timeline) pick(changes,'Fecha de fin',[['','Sin fecha de fin'],...dateFields.filter(f=>f!==start).map(f=>[f.id,'Fin · '+f.name])],end?.id||'',end=>save({end}))
+    if(timeline) pick(changes,i18n('Fecha de fin'),[['',i18n('Sin fecha de fin')],...dateFields.filter(f=>f!==start).map(f=>[f.id,i18n('Fin · ')+f.name])],end?.id||'',end=>save({end}))
     const missing=rows.filter(r=>!r[start.id])
     const invalid=rows.filter(r=>end && r[start.id] && r[end.id] && r[end.id]<r[start.id])
     const grid=make(area,'div',timeline?'dvTimeline':'dvCalendar')
     let shown=0
     if(timeline) {
       grid.style.setProperty('--days',info.length)
-      make(grid,'div','dvCaption','Registro')
+      make(grid,'div','dvCaption',i18n('Registro'))
       const axis=make(grid,'div','dvAxis')
       for(let d=1;d<=info.length;d++) {
         const day=make(axis,'span','',d)
@@ -153,7 +154,7 @@ export function renderView(area,rows,ctx) {
         range.style.gridColumn=segment.left+' / span '+segment.width
       }
     } else {
-      for(const w of ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']) make(grid,'span','dvWeek',w)
+      for(const w of [i18n('Lun'),i18n('Mar'),i18n('Mié'),i18n('Jue'),i18n('Vie'),i18n('Sáb'),i18n('Dom')]) make(grid,'span','dvWeek',w)
       const byDate=new Map()
       for(const r of rows) {
         const date=r[start.id]
@@ -172,7 +173,7 @@ export function renderView(area,rows,ctx) {
         if(ctx.readonly) make(cell,'span',value===current?'dvToday':'',day)
         else {
           const add=button(cell,day,()=>editRecord(null,undefined,{[start.id]:value}),value===current?'dvToday':'')
-          add.title='Añadir el '+value
+          add.title=i18n('Añadir el ')+value
         }
         for(const r of byDate.get(value)||[]) {
           const item=button(cell,title(r),()=>editRecord(r),'dvEvent')
@@ -182,11 +183,11 @@ export function renderView(area,rows,ctx) {
       }
     }
     if(!shown && rows.length) {
-      const msg=make(area,'div','dvNotice','Sin registros este mes.')
+      const msg=make(area,'div','dvNotice',i18n('Sin registros este mes.'))
       const valid=rows.find(r=>r[start.id] && !invalid.includes(r))
-      if(valid) button(msg,'Ir al primer registro',()=>jump(valid[start.id].slice(0,7)))
+      if(valid) button(msg,i18n('Ir al primer registro'),()=>jump(valid[start.id].slice(0,7)))
     }
-    for(const [caption,items] of [['Sin fecha',missing],['Fin anterior al inicio',invalid]]) {
+    for(const [caption,items] of [[i18n('Sin fecha'),missing],[i18n('Fin anterior al inicio'),invalid]]) {
       if(!items.length) continue
       const strip=make(area,'div','dvNotice')
       make(strip,'strong','',caption+' · '+items.length)
@@ -200,10 +201,10 @@ export function renderView(area,rows,ctx) {
     const metric=measures.find(f=>f.id===cfg.metric)||measures[0]
     const op=metric && Object.hasOwn(aggregates,cfg.operation)?cfg.operation:'count'
     const bar=make(area,'div','dvOptions')
-    pick(bar,'Categoría',choices.map(f=>[f.id,'Por '+f.name]),group.id,category=>save({category}))
-    pick(bar,'Cálculo',Object.entries(aggregates).filter(([key])=>metric || key==='count'),op,operation=>save({operation}))
-    if(op!=='count') pick(bar,'Métrica',measures.map(f=>[f.id,f.name]),metric.id,metric=>save({metric}))
-    pick(bar,'Tipo de gráfico',[['bars','Barras'],['ring','Anillo']],cfg.chart||'bars',chart=>save({chart}))
+    pick(bar,i18n('Categoría'),choices.map(f=>[f.id,i18n('Por ')+f.name]),group.id,category=>save({category}))
+    pick(bar,i18n('Cálculo'),Object.entries(aggregates).filter(([key])=>metric || key==='count'),op,operation=>save({operation}))
+    if(op!=='count') pick(bar,i18n('Métrica'),measures.map(f=>[f.id,f.name]),metric.id,metric=>save({metric}))
+    pick(bar,i18n('Tipo de gráfico'),[['bars',i18n('Barras')],['ring',i18n('Anillo')]],cfg.chart||'bars',chart=>save({chart}))
     if(!rows.length) return
     const data=summarize(rows,group,op,metric,read)
     const total=data.reduce((sum,d)=>sum+(d.value??0),0)
@@ -213,8 +214,8 @@ export function renderView(area,rows,ctx) {
     const additive=op==='count'||op==='sum'
     const ring=cfg.chart==='ring' && additive && low>=0 && total>0
     if(!ring && cfg.chart==='ring') make(area,'div','dvNotice',additive?
-      'El anillo necesita valores no negativos y un total positivo. Se muestran barras.':
-      'El anillo se usa para recuentos y sumas. Se muestran barras para comparar los demás cálculos.')
+      i18n('El anillo necesita valores no negativos y un total positivo. Se muestran barras.'):
+      i18n('El anillo se usa para recuentos y sumas. Se muestran barras para comparar los demás cálculos.'))
     const plot=make(area,'div',ring?'dvPlot dvRound':'dvPlot')
     if(ring) {
       const donut=make(plot,'div','dvDonut')
@@ -227,7 +228,7 @@ export function renderView(area,rows,ctx) {
       donut.style.background='conic-gradient('+stops.join(',')+')'
       const center=make(donut,'div')
       make(center,'strong','',numbers.format(total))
-      make(center,'small','',op==='count'?(total===1?'registro':'registros'):metric.name)
+      make(center,'small','',op==='count'?(total===1?i18n('registro'):i18n('registros')):metric.name)
     }
     const list=make(plot,'div','dvLegend')
     const detail=make(area,'div','dvDrill')
@@ -264,7 +265,7 @@ export function renderView(area,rows,ctx) {
       make(item,'strong','',d.value===null?'—':numbers.format(d.value))
     }
     const errors=data.reduce((n,d)=>n+d.errors,0)
-    if(errors) make(area,'div','dvNotice','Valores con error excluidos del cálculo: '+errors)
+    if(errors) make(area,'div','dvNotice',i18n('Valores con error excluidos del cálculo: ')+errors)
   }
   if(s.view==='gallery'||s.view==='list') cards()
   else if(s.view==='chart') chart()

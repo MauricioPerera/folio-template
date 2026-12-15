@@ -46,7 +46,7 @@ test('Guardar, aislar commits, recuperar y detectar conflictos', {timeout:480000
   const {chromium}=createRequire(import.meta.url)(process.env.FOLIO_PW)
   const browser=await chromium.launch({executablePath:process.env.FOLIO_BROWSER})
   t.after(()=>browser.close())
-  const tab=await browser.newPage({viewport:{width:1366,height:900}})
+  const tab=await browser.newPage({locale:'es-MX',viewport:{width:1366,height:900}})
   const outside=[]
   await tab.route('**/*',route=>{
     if(new URL(route.request().url()).origin===origin) return route.continue()
@@ -289,7 +289,7 @@ test('Guardar, aislar commits, recuperar y detectar conflictos', {timeout:480000
   const reopened=spawn(process.execPath,['server.js'],{cwd:fresh,env:{...process.env,PORT:'0'},windowsHide:true,stdio:['ignore','pipe','inherit']})
   t.after(()=>reopened.kill())
   const address=String((await once(reopened.stdout,'data'))[0]).trim().split(' ').at(-1)
-  const clean=await browser.newPage()
+  const clean=await browser.newPage({locale:'es-MX'})
   clean.setDefaultTimeout(35000)
   await clean.route('**/*',route=>new URL(route.request().url()).origin===address?route.continue():route.abort())
   await clean.goto(address)

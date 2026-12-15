@@ -1,3 +1,4 @@
+import {i18n,initLanguage,language,localeTag,uiMessage} from './i18n.js'
 import {decode,parseBlocks,serialize,serializeContent,inlinePreview} from './blocks.js'
 import {attachPreview} from './preview.js'
 import {newDatabase,fromTable} from './database.js'
@@ -10,6 +11,14 @@ import {contributionPath} from './contributions.js'
 import {parseNote,encodeNote,newConcept,noteLinks,relativeLink,resolveLink,assetPrefix,folderOf,tagsOf,validId} from './okf.js'
 import {openKnowledge,openProperties,propertySummary} from './knowledge.js'
 const $ = s => document.querySelector(s)
+const resume=initLanguage(async()=>{
+  if($('aside').inert||document.querySelector('dialog[open]'))return null
+  if((dirty||saving)&&!await flush()){
+    if(compact.matches)panel(false)
+    return null
+  }
+  return {id:page?.id,y:window.scrollY}
+})
 const compact=matchMedia('(max-width:760px), (pointer:coarse) and (max-width:960px)')
 const icons = {
   projects:'M3 4h7v8H3zM14 4h7v4h-7zM3 16h7v4H3zM14 12h7v8h-7z',
@@ -48,9 +57,11 @@ function error(message='') {
   $('#error').textContent=message
 }
 async function api(route,data,signal) {
+  if(route==='decision'||(route==='work'&&data?.kind==='run'))data={...data,lang:language}
+  if(route.startsWith('project-changes?'))route+='&lang='+language
   const response = await fetch('/api/'+route,data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal} : {})
   const result = await response.json()
-  if (!response.ok) throw Error(result.error)
+  if (!response.ok) throw Error(uiMessage(result.error))
   return result
 }
 const title = $('#title'), container = $('#blocks'), status = $('#status'), dialog = $('dialog')
@@ -63,7 +74,7 @@ function docFor(p) {
   }
   return p.note
 }
-const nameOf=p=>docFor(p).heading||'Sin título'
+const nameOf=p=>docFor(p).heading||i18n('Sin título')
 let okfEnabled=false
 const picker=$('#picker'), collapsed=new Set()
 const index=new Map()
@@ -112,7 +123,7 @@ function list() {
       list()
     })
     arrow.className='arrow'
-    arrow.title=closed?'Expandir':'Contraer'
+    arrow.title=closed?i18n('Expandir'):i18n('Contraer')
     if(!closed) nested.forEach(c=>entry(c,level+1,true))
   }
   if(query) {
@@ -123,9 +134,9 @@ function list() {
   } else {
     const favorites=visible.filter(p=>p.meta.favorite)
     if(favorites.length) {
-      element('div',nav,'Favoritos').className='caption'
+      element('div',nav,i18n('Favoritos')).className='caption'
       favorites.forEach(p=>entry(p))
-      element('div',nav,'Todas las páginas').className='caption'
+      element('div',nav,i18n('Todas las páginas')).className='caption'
     }
     const roots=visible.filter(p=>!byId(p.meta.parent))
     roots.filter(p=>!folderOf(p.id)).forEach(p=>entry(p,0,true))
@@ -136,7 +147,7 @@ function list() {
     // Manually edited notes with cycles remain accessible.
     visible.filter(p=>!shown.has(p) && !ancestors(p).some(a=>collapsed.has(a.id))).forEach(p=>entry(p,0,true))
   }
-  if(!nav.children.length) element('p',nav,query?'Sin resultados':'Sin páginas')
+  if(!nav.children.length) element('p',nav,query?i18n('Sin resultados'):i18n('Sin páginas'))
 }
 function choose(label,help='') {
   $('#picker strong').textContent=label
@@ -168,13 +179,13 @@ function related() {
     const row=element('div',section)
     row.className='references'
     for(const p of targets) {
-      if(!p || hidden(p)) element('span',row,p?'Página en la papelera':'Página no disponible')
+      if(!p || hidden(p)) element('span',row,p?i18n('Página en la papelera'):i18n('Página no disponible'))
       else element('button',row,nameOf(p),()=>navigate(p))
     }
   }
-  group('Subpáginas',children(page))
-  group('Enlaces',[...refs(page)].map(byId))
-  group('Enlaces entrantes',live().filter(p=>p!==page && refs(p).has(page.id)))
+  group(i18n('Subpáginas'),children(page))
+  group(i18n('Enlaces'),[...refs(page)].map(byId))
+  group(i18n('Enlaces entrantes'),live().filter(p=>p!==page && refs(p).has(page.id)))
 }
 function chromePage() {
   propertySummary($('#properties'),docFor(page))
@@ -183,7 +194,7 @@ function chromePage() {
   const contributions=!!page.meta.aporte?.proyecto
   const projectKey=contributions?'n:'+page.meta.aporte.proyecto:kind==='Proyecto'?'n:'+page.id:page.meta.run?.project
   action.hidden=!(projectKey||kind==='Procedimiento')||hidden(page)
-  action.textContent=contributions?'Ver aportes del proyecto ↗':projectKey?'Ver resumen del proyecto ↗':'Usar procedimiento ↗'
+  action.textContent=contributions?i18n('Ver aportes del proyecto ↗'):projectKey?i18n('Ver resumen del proyecto ↗'):i18n('Usar procedimiento ↗')
   action.onclick=()=>projectKey?consult('projects',{projectKey,contributions}):consult('procedures',{recipe:page.id})
   const trail=$('#trail')
   trail.replaceChildren()
@@ -192,7 +203,7 @@ function chromePage() {
     element('span',trail,'/')
   }
   $('#star').classList.toggle('selected',!!page.meta.favorite)
-  $('#star').title=page.meta.favorite?'Quitar de favoritos':'Añadir a favoritos'
+  $('#star').title=page.meta.favorite?i18n('Quitar de favoritos'):i18n('Añadir a favoritos')
   document.title=nameOf(page)+' · Folio'
   related()
 }
@@ -216,7 +227,7 @@ async function metadata(p,key,value) {
       else if(live().length) openPage(live()[0])
       else {
         $('article').hidden=true
-        $('#current').textContent='Sin páginas'
+        $('#current').textContent=i18n('Sin páginas')
         status.textContent=''
         document.title='Folio'
       }
@@ -228,23 +239,23 @@ async function metadata(p,key,value) {
 }
 function showTrash() {
   const roots=pages.filter(p=>p.meta.trash && !ancestors(p).some(a=>a.meta.trash))
-  const option=choose('Papelera',roots.length?'Restaura una página junto con sus subpáginas.':'La papelera está vacía.')
+  const option=choose(i18n('Papelera'),roots.length?i18n('Restaura una página junto con sus subpáginas.'):i18n('La papelera está vacía.'))
   for(const p of roots) option(nameOf(p),async()=>{
     if(await metadata(p,'trash',false)) await navigate(p)
-  },'Restaurar')
+  },i18n('Restaurar'))
 }
 function move() {
-  const option=choose('Mover a')
-  if(page.meta.parent) option('Raíz del cuaderno',()=>metadata(page,'parent',null))
+  const option=choose(i18n('Mover a'))
+  if(page.meta.parent) option(i18n('Raíz del cuaderno'),()=>metadata(page,'parent',null))
   for(const p of live()) {
     if(p!==page && p.id!==page.meta.parent && !ancestors(p).includes(page))
       option(nameOf(p),()=>{collapsed.delete(p.id);return metadata(page,'parent',p.id)},p.id.slice(0,8))
   }
-  if(!$('#picker>div').children.length) element('p',$('#picker>div'),'No hay otros destinos disponibles.')
+  if(!$('#picker>div').children.length) element('p',$('#picker>div'),i18n('No hay otros destinos disponibles.'))
 }
 function insertLink(index) {
   const targets=live().filter(p=>p!==page)
-  const option=choose('Enlazar página',targets.length?'':'Crea otra página para enlazarla.')
+  const option=choose(i18n('Enlazar página'),targets.length?'':i18n('Crea otra página para enlazarla.'))
   for(const p of targets) option(nameOf(p),()=>{
     const value='['+nameOf(p).replace(/[\[\]\\]/g,' ')+']('+relativeLink(page.id,p.id)+')'
     const i=index ?? blocks.length
@@ -278,7 +289,7 @@ function refreshPages(data){
     else{
       page=null
       $('article').hidden=true
-      $('#current').textContent='Sin páginas'
+      $('#current').textContent=i18n('Sin páginas')
       status.textContent=''
       document.title='Folio'
       list()
@@ -321,7 +332,7 @@ async function consult(mode='ask',base,seed){
         okfEnabled=true
         $('#search').value=''
         openPage(byId(result.page.id))
-        status.title='Guardado en '+result.commit.slice(0,8)
+        status.title=i18n('Guardado en ')+result.commit.slice(0,8)
       }
     })
   }catch(e){error(e.message)}
@@ -363,22 +374,22 @@ $('#link').onclick=()=>insertLink()
 $('#star').onclick=()=>page && metadata(page,'favorite',!page.meta.favorite)
 $('#more').onclick=()=>{
   if(!page) return
-  const option=choose('Opciones de página')
-  option('Propiedades y fuentes',showProperties)
-  option('Crear subpágina',()=>create(page.id))
-  option('Mover página',move)
-  option('Duplicar página',()=>create(page.meta.parent,page))
-  option(page.meta.template?'Quitar de plantillas':'Usar como plantilla',()=>metadata(page,'template',!page.meta.template))
-  option('Enviar a la papelera',()=>{
-    choose('Enviar a la papelera','Se ocultarán también sus subpáginas. Puedes restaurarlas desde la papelera.')('Enviar a la papelera',()=>metadata(page,'trash',true)).className='danger'
+  const option=choose(i18n('Opciones de página'))
+  option(i18n('Propiedades y fuentes'),showProperties)
+  option(i18n('Crear subpágina'),()=>create(page.id))
+  option(i18n('Mover página'),move)
+  option(i18n('Duplicar página'),()=>create(page.meta.parent,page))
+  option(page.meta.template?i18n('Quitar de plantillas'):i18n('Usar como plantilla'),()=>metadata(page,'template',!page.meta.template))
+  option(i18n('Enviar a la papelera'),()=>{
+    choose(i18n('Enviar a la papelera'),i18n('Se ocultarán también sus subpáginas. Puedes restaurarlas desde la papelera.'))(i18n('Enviar a la papelera'),()=>metadata(page,'trash',true)).className='danger'
   }).className='danger'
 }
 function newPage() {
   const templates=live().filter(p=>p.meta.template)
   if(!templates.length) return create()
-  const option=choose('Nueva página')
-  option('Página en blanco',()=>create())
-  for(const p of templates) option(nameOf(p),()=>create(null,p),'Plantilla')
+  const option=choose(i18n('Nueva página'))
+  option(i18n('Página en blanco'),()=>create())
+  for(const p of templates) option(nameOf(p),()=>create(null,p),i18n('Plantilla'))
 }
 const past=[], future=[]
 let lastEdit=0, lastField
@@ -425,8 +436,8 @@ function openPage(p,initial=false) {
   if(compact.matches && !initial) panel(false)
   list()
   render()
-  status.textContent='Guardado en Git'
-  status.title='Guardar ahora'
+  status.textContent=i18n('Guardado en Git')
+  status.title=i18n('Guardar ahora')
   status.classList.remove('pending')
   window.scrollTo(0,0)
 }
@@ -442,7 +453,7 @@ function changed(event,skip=false) {
   list()
   dirty=true
   status.classList.add('pending')
-  status.textContent='Pendiente'
+  status.textContent=i18n('Pendiente')
   clearTimeout(timer)
   timer=setTimeout(flush,1800)
 }
@@ -453,7 +464,7 @@ async function flush() {
     try {
       while(dirty) {
         const text=page.text
-        status.textContent='Guardando…'
+        status.textContent=i18n('Guardando…')
         const result=await api('save',{id:page.id,rev:page.rev,text})
         page.rev=result.rev
         dirty=page.text!==text
@@ -462,12 +473,12 @@ async function flush() {
           propertySummary($('#properties'),docFor(page))
         }
       }
-      status.textContent='Guardado en Git'
+      status.textContent=i18n('Guardado en Git')
       status.classList.remove('pending')
       error()
       return true
     } catch(e) {
-      status.textContent='Reintentar'
+      status.textContent=i18n('Reintentar')
       error(e.message)
       return false
     }
@@ -494,12 +505,12 @@ function options(i,anchor) {
   menu?.remove()
   menu=element('div',document.body)
   menu.className='menu'
-  const types=structured(blocks[i])?{after:'Añadir debajo',remove:'Eliminar bloque'}:
-    {text:'Texto',heading:'Encabezado',task:'Tarea',link:'Enlazar página',bullet:'Lista',quote:'Cita',fence:'Código',table:'Tabla',attach:'Imagen o archivo',remove:'Eliminar bloque'}
-  const choices={comment:blocks[i].thread?'Ver comentarios':'Comentar',...types}
+  const types=structured(blocks[i])?{after:i18n('Añadir debajo'),remove:i18n('Eliminar bloque')}:
+    {text:i18n('Texto'),heading:i18n('Encabezado'),task:i18n('Tarea'),link:i18n('Enlazar página'),bullet:i18n('Lista'),quote:i18n('Cita'),fence:i18n('Código'),table:i18n('Tabla'),attach:i18n('Imagen o archivo'),remove:i18n('Eliminar bloque')}
+  const choices={comment:blocks[i].thread?i18n('Ver comentarios'):i18n('Comentar'),...types}
   if(!structured(blocks[i])) Object.assign(choices,extras)
   delete choices.remove
-  choices.remove='Eliminar bloque'
+  choices.remove=i18n('Eliminar bloque')
   for(const [type,label] of Object.entries(choices)) element('button',menu,label,()=>{
     menu.remove()
     if(type==='comment') return comment(i)
@@ -533,7 +544,7 @@ function decorate(row,el) {
   }
   el.onfocus=()=>{
     preview.hidden=true
-    el.placeholder='Escribe o pulsa /'
+    el.placeholder=i18n('Escribe o pulsa /')
     resize(el)
   }
   el.onblur=()=>{el.placeholder='';paint()}
@@ -541,12 +552,12 @@ function decorate(row,el) {
 }
 function format(el,mark) {
   if(!el?.matches('#blocks textarea') || el.closest('.code,.fence')) {
-    error('Selecciona el texto que quieres formatear dentro de un bloque.')
+    error(i18n('Selecciona el texto que quieres formatear dentro de un bloque.'))
     return
   }
   const a=el.selectionStart,z=el.selectionEnd,m=mark.length
   const wrapped=a>=m && el.value.slice(a-m,a)===mark && el.value.slice(z,z+m)===mark
-  const selected=el.value.slice(a,z) || 'texto'
+  const selected=el.value.slice(a,z) || i18n('texto')
   const start=wrapped?a-m:a+m
   el.setRangeText(wrapped?selected:mark+selected+mark,wrapped?a-m:a,wrapped?z+m:z)
   el.setSelectionRange(start,start+selected.length)
@@ -572,7 +583,7 @@ function insertBlock(type,i=blocks.length) {
   const current=blocks[i]
   const value=current?.value || ''
   const block=type==='table'
-    ?{type,rows:[[value || 'Nombre','Estado','Notas'],['','',''],['','','']]}
+    ?{type,rows:[[value || i18n('Nombre'),i18n('Estado'),i18n('Notas')],['','',''],['','','']]}
     :{type,value,lang:''}
   if(current?.thread) block.thread=current.thread
   blocks.splice(i,current?1:0,block)
@@ -601,7 +612,7 @@ function tableEditor(row,b,i) {
     cells.forEach((value,c)=>{
       const input=element('input',element(r?'td':'th',tr))
       input.value=value
-      input.setAttribute('aria-label','Fila '+(r+1)+', columna '+(c+1))
+      input.setAttribute('aria-label',i18n('Fila ')+(r+1)+i18n(', columna ')+(c+1))
       input.oninput=e=>{cells[c]=input.value;changed(e)}
       input.onkeydown=e=>{
         if(e.key==='Enter' || (e.key==='Tab' && !e.shiftKey && c===cells.length-1 && r===b.rows.length-1)) {
@@ -613,20 +624,20 @@ function tableEditor(row,b,i) {
     })
   })
   const bar=element('div',wrap)
-  element('button',bar,'+ Fila',addRow)
-  element('button',bar,'+ Columna',()=>{
+  element('button',bar,i18n('+ Fila'),addRow)
+  element('button',bar,i18n('+ Columna'),()=>{
     b.rows.forEach(r=>r.push(''))
     move(0,b.rows[0].length-1)
   })
-  if(b.rows.length>1) element('button',bar,'− Fila',()=>{
+  if(b.rows.length>1) element('button',bar,i18n('− Fila'),()=>{
     b.rows.pop()
     move(b.rows.length-1,0)
-  }).title='Quitar última fila'
-  if(b.rows[0].length>1) element('button',bar,'− Columna',()=>{
+  }).title=i18n('Quitar última fila')
+  if(b.rows[0].length>1) element('button',bar,i18n('− Columna'),()=>{
     b.rows.forEach(r=>r.pop())
     move(0,b.rows[0].length-1)
-  }).title='Quitar última columna'
-  element('button',bar,'Convertir en base de datos',()=>{
+  }).title=i18n('Quitar última columna')
+  element('button',bar,i18n('Convertir en base de datos'),()=>{
     blocks[i]=fromTable(b)
     update(i)
   }).style.marginLeft='auto'
@@ -636,19 +647,19 @@ function codeEditor(row,b,i) {
   box.className='snippet'
   const bar=element('div',box)
   const lang=element('input',bar)
-  lang.placeholder='Lenguaje'
-  lang.setAttribute('aria-label','Lenguaje')
+  lang.placeholder=i18n('Lenguaje')
+  lang.setAttribute('aria-label',i18n('Lenguaje'))
   lang.value=b.lang || ''
   lang.oninput=e=>{b.lang=lang.value=lang.value.replace(/[^\w.+#-]/g,'');changed(e);preview()}
-  const copy=element('button',bar,'Copiar',async()=>{
-    try {await navigator.clipboard.writeText(b.value);copy.textContent='Copiado'}
-    catch {copy.textContent='Seleccionar';el.select()}
-    setTimeout(()=>copy.textContent='Copiar',1800)
+  const copy=element('button',bar,i18n('Copiar'),async()=>{
+    try {await navigator.clipboard.writeText(b.value);copy.textContent=i18n('Copiado')}
+    catch {copy.textContent=i18n('Seleccionar');el.select()}
+    setTimeout(()=>copy.textContent=i18n('Copiar'),1800)
   })
   const el=element('textarea',box)
   el.value=b.value
   el.spellcheck=false
-  el.setAttribute('aria-label','Código')
+  el.setAttribute('aria-label',i18n('Código'))
   const preview=attachPreview(box,b)
   el.oninput=e=>{b.value=el.value;resize(el);changed(e);preview()}
   el.onkeydown=e=>{
@@ -688,11 +699,11 @@ $('#file').onchange=async e=>{
   const file=e.target.files[0]
   e.target.value=''
   if(!file) return
-  if(file.size>10*1024*1024) return error('El archivo supera el límite de 10 MiB.')
+  if(file.size>10*1024*1024) return error(i18n('El archivo supera el límite de 10 MiB.'))
   if(!await flush()) return
   $('main').inert=$('aside').inert=true
   status.classList.add('pending')
-  status.textContent='Adjuntando…'
+  status.textContent=i18n('Adjuntando…')
   try {
     const bytes=await file.arrayBuffer()
     const digest=await crypto.subtle.digest('SHA-256',bytes)
@@ -723,21 +734,21 @@ $('#file').onchange=async e=>{
     dirty=false
     render()
     error()
-  } catch(e) {error('No se añadió el archivo. '+e.message)}
+  } catch(e) {error(i18n('No se añadió el archivo. ')+e.message)}
   finally {
     $('aside').inert=false
     refreshInert()
     status.classList.remove('pending')
-    status.textContent='Guardado en Git'
+    status.textContent=i18n('Guardado en Git')
   }
 }
-const extras={database:'Base de datos',columns:'Columnas',mermaid:'Diagrama Mermaid',math:'Fórmula',source:'Nuevo bloque sincronizado',mirror:'Vincular bloque'}
+const extras={database:i18n('Base de datos'),columns:i18n('Columnas'),mermaid:i18n('Diagrama Mermaid'),math:i18n('Fórmula'),source:i18n('Nuevo bloque sincronizado'),mirror:i18n('Vincular bloque')}
 $('#insert').onclick=()=>{
-  const option=choose('Insertar bloque')
+  const option=choose(i18n('Insertar bloque'))
   if(compact.matches){
-    option('Tabla',()=>insertBlock('table'))
-    option('Código',()=>insertBlock('fence'))
-    option('Imagen o archivo',()=>pickFile(blocks.length))
+    option(i18n('Tabla'),()=>insertBlock('table'))
+    option(i18n('Código'),()=>insertBlock('fence'))
+    option(i18n('Imagen o archivo'),()=>pickFile(blocks.length))
   }
   for(const [type,label] of Object.entries(extras)) option(label,()=>addExtra(type,blocks.length))
 }
@@ -754,8 +765,8 @@ function addExtra(type,i) {
     for(const p of live()) {
       for(const source of sourceBlocks(p)) sources.push({p,source})
     }
-    const option=choose('Vincular bloque',sources.length?'El contenido se edita en la página de origen.':'Crea primero un bloque sincronizado.')
-    for(const {p,source} of sources) option(source.value.slice(0,55) || 'Bloque vacío',()=>{
+    const option=choose(i18n('Vincular bloque'),sources.length?i18n('El contenido se edita en la página de origen.'):i18n('Crea primero un bloque sincronizado.'))
+    for(const {p,source} of sources) option(source.value.slice(0,55) || i18n('Bloque vacío'),()=>{
       if(current && value) i++
       const mirror={type:'mirror',owner:p.id,key:source.key}
       if(current && !value && current.thread) mirror.thread=current.thread
@@ -767,7 +778,7 @@ function addExtra(type,i) {
   if(type==='database') return put(newDatabase(value))
   if(type==='source') return put({type,key:crypto.randomUUID(),value})
   if(type==='columns') return put({type,parts:[value,'']})
-  const example=type==='math'?'E = mc^2':'flowchart LR\n  A[Idea] --> B[Borrador] --> C[Publicación]'
+  const example=type==='math'?'E = mc^2':i18n('flowchart LR\n  A[Idea] --> B[Borrador] --> C[Publicación]')
   put({type:'fence',lang:type,value:value || example})
 }
 function sourceBlocks(p) {
@@ -777,17 +788,17 @@ function sharedEditor(row,b,i) {
   const box=element('div',row)
   box.className='shared'
   if(b.type==='source') {
-    element('strong',box,'Bloque sincronizado · original')
+    element('strong',box,i18n('Bloque sincronizado · original'))
     const field=element('textarea',box)
     field.value=b.value
-    field.placeholder='Escribe el contenido compartido'
-    field.setAttribute('aria-label','Contenido compartido')
+    field.placeholder=i18n('Escribe el contenido compartido')
+    field.setAttribute('aria-label',i18n('Contenido compartido'))
     field.oninput=e=>{
       b.value=field.value
       resize(field)
       changed(e)
       for(const el of container.querySelectorAll('[data-source]')) {
-        if(el.dataset.source===page.id+':'+b.key) el.textContent=b.value || 'Bloque vacío'
+        if(el.dataset.source===page.id+':'+b.key) el.textContent=b.value || i18n('Bloque vacío')
       }
     }
     resize(field)
@@ -796,11 +807,11 @@ function sharedEditor(row,b,i) {
   const owner=byId(b.owner)
   const source=owner && !hidden(owner) && sourceBlocks(owner).find(s=>s.key===b.key)
   if(!source) {
-    element('strong',box,'Original no disponible')
-    element('p',box,'Comprueba la papelera o el historial de la página de origen.')
+    element('strong',box,i18n('Original no disponible'))
+    element('p',box,i18n('Comprueba la papelera o el historial de la página de origen.'))
     return
   }
-  const btn=element('button',box,'Editar original · '+nameOf(owner),async()=>{
+  const btn=element('button',box,i18n('Editar original · ')+nameOf(owner),async()=>{
     if(owner!==page) await navigate(owner)
     if(page!==owner) return
     const pos=blocks.findIndex(s=>s.type==='source' && s.key===b.key)
@@ -809,8 +820,8 @@ function sharedEditor(row,b,i) {
       container.children[pos].scrollIntoView({block:'center'})
     }
   })
-  btn.title='Abrir el bloque original'
-  element('p',box,source.value || 'Bloque vacío').dataset.source=b.owner+':'+b.key
+  btn.title=i18n('Abrir el bloque original')
+  element('p',box,source.value || i18n('Bloque vacío')).dataset.source=b.owner+':'+b.key
 }
 function columnEditor(row,b,i) {
   const box=element('div',row)
@@ -820,12 +831,12 @@ function columnEditor(row,b,i) {
   b.parts.forEach((value,n)=>{
     const field=element('textarea',grid)
     field.value=value
-    field.placeholder='Columna '+(n+1)
+    field.placeholder=i18n('Columna ')+(n+1)
     field.setAttribute('aria-label',field.placeholder)
     field.oninput=e=>{b.parts[n]=field.value;resize(field);changed(e)}
     resize(field)
   })
-  const toggle=element('button',box,b.parts.length===2?'+ Tercera columna':'− Tercera columna',()=>{
+  const toggle=element('button',box,b.parts.length===2?i18n('+ Tercera columna'):i18n('− Tercera columna'),()=>{
     if(b.parts.length===2) b.parts.push('')
     else if(!b.parts[2]) b.parts.pop()
     else return
@@ -836,12 +847,12 @@ function columnEditor(row,b,i) {
 }
 function comment(i) {
   const b=blocks[i]
-  choose('Comentarios del bloque')
+  choose(i18n('Comentarios del bloque'))
   const body=$('#picker>div')
   const thread=b.thread
   if(thread) {
     for(const message of thread.messages) element('p',body,message).className='message'
-    element('button',body,thread.resolved?'Reabrir conversación':'Resolver conversación',()=>{
+    element('button',body,thread.resolved?i18n('Reabrir conversación'):i18n('Resolver conversación'),()=>{
       thread.resolved=!thread.resolved
       picker.close()
       changed()
@@ -851,9 +862,9 @@ function comment(i) {
   }
   const field=element('textarea',body)
   field.className='reply'
-  field.placeholder=thread?'Añade una respuesta':'Escribe un comentario'
+  field.placeholder=thread?i18n('Añade una respuesta'):i18n('Escribe un comentario')
   field.setAttribute('aria-label',field.placeholder)
-  const send=element('button',body,thread?'Responder':'Comentar',()=>{
+  const send=element('button',body,thread?i18n('Responder'):i18n('Comentar'),()=>{
     if(!field.value.trim()) return
     b.thread??={messages:[],resolved:false}
     b.thread.messages.push(field.value.trim())
@@ -890,11 +901,11 @@ function render() {
     row.className='row '+b.type
     const btn=element('button',row,null,()=>options(i,btn))
     icon(btn,'dots')
-    btn.title='Formato del bloque'
+    btn.title=i18n('Formato del bloque')
     if(b.thread) {
       const badge=element('button',row,b.thread.resolved?'✓':String(b.thread.messages.length),()=>comment(i))
       badge.className='threadBadge'+(b.thread.resolved?' resolved':'')
-      badge.title=b.thread.resolved?'Comentario resuelto':'Ver comentarios'
+      badge.title=b.thread.resolved?i18n('Comentario resuelto'):i18n('Ver comentarios')
     }
     if(b.type==='database') return databaseEditor(row,b,changed,context)
     if(b.type==='columns') return columnEditor(row,b,i)
@@ -907,7 +918,7 @@ function render() {
       const check=element('input',row)
       check.type='checkbox'
       check.checked=!!b.done
-      check.setAttribute('aria-label','Completar tarea')
+      check.setAttribute('aria-label',i18n('Completar tarea'))
       check.onchange=()=>{b.done=check.checked;changed()}
     }
     const dest=linkTarget(b)
@@ -921,7 +932,7 @@ function render() {
     const el=element('textarea',row)
     el.rows=1
     el.value=b.value; el.classList.toggle('empty',!b.value)
-    el.setAttribute('aria-label','Bloque '+(i+1))
+    el.setAttribute('aria-label',i18n('Bloque ')+(i+1))
     if(b.type!=='code') decorate(row,el)
     resize(el)
     el.oninput=event=>{
@@ -982,9 +993,9 @@ async function create(parent,source,requested={}) {
   const dir=requested.folder??folderOf(source?.id||parent||'')
   const id=(dir?dir+'/':'')+(requested.filename||crypto.randomUUID())
   if(!validId(id) || pages.some(p=>p.id.toLowerCase()===id.toLowerCase()))
-    throw Error('Elige una ruta válida y libre. Los nombres index y log están reservados.')
+    throw Error(i18n('Elige una ruta válida y libre. Los nombres index y log están reservados.'))
   const original=source?docFor(source):null
-  const heading=requested.title||(source?'Copia de '+nameOf(source):'Sin título')
+  const heading=requested.title||(source?i18n('Copia de ')+nameOf(source):i18n('Sin título'))
   const fields=original?.okf?{type:original.data.type,description:original.data.description,tags:original.data.tags}:{}
   const lines=original?.lines||['']
   const text=(okfEnabled||requested.filename)?newConcept(heading,meta,lines,fields):encodeNote(heading,meta,lines)
@@ -1025,7 +1036,7 @@ $('#history').onclick=async()=>{
     const rows=await api('history?id='+encodeURIComponent(page.id))
     let request=0
     for(const [commit,time] of rows) {
-      const button=element('button',versions,commit.slice(0,8)+'　'+new Date(+time*1000).toLocaleString('es-MX'),async()=>{
+      const button=element('button',versions,commit.slice(0,8)+'　'+new Date(+time*1000).toLocaleString(localeTag),async()=>{
         const current=++request
         $('#restore').hidden=true
         try {
@@ -1104,10 +1115,10 @@ window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}}
 function showSetup(warnings=[]) {
   const box=$('#setupNotice')
   box.hidden=!warnings.length
-  box.replaceChildren(warnings.join(' '))
+  box.replaceChildren(warnings.map(w=>uiMessage(w)).join(' '))
   if(warnings.length) {
     const check=document.createElement('button')
-    check.textContent='Revisar de nuevo'
+    check.textContent=i18n('Revisar de nuevo')
     check.onclick=async()=>{
       check.disabled=true
       try {showSetup((await api('setup')).setup)}
@@ -1122,16 +1133,20 @@ try {
   okfEnabled=data.enabled
   pages=data.pages
   for(const p of pages) p.meta=docFor(p).meta
-  if(data.warnings.length) $('#knowledge').title='Revisar archivos omitidos en el informe OKF'
+  if(data.warnings.length) $('#knowledge').title=i18n('Revisar archivos omitidos en el informe OKF')
   pages.forEach(p=>index.set(p.id,p))
   $('#branch').textContent=data.branch
   const citation=new URLSearchParams(location.search)
-  if(citation.has('ficha')){
+  const previous=resume?.id&&byId(resume.id)
+  if(previous&&!hidden(previous)&&previous.id!==citation.get('ficha')){
+    openPage(previous,true)
+    requestAnimationFrame(()=>window.scrollTo(0,resume.y))
+  }else if(citation.has('ficha')){
     const id=citation.get('ficha'),target=byId(id)
     if(!contributionPath.test(id)||!target||hidden(target)||target.meta.template||!target.meta.aporte){
       $('article').hidden=true
       list()
-      error('La ficha citada ya no está disponible en este cuaderno.')
+      error(i18n('La ficha citada ya no está disponible en este cuaderno.'))
     }else{
       openPage(target,true)
       if(target.rev!==citation.get('rev')){
@@ -1140,13 +1155,14 @@ try {
         const prior=/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(commit)
           ? await api('version?id='+encodeURIComponent(id)+'&commit='+commit).catch(()=>null):null
         if(prior&&prior.rev===citation.get('rev')){
-          $('#versions').textContent='Versión citada · '+commit.slice(0,10)+' · Solo lectura'
+          $('#versions').textContent=i18n('Versión citada · ')+commit.slice(0,10)+i18n(' · Solo lectura')
           $('#restore').hidden=true
           dialog.querySelector('pre').textContent=prior.text
           dialog.showModal()
-        }else error('La ficha cambió. Estás viendo la versión actual. Vuelve a consultar la cita en Folio.')
+        }else error(i18n('La ficha cambió. Estás viendo la versión actual. Vuelve a consultar la cita en Folio.'))
       }
     }
   }else if(live().length) openPage(live().find(p=>p.id==='inicio') || live()[0],true)
   else list()
 } catch(e) {error(e.message)}
+finally{$('#language').disabled=false}

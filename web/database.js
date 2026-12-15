@@ -1,20 +1,22 @@
+import {i18n,localeTag,language} from './i18n.js'
 import {validId as validNoteId} from './okf.js'
 // The first JSON line defines the schema and view. Every following line is one record.
 import {computed,aggregates,resultType} from './calculations.js'
 import {views} from './views.js'
 import {taskGraph,validateSettings} from './workflow.js'
-export const kinds={text:'Texto',number:'Número',date:'Fecha',checkbox:'Casilla',select:'Selección',relation:'Relación',formula:'Fórmula',rollup:'Agregación'}
-export const operators={eq:'Es',ne:'No es',has:'Contiene',gt:'Mayor que',lt:'Menor que',empty:'Está vacío',filled:'Tiene valor'}
+export const kinds={text:i18n('Texto'),number:i18n('Número'),date:i18n('Fecha'),checkbox:i18n('Casilla'),select:i18n('Selección'),relation:i18n('Relación'),formula:i18n('Fórmula'),rollup:i18n('Agregación')}
+export const operators={eq:i18n('Es'),ne:i18n('No es'),has:i18n('Contiene'),gt:i18n('Mayor que'),lt:i18n('Menor que'),empty:i18n('Está vacío'),filled:i18n('Tiene valor')}
 export function operations(type) {
   return ['eq','ne',...(type==='text'?['has']:[]),...(['number','date'].includes(type)?['gt','lt']:[]),...(type==='checkbox'?[]:['empty','filled'])]
 }
-export function newDatabase(name='') {
+export function newDatabase(name='',code=language) {
+  const t=key=>i18n(key,code)
   return {type:'database',schema:{
-    version:1,id:crypto.randomUUID(),name:name||'Mis tareas',view:'table',group:'status',sort:null,filters:[],
+    version:1,id:crypto.randomUUID(),name:name||t('Mis tareas'),view:'table',group:'status',sort:null,filters:[],
     fields:[
-      {id:'title',name:'Nombre',type:'text'},
-      {id:'status',name:'Estado',type:'select',options:['Pendiente','En curso','Hecho']},
-      {id:'date',name:'Fecha',type:'date'}
+      {id:'title',name:t('Nombre'),type:'text'},
+      {id:'status',name:t('Estado'),type:'select',options:[t('Pendiente'),t('En curso'),t('Hecho')]},
+      {id:'date',name:t('Fecha'),type:'date'}
     ]
   },rows:[]}
 }
@@ -23,7 +25,7 @@ export function newRecord(schema) {
 }
 export function fromTable(table) {
   const [head,...records]=table.rows
-  const db=newDatabase('Mi base de datos')
+  const db=newDatabase(i18n('Mi base de datos'))
   const used=new Set()
   function uniqueName(base) {
     let name=base
@@ -33,10 +35,10 @@ export function fromTable(table) {
   }
   const fields=head.map((h,i)=>({
     id:i===0?'title':'f-'+crypto.randomUUID(),
-    name:uniqueName(h.trim() || (i===0?'Nombre':'Columna '+(i+1))),type:'text'
+    name:uniqueName(h.trim() || (i===0?i18n('Nombre'):i18n('Columna ')+(i+1))),type:'text'
   }))
   const status=db.schema.fields[1]
-  status.name=uniqueName(used.has('estado')?'Estado Kanban':'Estado')
+  status.name=uniqueName(used.has(i18n('Estado').toLowerCase())?i18n('Estado Kanban'):i18n('Estado'))
   db.schema.fields=[...fields,status]
   db.rows=records.map(values=>{
     const row=newRecord(db.schema)
@@ -93,7 +95,7 @@ export function decodeDatabase(value) {
   } catch { return null }
 }
 const blank=x=>x===undefined || x==='' || x instanceof Error
-const collator=new Intl.Collator('es',{numeric:true,sensitivity:'base'})
+const collator=new Intl.Collator(localeTag,{numeric:true,sensitivity:'base'})
 export function getValue(row,f) {
   return row[f.id] ?? (f.type==='checkbox'?false:undefined)
 }
@@ -132,5 +134,5 @@ export function groups(db,rows=visibleRows(db)) {
 export function setValue(row,field,v) {
   if(v==='' && !['title','status'].includes(field.id)) delete row[field.id]
   else if(validValue(field,v)) row[field.id]=v
-  else throw Error('Valor inválido para '+field.name)
+  else throw Error(i18n('Valor inválido para ')+field.name)
 }

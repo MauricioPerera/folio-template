@@ -138,3 +138,21 @@ input:checked~.inline{text-decoration:line-through;color:var(--muted)}
 #picker .send{background:var(--accent);color:white;justify-content:center}
 .menu{z-index:9}
 @media(max-width:640px){.columnGrid{grid-auto-flow:row;gap:8px}.columnGrid textarea{min-height:74px}}
+
+/* The language belongs to the browser. Keep both the branch and selector accessible on small screens. */
+#sidebar{overflow-y:auto}
+#sidebar>*:not(nav){flex-shrink:0}
+#sidebar nav{min-height:54px}
+#sidebar footer{justify-content:space-between;padding:10px 4px;gap:6px}
+.gitInfo,.localePicker{display:flex;align-items:center;gap:7px;min-width:0}
+.gitInfo>div{min-width:0}
+.gitInfo #branch,.gitInfo small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gitInfo small{font-size:11px;line-height:1.4;margin:0;color:var(--muted)}
+.localePicker{position:relative;flex:none;color:var(--muted)}
+.localePicker svg{position:absolute;left:7px;pointer-events:none}
+#language{font:inherit;font-size:13px;color:inherit;background:transparent;padding:5px 3px 5px 27px;min-height:38px;border:1px solid transparent;border-radius:8px;cursor:pointer}
+#language:hover,#language:focus-visible{background:#fffefa;border-color:var(--line);color:#77381e}
+#language:focus-visible{outline:2px solid #a55233;outline-offset:1px}
+#language:disabled{cursor:wait;opacity:.65}
+@media(pointer:coarse){#language{min-height:44px}}
+@media(max-height:600px){#sidebar nav{overflow:visible;flex:none}}

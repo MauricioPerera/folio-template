@@ -295,7 +295,7 @@ test('La cita abre su editor en un puerto automático y recupera la versión ant
   if(!process.env.FOLIO_PW)return
   const {chromium}=createRequire(import.meta.url)(process.env.FOLIO_PW)
   browser=await chromium.launch({executablePath:process.env.FOLIO_BROWSER})
-  const page=await browser.newPage({viewport:{width:390,height:844}})
+  const page=await browser.newPage({locale:'es-MX',viewport:{width:390,height:844}})
   page.setDefaultTimeout(10000)
   await page.goto(item.url)
   await page.locator('#status').filter({hasText:'Guardado en Git'}).waitFor()

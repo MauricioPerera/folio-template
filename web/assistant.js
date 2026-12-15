@@ -1,3 +1,4 @@
+import {i18n} from './i18n.js'
 import {parseBlocks,serialize,serializeContent} from './blocks.js'
 import {newRecord} from './database.js'
 import {saveTask} from './workflow.js'
@@ -9,17 +10,17 @@ export function excerpt(blocks){
 }
 export function proposal(text,blocks,target,value){
   const answer=value.replace(/\r\n?/g,'\n').trim()
-  if(!answer || answer.length>32000 || answer.includes('\0')) throw Error('Revisa la propuesta. Se admiten de 1 a 32 000 caracteres.')
+  if(!answer || answer.length>32000 || answer.includes('\0')) throw Error(i18n('Revisa la propuesta. Se admiten de 1 a 32 000 caracteres.'))
   if(target==='page'){
     if(/<!--\s*folio:|\.\.\/assets\/|^(?:\x60{3,}|~{3,})/im.test(answer) || !parseBlocks(answer.split('\n')).every(simple))
-      throw Error('Añade solo texto, encabezados, listas, citas o tareas. Quita los bloques especiales y referencias a adjuntos.')
+      throw Error(i18n('Añade solo texto, encabezados, listas, citas o tareas. Quita los bloques especiales y referencias a adjuntos.'))
     return {next:text+(text.endsWith('\n\n')?'':text.endsWith('\n')?'\n':'\n\n')+answer+'\n',preview:answer}
   }
   const original=blocks[Number(target)]
-  if(original?.type!=='database') throw Error('Selecciona una base de datos.')
+  if(original?.type!=='database') throw Error(i18n('Selecciona una base de datos.'))
   const db=structuredClone(original)
   const titles=answer.split('\n').map(s=>s.trim().replace(/^(?:[-*•]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/,'').trim()).filter(Boolean)
-  if(!titles.length||titles.length>30) throw Error('Usa un título por línea, hasta 30 registros.')
+  if(!titles.length||titles.length>30) throw Error(i18n('Usa un título por línea, hasta 30 registros.'))
   const preview=titles.map(title=>{
     const {record}=saveTask(db,{...newRecord(db.schema),title})
     return db.schema.fields.filter(f=>Object.hasOwn(record,f.id))
@@ -28,29 +29,29 @@ export function proposal(text,blocks,target,value){
   const raw=serialize(original)
   const pos=text.indexOf(raw)
   if(pos<0 || text.indexOf(raw,pos+1)!==-1)
-    throw Error('No se pudo identificar la base de forma inequívoca. Guarda la página en Folio antes de continuar.')
+    throw Error(i18n('No se pudo identificar la base de forma inequívoca. Guarda la página en Folio antes de continuar.'))
   return {next:text.slice(0,pos)+serialize(db)+text.slice(pos+raw.length),preview}
 }
 
 export function assistant({api,add,text,blocks,lines,save,rememberAnswer,consult}){
   const dialog=add('dialog',document.body)
   dialog.className='transfer assistant'
-  dialog.setAttribute('aria-label','Asistente')
+  dialog.setAttribute('aria-label',i18n('Asistente'))
   const header=add('div',dialog)
   header.className='transferLine'
-  add('strong',header,'Asistente')
-  if(consult)add('button',header,'Preguntar al cuaderno',()=>{dialog.close();consult()})
+  add('strong',header,i18n('Asistente'))
+  if(consult)add('button',header,i18n('Preguntar al cuaderno'),()=>{dialog.close();consult()})
   const close=add('button',header,'×',()=>dialog.close())
   close.className='transferClose'
-  close.setAttribute('aria-label','Cerrar')
-  const info=add('p',dialog,'Leyendo configuración…')
+  close.setAttribute('aria-label',i18n('Cerrar'))
+  const info=add('p',dialog,i18n('Leyendo configuración…'))
   const tabs=add('div',dialog)
   tabs.className='transferTabs'
   const chat=add('div',dialog)
   const edits=add('div',dialog)
   let initialized=false
-  const chatTab=add('button',tabs,'Consultar y añadir',()=>switchMode(false))
-  const editTab=add('button',tabs,'Editar existentes',()=>switchMode(true))
+  const chatTab=add('button',tabs,i18n('Consultar y añadir'),()=>switchMode(false))
+  const editTab=add('button',tabs,i18n('Editar existentes'),()=>switchMode(true))
   function switchMode(editing){
     chat.hidden=editing
     edits.hidden=!editing
@@ -79,7 +80,7 @@ export function assistant({api,add,text,blocks,lines,save,rememberAnswer,consult
   const input=add('details',chat)
   input.open=true
   input.className='aiInput'
-  const inputTitle=add('summary',input,'Preparar consulta')
+  const inputTitle=add('summary',input,i18n('Preparar consulta'))
   const messages=[]
   let controller,model,origin,committing=false
   dialog.oncancel=e=>{if(committing)e.preventDefault()}
@@ -90,28 +91,28 @@ export function assistant({api,add,text,blocks,lines,save,rememberAnswer,consult
     field.setAttribute('aria-label',name)
     return field
   }
-  const prompt=field(input,'Consulta')
-  prompt.placeholder='¿Qué quieres hacer con esta página?'
+  const prompt=field(input,i18n('Consulta'))
+  prompt.placeholder=i18n('¿Qué quieres hacer con esta página?')
   const presets=add('div',input)
   presets.className='aiButtons'
   for(const [name,task] of [
-    ['Resumir','Resume el texto en tres puntos breves en español.'],
-    ['Extraer tareas','Extrae tareas en español. Devuelve solo una tarea por línea, con el prefijo - [ ] .'],
-    ['Proponer registros','Propón títulos de registros a partir del texto. Devuelve solo un título por línea, sin numeración.']
+    [i18n('Resumir'),i18n('Resume el texto en tres puntos breves en español.')],
+    [i18n('Extraer tareas'),i18n('Extrae tareas en español. Devuelve solo una tarea por línea, con el prefijo - [ ] .')],
+    [i18n('Proponer registros'),i18n('Propón títulos de registros a partir del texto. Devuelve solo un título por línea, sin numeración.')]
   ]) add('button',presets,name,()=>{prompt.value=task;prompt.focus()})
-  const context=field(input,'Texto que acompañará la consulta')
+  const context=field(input,i18n('Texto que acompañará la consulta'))
   context.value=excerpt(blocks)
   context.rows=5
-  const notice=add('p',input,'Puedes editar o borrar este texto. Se enviarán la consulta, este campo y los mensajes anteriores de esta ventana.')
+  const notice=add('p',input,i18n('Puedes editar o borrar este texto. Se enviarán la consulta, este campo y los mensajes anteriores de esta ventana.'))
   notice.className='transferFine'
   const controls=add('div',input)
   controls.className='aiButtons'
-  const send=add('button',controls,'Enviar al modelo',ask)
+  const send=add('button',controls,i18n('Enviar al modelo'),ask)
   send.className='transferMain'
   send.disabled=true
-  const clear=add('button',controls,'Reiniciar conversación',()=>{
+  const clear=add('button',controls,i18n('Reiniciar conversación'),()=>{
     messages.length=0
-    inputTitle.textContent='Preparar consulta'
+    inputTitle.textContent=i18n('Preparar consulta')
     history.replaceChildren()
     context.value=excerpt(blocks)
     prompt.value=''
@@ -120,27 +121,27 @@ export function assistant({api,add,text,blocks,lines,save,rememberAnswer,consult
     clear.hidden=true
   })
   clear.hidden=true
-  const manual=add('button',controls,'Pegar respuesta',()=>edit(''))
+  const manual=add('button',controls,i18n('Pegar respuesta'),()=>edit(''))
   const review=add('div',chat)
   review.hidden=true
-  const answer=field(review,'Respuesta editable')
+  const answer=field(review,i18n('Respuesta editable'))
   answer.rows=6
-  const destination=field(review,'Destino','select')
-  add('option',destination,'Al final de esta página').value='page'
+  const destination=field(review,i18n('Destino'),'select')
+  add('option',destination,i18n('Al final de esta página')).value='page'
   blocks.forEach((b,i)=>{
-    if(b.type==='database') add('option',destination,'Registros en '+b.schema.name+' · bloque '+(i+1)).value=i
+    if(b.type==='database') add('option',destination,i18n('Registros en ')+b.schema.name+i18n(' · bloque ')+(i+1)).value=i
   })
   const hint=add('p',review)
   hint.className='transferFine'
-  const inspect=add('button',review,'Revisar cambios',()=>{
+  const inspect=add('button',review,i18n('Revisar cambios'),()=>{
     alert.textContent=''
     try {
       const {next,preview}=proposal(text,blocks,destination.value,answer.value)
       previewBox.replaceChildren()
-      add('h3',previewBox,destination.value==='page'?'Texto que se añadirá':'Nuevos registros con reglas aplicadas')
+      add('h3',previewBox,destination.value==='page'?i18n('Texto que se añadirá'):i18n('Nuevos registros con reglas aplicadas'))
       add('pre',previewBox,preview)
-      add('p',previewBox,'Se creará un commit local. Puedes recuperar la versión anterior en Historial.').className='transferFine'
-      const apply=add('button',previewBox,'Aplicar y guardar en Git',async()=>{
+      add('p',previewBox,i18n('Se creará un commit local. Puedes recuperar la versión anterior en Historial.')).className='transferFine'
+      const apply=add('button',previewBox,i18n('Aplicar y guardar en Git'),async()=>{
         if(committing)return
         committing=true
         tabs.inert=close.disabled=true
@@ -150,14 +151,14 @@ export function assistant({api,add,text,blocks,lines,save,rememberAnswer,consult
         finally {committing=tabs.inert=close.disabled=input.inert=review.inert=false}
       })
       apply.className='transferMain'
-      add('button',previewBox,'Descartar propuesta',()=>{review.hidden=true;input.open=true;previewBox.replaceChildren()})
+      add('button',previewBox,i18n('Descartar propuesta'),()=>{review.hidden=true;input.open=true;previewBox.replaceChildren()})
       apply.scrollIntoView({block:'nearest'})
     }catch(e){alert.textContent=e.message;alert.scrollIntoView({block:'nearest'})}
   })
   inspect.className='transferCsv'
-  if(rememberAnswer)add('button',review,'Recordar respuesta…',()=>{
+  if(rememberAnswer)add('button',review,i18n('Recordar respuesta…'),()=>{
     if(committing||!answer.value.trim())return
-    const question=messages.at(-2)?.content.split('\n\nTexto de referencia:')[0]||''
+    const question=messages.at(-2)?.content.split(i18n('\n\nTexto de referencia:'))[0]||''
     dialog.close()
     rememberAnswer({title:question.slice(0,160),body:answer.value,stage:'draft',assisted:!!messages.length})
   })
@@ -168,12 +169,12 @@ export function assistant({api,add,text,blocks,lines,save,rememberAnswer,consult
   function resetPreview(){
     previewBox.replaceChildren()
     alert.textContent=''
-    hint.textContent=destination.value==='page'?'Se conservará el contenido actual.':'Un título por línea. Se aplicarán las reglas de creación de la base.'
+    hint.textContent=destination.value==='page'?i18n('Se conservará el contenido actual.'):i18n('Un título por línea. Se aplicarán las reglas de creación de la base.')
   }
   destination.onchange=answer.oninput=resetPreview
   function edit(value){
     input.open=false
-    inputTitle.textContent=messages.length?'Continuar la conversación':'Preparar consulta'
+    inputTitle.textContent=messages.length?i18n('Continuar la conversación'):i18n('Preparar consulta')
     answer.value=value
     review.hidden=false
     resetPreview()
@@ -183,11 +184,11 @@ export function assistant({api,add,text,blocks,lines,save,rememberAnswer,consult
   async function ask(){
     const question=prompt.value.trim()
     if(!question){prompt.focus();return}
-    const message={role:'user',content:question+(context.value.trim()?'\n\nTexto de referencia:\n'+context.value:'')}
+    const message={role:'user',content:question+(context.value.trim()?i18n('\n\nTexto de referencia:\n')+context.value:'')}
     controller=new AbortController()
     tabs.inert=input.inert=review.inert=true
     alert.textContent=''
-    send.textContent='Consultando…'
+    send.textContent=i18n('Consultando…')
     try {
       const {reply}=await api('assistant',{origin,model,messages:[...messages,message]},controller.signal)
       if(!dialog.open)return
@@ -200,7 +201,7 @@ export function assistant({api,add,text,blocks,lines,save,rememberAnswer,consult
       prompt.value=context.value=''
       edit(reply)
     } catch(e){alert.textContent=e.message;alert.scrollIntoView({block:'nearest'})}
-    finally {tabs.inert=input.inert=review.inert=false;send.textContent='Enviar al modelo'}
+    finally {tabs.inert=input.inert=review.inert=false;send.textContent=i18n('Enviar al modelo')}
   }
   dialog.showModal()
   api('assistant').then(config=>{
@@ -210,16 +211,16 @@ export function assistant({api,add,text,blocks,lines,save,rememberAnswer,consult
       info.textContent=model+' · '+origin
       send.disabled=false
     }else{
-      info.textContent='Sin modelo conectado. Configura FOLIO_AI_MODEL al iniciar Folio o pega una respuesta para revisarla aquí.'
+      info.textContent=i18n('Sin modelo conectado. Configura FOLIO_AI_MODEL al iniciar Folio o pega una respuesta para revisarla aquí.')
       send.hidden=true
-      notice.textContent='Modo manual. Puedes copiar la consulta y el texto. Folio no los envía.'
+      notice.textContent=i18n('Modo manual. Puedes copiar la consulta y el texto. Folio no los envía.')
       manual.className='transferMain'
     }
   }).catch(e=>{info.textContent=e.message}).finally(()=>{editTab.disabled=false})
 }
 
 // Index the saved Markdown, not the rendered DOM or a filtered database view.
-const kinds={heading:'Encabezado',task:'Tarea',text:'Texto',quote:'Cita',bullet:'Viñeta'}
+const kinds={heading:i18n('Encabezado'),task:i18n('Tarea'),text:i18n('Texto'),quote:i18n('Cita'),bullet:i18n('Viñeta')}
 const protectedText=value=>/<!--|\.\.\/assets\/|\]\([^)]*\.md(?:#[^)]*)?\)/i.test(value)
 export function editCatalog(text,lines){
   const starts=[],blocks=parseBlocks(lines,starts)
@@ -229,12 +230,12 @@ export function editCatalog(text,lines){
   }
   blocks.forEach((b,i)=>{
     if(simple(b)&&b.value.trim()){
-      add({i,label:kinds[b.type]+' · bloque '+(i+1),value:b.value})
+      add({i,label:kinds[b.type]+i18n(' · bloque ')+(i+1),value:b.value})
     }else if(b.type==='database'){
       const fields=b.schema.fields.filter(f=>f.type==='text')
       b.rows.forEach((row,r)=>{
         for(const f of fields) add({i,r,field:f.id,
-          label:b.schema.name+' · fila '+(r+1)+' · '+f.name,value:row[f.id]??''})
+          label:b.schema.name+i18n(' · fila ')+(r+1)+' · '+f.name,value:row[f.id]??''})
       })
     }
   })
@@ -245,11 +246,11 @@ export function editCatalog(text,lines){
     let modified=false
     for(const {id,value} of changes){
       const item=items[id-1]
-      if(!item || item.id!==id || seen.has(id)) throw Error('Elemento repetido o desconocido.')
+      if(!item || item.id!==id || seen.has(id)) throw Error(i18n('Elemento repetido o desconocido.'))
       seen.add(id)
       if(item.value===value)continue
       if(typeof value!=='string'||!value.trim()||value.length>32000||/[\0\r\n]/.test(value)||protectedText(value))
-        throw Error('Revisa «'+item.label+'». Usa una línea de texto sin comentarios, enlaces internos ni adjuntos.')
+        throw Error(i18n('Revisa «')+item.label+i18n('». Usa una línea de texto sin comentarios, enlaces internos ni adjuntos.'))
       const {i,r,field}=item
       const b=expected[i],start=starts[i]
       if(field){
@@ -263,15 +264,15 @@ export function editCatalog(text,lines){
       }
       modified=true
     }
-    if(!modified) throw Error('Selecciona al menos un cambio distinto del original.')
+    if(!modified) throw Error(i18n('Selecciona al menos un cambio distinto del original.'))
     if(JSON.stringify(parseBlocks(body))!==JSON.stringify(expected))
-      throw Error('El cambio alteraría la estructura de la página. Conserva el tipo de bloque original.')
+      throw Error(i18n('El cambio alteraría la estructura de la página. Conserva el tipo de bloque original.'))
     const raw=text.split('\n')
     const start=raw.length-lines.length-Number(text.endsWith('\n'))
     for(let i=0;i<lines.length;i++){
       if(body[i]===lines[i])continue
       const line=raw[start+i]
-      if(line?.replace(/\r$/,'')!==lines[i]) throw Error('No se pudo localizar el texto original. Recarga la página.')
+      if(line?.replace(/\r$/,'')!==lines[i]) throw Error(i18n('No se pudo localizar el texto original. Recarga la página.'))
       raw[start+i]=body[i]+(line.endsWith('\r')?'\r':'')
     }
     return raw.join('\n')
@@ -280,8 +281,8 @@ export function editCatalog(text,lines){
 }
 
 export function editPrompt(instruction,selection){
-  return 'Edita los textos según esta petición: '+instruction.trim()+
-    '\nDevuelve solo un arreglo JSON con los mismos id numéricos y los nuevos valores de texto en una línea por elemento. Conserva los textos que no requieran cambios. Ejemplo de formato: [{"id":1,"value":"Texto corregido"}].'+
+  return i18n('Edita los textos según esta petición: ')+instruction.trim()+
+    i18n('\nDevuelve solo un arreglo JSON con los mismos id numéricos y los nuevos valores de texto en una línea por elemento. Conserva los textos que no requieran cambios. Ejemplo de formato: [{"id":1,"value":"Texto corregido"}].')+
     '\n'+JSON.stringify(selection.map(({id,value})=>({id,value})))
 }
 export function readEdits(reply,selection){
@@ -291,10 +292,10 @@ export function readEdits(reply,selection){
   }catch{}
   const allowed=new Set(selection.map(item=>item.id))
   const edits=new Map()
-  if(!Array.isArray(rows)||!rows.length) throw Error('El modelo no devolvió una lista de cambios. Vuelve a intentarlo o edita manualmente.')
+  if(!Array.isArray(rows)||!rows.length) throw Error(i18n('El modelo no devolvió una lista de cambios. Vuelve a intentarlo o edita manualmente.'))
   for(const row of rows){
     if(!allowed.has(row?.id)||edits.has(row.id)||typeof row.value!=='string')
-      throw Error('La respuesta contiene identificadores repetidos, datos inválidos o elementos fuera de la selección.')
+      throw Error(i18n('La respuesta contiene identificadores repetidos, datos inválidos o elementos fuera de la selección.'))
     edits.set(row.id,row.value)
   }
   return edits
@@ -303,44 +304,44 @@ export function readEdits(reply,selection){
 function editPanel(host,add,catalog,ask,connected,save){
   const {items,apply}=catalog
   const choose=add('div',host)
-  add('p',choose,'Elige bloques y campos de texto de esta página. Las bases incluyen también las filas ocultas por filtros.')
+  add('p',choose,i18n('Elige bloques y campos de texto de esta página. Las bases incluyen también las filas ocultas por filtros.'))
   if(!items.length){
-    add('p',choose,'No hay texto editable. Los enlaces internos, adjuntos y bloques especiales se conservan sin cambios.')
+    add('p',choose,i18n('No hay texto editable. Los enlaces internos, adjuntos y bloques especiales se conservan sin cambios.'))
     return
   }
   const search=add('input',choose)
   search.type='search'
   search.className='aiFind'
-  search.placeholder='Buscar texto, base o campo'
+  search.placeholder=i18n('Buscar texto, base o campo')
   search.setAttribute('aria-label',search.placeholder)
   const list=add('div',choose)
   list.className='aiList'
   const selected=new Set()
   const count=add('p',choose)
   count.className='transferFine'
-  const instruction=add('textarea',add('label',choose,'Instrucciones'))
-  instruction.value='Mejora la redacción y corrige la ortografía sin cambiar el significado.'
+  const instruction=add('textarea',add('label',choose,i18n('Instrucciones')))
+  instruction.value=i18n('Mejora la redacción y corrige la ortografía sin cambiar el significado.')
   instruction.rows=2
   const disclosure=add('details',choose)
-  add('summary',disclosure,'Ver mensaje completo para el modelo')
+  add('summary',disclosure,i18n('Ver mensaje completo para el modelo'))
   const payload=add('pre',disclosure)
-  add('p',choose,connected?'Solo se enviará este mensaje. El chat y el resto del cuaderno quedan fuera.':'Puedes editar los valores aquí sin enviar datos.').className='transferFine'
+  add('p',choose,connected?i18n('Solo se enviará este mensaje. El chat y el resto del cuaderno quedan fuera.'):i18n('Puedes editar los valores aquí sin enviar datos.')).className='transferFine'
   const controls=add('div',choose)
   controls.className='aiButtons'
-  const send=add('button',controls,'Pedir propuestas',async()=>{
+  const send=add('button',controls,i18n('Pedir propuestas'),async()=>{
     choose.inert=true
-    send.textContent='Consultando…'
+    send.textContent=i18n('Consultando…')
     error.textContent=''
     try {
       const selection=Array.from(selected)
       const reply=await ask(payload.textContent)
       show(selection,readEdits(reply,selection))
     }catch(e){report(e)}
-    finally{choose.inert=false;send.textContent='Pedir propuestas'}
+    finally{choose.inert=false;send.textContent=i18n('Pedir propuestas')}
   })
   send.className='transferMain'
   send.hidden=!connected
-  const manual=add('button',controls,'Editar manualmente',()=>show(Array.from(selected),new Map()))
+  const manual=add('button',controls,i18n('Editar manualmente'),()=>show(Array.from(selected),new Map()))
   const review=add('div',host)
   const error=add('div',host)
   error.className='transferError'
@@ -351,11 +352,11 @@ function editPanel(host,add,catalog,ask,connected,save){
   }
   function update(){
     error.textContent=''
-    count.textContent=selected.size+' de 30 seleccionados'
+    count.textContent=selected.size+i18n(' de 30 seleccionados')
     payload.textContent=editPrompt(instruction.value,Array.from(selected))
     manual.disabled=!selected.size
     send.disabled=!selected.size||!instruction.value.trim()||payload.textContent.length>48000
-    if(payload.textContent.length>48000) error.textContent='El mensaje supera 48 000 caracteres. Reduce la selección.'
+    if(payload.textContent.length>48000) error.textContent=i18n('El mensaje supera 48 000 caracteres. Reduce la selección.')
   }
   instruction.oninput=update
   for(const item of items){
@@ -365,7 +366,7 @@ function editPanel(host,add,catalog,ask,connected,save){
     box.onchange=()=>{
       if(box.checked && selected.size===30){
         box.checked=false
-        return report(Error('Puedes seleccionar hasta 30 elementos.'))
+        return report(Error(i18n('Puedes seleccionar hasta 30 elementos.')))
       }
       if(box.checked)selected.add(item)
       else selected.delete(item)
@@ -373,7 +374,7 @@ function editPanel(host,add,catalog,ask,connected,save){
     }
     const line=add('span',label)
     add('strong',line,item.label)
-    add('span',line,item.value||'Sin texto')
+    add('span',line,item.value||i18n('Sin texto'))
   }
   search.oninput=()=>{
     const q=search.value.toLowerCase()
@@ -384,8 +385,8 @@ function editPanel(host,add,catalog,ask,connected,save){
     choose.hidden=true
     error.textContent=''
     review.replaceChildren()
-    add('h3',review,'Revisar cambios')
-    add('p',review,'Puedes ajustar cada propuesta. Marca las que quieras guardar en un solo commit local.')
+    add('h3',review,i18n('Revisar cambios'))
+    add('p',review,i18n('Puedes ajustar cada propuesta. Marca las que quieras guardar en un solo commit local.'))
     const fields=selection.map(item=>{
       const box=add('div',review)
       box.className='aiChange'
@@ -393,23 +394,23 @@ function editPanel(host,add,catalog,ask,connected,save){
       const check=add('input',label)
       check.type='checkbox'
       label.append(item.label)
-      add('div',box,item.value||'Sin texto').className='aiBefore'
+      add('div',box,item.value||i18n('Sin texto')).className='aiBefore'
       const next=add('textarea',box)
       next.rows=2
       next.value=edits.get(item.id)??item.value
-      next.setAttribute('aria-label','Propuesta para '+item.label)
+      next.setAttribute('aria-label',i18n('Propuesta para ')+item.label)
       check.onchange=refresh
       next.oninput=()=>{check.checked=next.value!==item.value;refresh()}
       return {item,check,next}
     })
     const actions=add('div',review)
     actions.className='aiButtons'
-    const all=add('button',actions,'Seleccionar cambios',()=>{
+    const all=add('button',actions,i18n('Seleccionar cambios'),()=>{
       const select=fields.some(f=>!f.check.checked&&!f.check.disabled)
       for(const f of fields)f.check.checked=select&&!f.check.disabled
       refresh()
     })
-    add('button',actions,'Volver a la selección',()=>{
+    add('button',actions,i18n('Volver a la selección'),()=>{
       review.replaceChildren()
       choose.hidden=false
       update()
@@ -427,9 +428,9 @@ function editPanel(host,add,catalog,ask,connected,save){
       const n=fields.filter(f=>f.check.checked).length
       const total=fields.filter(f=>!f.check.disabled).length
       commit.disabled=!n
-      commit.textContent='Guardar '+n+(n===1?' cambio':' cambios')+' en Git'
+      commit.textContent=i18n('Guardar ')+n+(n===1?i18n(' cambio'):i18n(' cambios'))+i18n(' en Git')
       all.disabled=!total
-      all.textContent=total && total===n?'Desmarcar cambios':'Seleccionar cambios'
+      all.textContent=total && total===n?i18n('Desmarcar cambios'):i18n('Seleccionar cambios')
     }
     refresh()
     host.closest('dialog').scrollTop=0

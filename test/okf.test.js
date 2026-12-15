@@ -233,7 +233,7 @@ test('Mapa, fuentes, revisión explícita, carpeta y conversión desde el editor
   const browser=await chromium.launch({executablePath:process.env.FOLIO_BROWSER})
   t.after(()=>browser.close())
   const errors=[]
-  const tab=await browser.newPage({viewport:{width:1340,height:920}})
+  const tab=await browser.newPage({locale:'es-MX',viewport:{width:1340,height:920}})
   tab.setDefaultTimeout(14000)
   tab.on('pageerror',e=>errors.push(e.message))
   await tab.route('**/*',route=>{

@@ -1,13 +1,14 @@
+import {i18n} from './i18n.js'
 export function syncPanel(api,add){
   const dialog=add('dialog',document.body)
   dialog.className='transfer syncPanel'
   dialog.onclose=()=>dialog.remove()
   const header=add('div',dialog)
   header.className='transferLine'
-  add('strong',header,'Sincronizar con Git')
+  add('strong',header,i18n('Sincronizar con Git'))
   const close=add('button',header,'×',()=>dialog.close())
   close.className='transferClose'
-  close.setAttribute('aria-label','Cerrar')
+  close.setAttribute('aria-label',i18n('Cerrar'))
   const body=add('div',dialog)
   body.setAttribute('aria-live','polite')
   dialog.oncancel=e=>{if(close.disabled)e.preventDefault()}
@@ -22,87 +23,87 @@ export function syncPanel(api,add){
     close.disabled=true
     body.replaceChildren()
     dialog.classList.remove('wideSync')
-    add('p',body,{status:'Leyendo Git local…',compare:'Comparando con '+s.target+'…',apply:'Integrando cambios…',push:'Enviando historial…'}[action])
+    add('p',body,{status:i18n('Leyendo Git local…'),compare:i18n('Comparando con ')+s.target+'…',apply:i18n('Integrando cambios…'),push:i18n('Enviando historial…')}[action])
     try {
       const {head,key,branch,remote,target}=s
       const data=await api('sync',{action,head,key,branch,remote,target,choices})
       body.replaceChildren()
       if(data.applied){
         if(data.indexWarning) {
-          add('p',body,'Se recibieron las notas. Revisa los índices en Mapa y revisión antes de enviar cambios.').className='transferError'
-          primary('Abrir el cuaderno',()=>location.reload())
+          add('p',body,i18n('Se recibieron las notas. Revisa los índices en Mapa y revisión antes de enviar cambios.')).className='transferError'
+          primary(i18n('Abrir el cuaderno'),()=>location.reload())
           close.onclick=()=>location.reload()
           dialog.oncancel=()=>location.reload()
         } else location.reload()
         return
       }
       if(data.sent){
-        add('h3',body,'Historial enviado a '+target+'/'+branch)
-        button('Cerrar',()=>dialog.close())
+        add('h3',body,i18n('Historial enviado a ')+target+'/'+branch)
+        button(i18n('Cerrar'),()=>dialog.close())
       } else render(data)
     } catch(e){
       body.replaceChildren()
       add('p',body,e.message).className='transferError'
-      button('Revisar estado local',()=>request('status'))
+      button(i18n('Revisar estado local'),()=>request('status'))
     } finally {close.disabled=false}
   }
   function render(s){
     const {branch,configured,dirty,destination,remote,ahead,behind,conflicts,paths,target,targets}=s
-    add('h3',body,branch+'  ·  '+(configured?destination:'Solo en este equipo'))
+    add('h3',body,branch+'  ·  '+(configured?i18n(destination):i18n('Solo en este equipo')))
     if(!configured){
-      add('p',body,'Cada edición se guarda en Git local. Si clonaste tu repositorio privado, comprueba origin. Si empezaste con un ZIP, conecta aquí ese mismo repositorio una vez inicializado Git.')
-      add('pre',body,'git remote add origin https://github.com/USUARIO/REPOSITORIO.git')
-      button('Revisar configuración',()=>request('status'))
+      add('p',body,i18n('Cada edición se guarda en Git local. Si clonaste tu repositorio privado, comprueba origin. Si empezaste con un ZIP, conecta aquí ese mismo repositorio una vez inicializado Git.'))
+      add('pre',body,i18n('git remote add origin https://github.com/USUARIO/REPOSITORIO.git'))
+      button(i18n('Revisar configuración'),()=>request('status'))
       return
     }
     if(targets.length>1){
-      const label=add('label',body,'Remoto')
+      const label=add('label',body,i18n('Remoto'))
       const select=add('select',label)
       for(const name of targets) add('option',select,name).value=name
       select.value=target
       select.onchange=()=>request('status',{target:select.value})
     }
     if(s.blocked || dirty){
-      add('p',body,s.blocked || 'Hay cambios sin confirmar o una operación de Git en curso. Revisa git status en la terminal antes de continuar.')
-      button('Revisar estado local',()=>request('status',{target}))
+      add('p',body,s.blocked || i18n('Hay cambios sin confirmar o una operación de Git en curso. Revisa git status en la terminal antes de continuar.'))
+      button(i18n('Revisar estado local'),()=>request('status',{target}))
       return
     }
     if(remote===undefined){
-      add('p',body,'Compara esta rama con '+target+'/'+branch+'. La consulta descarga el historial necesario y mantiene tus archivos intactos.')
-      primary('Comparar con '+target,()=>request('compare',s))
+      add('p',body,i18n('Compara esta rama con ')+target+'/'+branch+i18n('. La consulta descarga el historial necesario y mantiene tus archivos intactos.'))
+      primary(i18n('Comparar con ')+target,()=>request('compare',s))
       return
     }
     if(!ahead&&!behind){
-      add('p',body,'Ambas copias están al día.')
-      button('Volver a comparar',()=>request('compare',s))
+      add('p',body,i18n('Ambas copias están al día.'))
+      button(i18n('Volver a comparar'),()=>request('compare',s))
       return
     }
-    add('div',body,'↑ '+ahead+' por enviar     ↓ '+behind+' por recibir').className='syncCounts'
+    add('div',body,'↑ '+ahead+i18n(' por enviar     ↓ ')+behind+i18n(' por recibir')).className='syncCounts'
     if(!behind){
-      if(!remote) add('p',body,'Se creará la rama '+branch+' en '+target+'.')
-      add('p',body,'Se enviará el historial completo de la rama, incluidos archivos del proyecto, notas eliminadas y versiones anteriores. Comprueba el destino y su privacidad antes de enviar.')
+      if(!remote) add('p',body,i18n('Se creará la rama ')+branch+i18n(' en ')+target+'.')
+      add('p',body,i18n('Se enviará el historial completo de la rama, incluidos archivos del proyecto, notas eliminadas y versiones anteriores. Comprueba el destino y su privacidad antes de enviar.'))
       const confirm=add('label',body)
       const check=add('input',confirm)
       check.type='checkbox'
-      confirm.append(' Confirmo el envío a '+target+'/'+branch)
-      const send=primary('Enviar a '+target,()=>request('push',s))
+      confirm.append(i18n(' Confirmo el envío a ')+target+'/'+branch)
+      const send=primary(i18n('Enviar a ')+target,()=>request('push',s))
       send.disabled=true
       check.onchange=()=>send.disabled=!check.checked
       return
     }
-    add('p',body,ahead?'Hay cambios en ambos equipos. Folio creará un commit de integración local. El envío se hace por separado.':'Se actualizará la rama local y se recargará el cuaderno.')
+    add('p',body,ahead?i18n('Hay cambios en ambos equipos. Folio creará un commit de integración local. El envío se hace por separado.'):i18n('Se actualizará la rama local y se recargará el cuaderno.'))
     if(paths.length){
-      add('p',body,'Los índices administrados que cambien se actualizarán en Git local. Puedes enviarlos después.')
+      add('p',body,i18n('Los índices administrados que cambien se actualizarán en Git local. Puedes enviarlos después.'))
       const list=add('details',body)
-      add('summary',list,'Archivos afectados ('+paths.length+')')
+      add('summary',list,i18n('Archivos afectados (')+paths.length+')')
       const ul=add('ul',list)
       paths.forEach(p=>add('li',ul,p))
     }
     const choices={}
     if(conflicts.length){
       dialog.classList.add('wideSync')
-      add('h3',body,'Elige una versión por página')
-      add('p',body,'La selección sustituye la página completa. Ambas versiones se conservan en el historial de Git.')
+      add('h3',body,i18n('Elige una versión por página'))
+      add('p',body,i18n('La selección sustituye la página completa. Ambas versiones se conservan en el historial de Git.'))
       for(const c of conflicts){
         add('h3',body,c.path)
         const grid=add('div',body)
@@ -112,7 +113,7 @@ export function syncPanel(api,add){
           const radio=add('input',label)
           radio.type='radio'
           radio.name=c.path
-          label.append(side==='local'?' Este equipo':' Remoto')
+          label.append(side==='local'?i18n(' Este equipo'):i18n(' Remoto'))
           add('pre',label,c[side])
           radio.onchange=()=>{
             choices[c.path]=side
@@ -121,7 +122,7 @@ export function syncPanel(api,add){
         }
       }
     }
-    const apply=primary(ahead?'Integrar en este equipo':'Recibir cambios',()=>request('apply',s,choices))
+    const apply=primary(ahead?i18n('Integrar en este equipo'):i18n('Recibir cambios'),()=>request('apply',s,choices))
     apply.disabled=!!conflicts.length
   }
   dialog.showModal()

@@ -1,3 +1,4 @@
+import {selectLanguage} from './web/i18n.js'
 import http from 'node:http'
 import {sync} from './sync.js'
 import {activity,catalog,editorialChange} from './contributions.js'
@@ -104,7 +105,7 @@ function committedIndex(entries){
   const {notes}=describe(entries)
   return notebookIndex([...notes.keys()].map(id=>page(id,entries.get(pathOf(id)))))
 }
-function changesSince(index,key,since){
+function changesSince(index,key,since,lang){
   const history=git('log','--first-parent','-100','--format=%H %at','--','notes').trim()
   const revisions=history?history.split('\n').map(line=>line.split(' ')):[]
   let base=since
@@ -118,7 +119,7 @@ function changesSince(index,key,since){
   }
   if(!base)fail(400,'Sin revisiones de notas en esta rama.')
   const previous=committedIndex(snapshot(base))
-  return {revisions,since:base,...projectChanges(index,key,previous)}
+  return {revisions,since:base,...projectChanges(index,key,previous,lang)}
 }
 function work(input){
   const contribution=['contribution','review'].includes(input?.kind)
@@ -208,7 +209,7 @@ function importBatch({pages,assets=[]}) {
 }
 const files = {'/':'index.html','/app.js':'app.js','/blocks.js':'blocks.js','/style.css':'style.css','/cover.svg':'cover.svg'}
 files['/fflate.js']='vendor/fflate/umd/index.js'
-for(const name of ['okf.js','knowledge.js','knowledge.css','vendor/yaml/yaml.js','vendor/marked/marked.js','transfer.js','formats.js','transfer.css','sync-ui.js']) files['/'+name]=name
+for(const name of ['i18n.js','messages.js','okf.js','knowledge.js','knowledge.css','vendor/yaml/yaml.js','vendor/marked/marked.js','transfer.js','formats.js','transfer.css','sync-ui.js']) files['/'+name]=name
 files['/preview.js']='preview.js'
 files['/views.js']='views.js'
 files['/workflow.js']='workflow.js'
@@ -244,7 +245,7 @@ for(const name of ['evidence.js','query-view.js','decisions.js','workspace.js','
 files['/assistant.js']='assistant.js'
 files['/assistant.css']='assistant.css'
 for(const name of ['connections.js','projects.js','procedures.js','run.js','project-panel.js','procedure-panel.js','review-ui.js','projects.css'])files['/'+name]=name
-for(const name of ['contributions.js','contribution-panel.js','contributions.css'])files['/'+name]=name
+for(const name of ['contributions.js','contribution-panel.js','contributions.css','fact-display.js'])files['/'+name]=name
 function provider(){
   const model=process.env.FOLIO_AI_MODEL?.trim()
   if(!model) return null
@@ -376,7 +377,7 @@ const server = http.createServer(async (req,res) => {
     if(pathname==='/api/project-changes'){
       const head=git('rev-parse','HEAD').trim()
       if(q.get('head')!==head)fail(409,'La revisión cambió. Vuelve a abrir el proyecto.')
-      return json(changesSince(committedIndex(snapshot(head)),q.get('project'),q.get('since')))
+      return json(changesSince(committedIndex(snapshot(head)),q.get('project'),q.get('since'),selectLanguage(q.get('lang'))))
     }
     if(pathname==='/api/pages') {
       if(setup.warnings.length) setup=inspectSetup()

@@ -1,7 +1,6 @@
 {
-  "name": "Folio · Cuaderno local",
+  "name": "Folio",
   "short_name": "Folio",
-  "lang": "es",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

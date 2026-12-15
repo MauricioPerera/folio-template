@@ -31,7 +31,8 @@ test('Dos equipos con origin, integración y conflictos sin sobrescribir cambios
   t.after(()=>server.kill())
   const url=String((await once(server.stdout,'data'))[0]).trim().split(' ').at(-1)
   const call=async(action,s={},expected=200)=>{
-    const res=await fetch(url+'/api/sync',{method:'POST',headers:{origin:url,'Content-Type':'application/json'},body:JSON.stringify({...s,action})})
+    // Synchronous Git calls can outlast the local HTTP keep-alive between requests.
+    const res=await fetch(url+'/api/sync',{method:'POST',headers:{connection:'close',origin:url,'Content-Type':'application/json'},body:JSON.stringify({...s,action})})
     const data=await res.json()
     assert.equal(res.status,expected,data.error)
     return data
@@ -78,7 +79,7 @@ test('Dos equipos con origin, integración y conflictos sin sobrescribir cambios
     const {chromium}=createRequire(import.meta.url)(process.env.FOLIO_PW)
     const browser=await chromium.launch({executablePath:process.env.FOLIO_BROWSER})
     t.after(()=>browser.close())
-    const tab=await browser.newPage()
+    const tab=await browser.newPage({locale:'es-MX'})
     tab.setDefaultTimeout(25000)
     await tab.goto(url)
     const open=async()=>{
@@ -119,7 +120,7 @@ test('Dos equipos con origin, integración y conflictos sin sobrescribir cambios
     const {chromium}=createRequire(import.meta.url)(process.env.FOLIO_PW)
     const browser=await chromium.launch({executablePath:process.env.FOLIO_BROWSER})
     t.after(()=>browser.close())
-    const tab=await browser.newPage({viewport:{width:360,height:740},hasTouch:true,isMobile:true})
+    const tab=await browser.newPage({locale:'es-MX',viewport:{width:360,height:740},hasTouch:true,isMobile:true})
     tab.setDefaultTimeout(20000)
     await tab.goto(url)
     await tab.tap('#toggle')

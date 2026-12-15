@@ -1,3 +1,4 @@
+import {i18n} from './i18n.js'
 import {notebookIndex} from './evidence.js'
 import {make,button} from './workspace-ui.js'
 import {questionPanel} from './question-panel.js'
@@ -9,11 +10,11 @@ import {procedurePanel} from './procedure-panel.js'
 export function openWorkspace({pages,api,jump,saved,base,mode='ask',config,seed,head,branch,reopen}){
   const index=notebookIndex(pages)
   const dialog=make(document.body,'dialog','workspace')
-  dialog.setAttribute('aria-label','Preguntar a Folio')
+  dialog.setAttribute('aria-label',i18n('Preguntar a Folio'))
   const top=make(dialog,'div','wkTop')
   const tabs=make(top,'div','wkTabs')
   const close=button(top,'×',leave,'wkClose')
-  close.setAttribute('aria-label','Cerrar consultas')
+  close.setAttribute('aria-label',i18n('Cerrar consultas'))
   let controller,busy=false,unsaved=false,current
   const panels=new Map()
   const ctx={index,api,config,head,branch,
@@ -32,7 +33,7 @@ export function openWorkspace({pages,api,jump,saved,base,mode='ask',config,seed,
     saved(result){unsaved=false;busy=false;dialog.close();saved(result)}
   }
   function allowDiscard(){
-    return !unsaved||confirm('Hay cambios sin guardar. ¿Descartar el borrador?')
+    return !unsaved||confirm(i18n('Hay cambios sin guardar. ¿Descartar el borrador?'))
   }
   function leave(){
     if(busy||!allowDiscard())return false
@@ -66,8 +67,8 @@ export function openWorkspace({pages,api,jump,saved,base,mode='ask',config,seed,
     }else if(payload)entry.action(payload)
     entry.panel.querySelector('[data-start]')?.focus({preventScroll:true})
   }
-  for(const [key,label,draw] of [['ask','Preguntar',questionPanel],['projects','Proyectos',projectPanel],
-    ['procedures','Procedimientos',procedurePanel],['view','Crear vista',viewPanel],['memory','Decisiones',memoryPanel]]){
+  for(const [key,label,draw] of [['ask',i18n('Preguntar'),questionPanel],['projects',i18n('Proyectos'),projectPanel],
+    ['procedures',i18n('Procedimientos'),procedurePanel],['view',i18n('Crear vista'),viewPanel],['memory',i18n('Decisiones'),memoryPanel]]){
     const tab=button(tabs,label,()=>activate(key))
     const panel=make(dialog,'div','wkBody')
     panel.hidden=true

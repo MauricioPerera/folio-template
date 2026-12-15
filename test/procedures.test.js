@@ -96,3 +96,27 @@ test('Editar instrucciones mantiene los campos externos y la ejecución solo ace
   assert.equal(parsed.meta.procedure.kind,'review')
   assert.throws(()=>runNotes(index,{...acta,procedure:doc.id,version:hash(text)},stamps),/Cambió el procedimiento/)
 })
+
+test('El informe usa el idioma solicitado sin cambiar el acta, el tipo OKF ni las fuentes',()=>{
+  const {index}=sample(),data=info(index)
+  const selected=projectSources(data,report).slice(1,4)
+  const run={...acta,procedure:report.id,version:report.version,minutes:'',assisted:true,
+    refs:sourceRefs(selected),citations:[selected[0].n],body:'El nombre de mi proyecto',checked:[0]}
+  for(const [lang,header,control,db,follow] of [
+    ['pt','## Verificações do Folio','## Revisão','Acompanhamento do projeto','## Acompanhamento'],
+    ['en','## Folio checks','## Review','Project follow-up','## Follow-up'],
+    ['xx','## Comprobaciones de Folio','## Revisión','Seguimiento del proyecto','## Seguimiento']
+  ]){
+    const text=runNotes(index,{...run,lang},stamps).updates.get(run.id)
+    const note=parseNote(text,run.id)
+    assert.ok(note.body.includes(header)&&note.body.includes(control)&&note.body.includes(run.body))
+    assert.equal(note.data.type,'Informe')
+    assert.equal(note.meta.run.procedure,report.id)
+    assert.equal(note.meta.run.citations[0].id,selected[0].doc.id)
+    assert.equal(note.meta.run.version,report.version)
+    const {updates}=runNotes(index,{...acta,lang,actions:[{title:'Mi tarea'}]},stamps)
+    assert.ok(updates.get(acta.id).includes(follow))
+    assert.match(updates.get(acta.id),/> ## Preguntas/)
+    assert.ok(updates.get('area/faro').includes(db))
+  }
+})

@@ -1,3 +1,4 @@
+import {i18n} from './i18n.js'
 const libraries=new Map()
 function load(name) {
   if(!libraries.has(name)) libraries.set(name,new Promise((resolve,reject)=>{
@@ -10,7 +11,7 @@ function load(name) {
       })
       resolve(window[name])
     }
-    script.onerror=()=>{libraries.delete(name);reject(Error('No se pudo cargar '+name))}
+    script.onerror=()=>{libraries.delete(name);reject(Error(i18n('No se pudo cargar ')+name))}
     document.head.append(script)
   }))
   return libraries.get(name)
@@ -33,7 +34,7 @@ export function attachPreview(box,block) {
       if(!box.isConnected) return
       const value=block.value
       try {
-        if(!value.trim()) throw Error('Escribe una expresión para ver el resultado.')
+        if(!value.trim()) throw Error(i18n('Escribe una expresión para ver el resultado.'))
         if(lang==='mermaid') {
           const mermaid=await load('mermaid')
           if(current!==revision || !box.isConnected) return
@@ -49,7 +50,7 @@ export function attachPreview(box,block) {
       } catch(e) {
         if(current!==revision || !box.isConnected) return
         output.dataset.state='error'
-        output.textContent='Revisa la expresión. '+String(e.message).slice(0,280)
+        output.textContent=i18n('Revisa la expresión. ')+String(e.message).slice(0,280)
       }
     },240)
   }

@@ -1,3 +1,4 @@
+import {i18n,localeTag} from './i18n.js'
 export function make(parent,tag,cls='',text=''){
   const node=document.createElement(tag)
   if(cls)node.className=cls
@@ -32,17 +33,17 @@ export function alertBox(parent){
 export const count=(n,one,many=one+'s')=>n+' '+(n===1?one:many)
 export {localDay} from './evidence.js'
 export function locationLabel(ref){
-  return ['notes/'+ref.id+'.md',ref.block==null?'':'bloque '+(ref.block+1),ref.row?'fila '+ref.row:''].filter(Boolean).join(' · ')
+  return ['notes/'+ref.id+'.md',ref.block==null?'':i18n('bloque ')+(ref.block+1),ref.row?i18n('fila ')+ref.row:''].filter(Boolean).join(' · ')
 }
 export function baseLabel(base){
-  return (base.db.schema.name||'Base')+' · '+base.doc.title+' · bloque '+(base.block+1)
+  return (base.db.schema.name||i18n('Base'))+' · '+base.doc.title+i18n(' · bloque ')+(base.block+1)
 }
 
 // Every submission uses exactly the visible message, with no chat history.
 export function modelOffer(parent,ctx,{title,help,build,accept}){
   const {config,api}=ctx
   if(!config.model){
-    make(parent,'p','wkHint',config.error||'Modo local. Para pedir una propuesta a la IA, configura un modelo en Folio.')
+    make(parent,'p','wkHint',config.error||i18n('Modo local. Para pedir una propuesta a la IA, configura un modelo en Folio.'))
     return
   }
   const box=make(parent,'details','wkOffer')
@@ -64,16 +65,16 @@ export function modelOffer(parent,ctx,{title,help,build,accept}){
       structured=make(check,'input')
       structured.type='checkbox'
       structured.checked=true
-      make(check,'span','','Respuesta JSON breve con Ollama local')
+      make(check,'span','',i18n('Respuesta JSON breve con Ollama local'))
     }
     const actions=make(body,'div','wkLine')
     const error=alertBox(body)
-    const send=button(actions,'Enviar al modelo',async()=>{
+    const send=button(actions,i18n('Enviar al modelo'),async()=>{
       ctx.cancelModel()
       const signal=ctx.beginModel()
       error.textContent=''
       send.disabled=true
-      send.textContent='Consultando…'
+      send.textContent=i18n('Consultando…')
       cancel.hidden=false
       try{
         const {model,origin}=config
@@ -85,12 +86,12 @@ export function modelOffer(parent,ctx,{title,help,build,accept}){
       }catch(e){if(!signal.aborted)error.textContent=e.message}
       finally{
         send.disabled=false
-        send.textContent='Enviar al modelo'
+        send.textContent=i18n('Enviar al modelo')
         cancel.hidden=true
       }
     },'wkPrimary')
-    const cancel=button(actions,'Detener',()=>ctx.cancelModel())
+    const cancel=button(actions,i18n('Detener'),()=>ctx.cancelModel())
     cancel.hidden=true
-    make(actions,'span','wkHint',content.length.toLocaleString('es-MX')+' / 48 000 caracteres')
+    make(actions,'span','wkHint',content.length.toLocaleString(localeTag)+i18n(' / 48 000 caracteres'))
   }
 }

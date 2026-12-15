@@ -1,8 +1,9 @@
+import {i18n,typeLabel,uiMessage} from './i18n.js'
 import {assessment,folderOf,validPath,instant,string,listOf,tagsOf,sourcesOf,parseNote,patchNote,migrateNote} from './okf.js'
 
-const trust={human:'Revisión humana',machine:'Revisión automática',unverified:'Sin verificar'}
-const states={draft:'Borrador',stable:'Estable',deprecated:'Retirada'}
-const freshness={unknown:'Sin fecha de revisión',stale:'Revisión pendiente',invalid:'Fecha inválida',fresh:'En plazo'}
+const trust={human:i18n('Revisión humana'),machine:i18n('Revisión automática'),unverified:i18n('Sin verificar')}
+const states={draft:i18n('Borrador'),stable:i18n('Estable'),deprecated:i18n('Retirada')}
+const freshness={unknown:i18n('Sin fecha de revisión'),stale:i18n('Revisión pendiente'),invalid:i18n('Fecha inválida'),fresh:i18n('En plazo')}
 const label=state=>Object.hasOwn(states,state)?states[state]:state
 
 function add(parent,tag,text='',cls='') {
@@ -24,7 +25,7 @@ function modal(title,cls='') {
   const top=add(dialog,'div','','kTop')
   add(top,'h2',title)
   const close=button(top,'×',()=>dialog.close(),'kClose')
-  close.setAttribute('aria-label','Cerrar')
+  close.setAttribute('aria-label',i18n('Cerrar'))
   dialog.onclose=()=>dialog.remove()
   return dialog
 }
@@ -50,72 +51,72 @@ export function propertySummary(box,note) {
   box.hidden=!note.okf
   if(!note.okf) return
   const {trust:tier,status,freshness:age}=assessment(note.data)
-  badge(box,note.data.type,'type')
+  badge(box,typeLabel(note.data.type),'type')
   if(status!=='stable') badge(box,label(status),'notice')
   if(['stale','invalid'].includes(age)) badge(box,freshness[age],'notice')
   badge(box,trust[tier],tier)
   const tags=tagsOf(note.data)
   for(const tag of tags.slice(0,3)) add(box,'span','#'+tag,'kTag')
   if(tags.length>3) add(box,'span','+'+(tags.length-3),'kTag')
-  add(box,'span','Editar','kEdit')
+  add(box,'span',i18n('Editar'),'kEdit')
 }
 export function openProperties(page,original,save) {
-  const dialog=modal('Propiedades y fuentes','kProps')
+  const dialog=modal(i18n('Propiedades y fuentes'),'kProps')
   const note=original.okf?original:parseNote(migrateNote(page.text,page.id),page.id)
   const {data}=note
   const state=assessment(data)
   add(dialog,'div','notes/'+page.id+'.md','kPath')
-  if(!original.okf) add(dialog,'p','Al guardar, esta página pasará a OKF 0.3. Su versión anterior seguirá en Git.','kNotice')
+  if(!original.okf) add(dialog,'p',i18n('Al guardar, esta página pasará a OKF 0.3. Su versión anterior seguirá en Git.'),'kNotice')
   const wrap=add(dialog,'div','','kForm')
   const top=add(wrap,'div','','kPair')
-  const type=field(top,'Tipo',data.type)
+  const type=field(top,i18n('Tipo'),data.type)
   const options=Object.entries(states)
   if(!Object.hasOwn(states,state.status)) options.push([state.status,state.status])
-  const status=select(add(top,'label','Estado','kField'),'Estado',options,state.status)
-  const desc=field(wrap,'Descripción',string(data.description),'Una frase para el índice')
-  const tags=field(wrap,'Etiquetas',tagsOf(data).join(' · '),'Separa con ·')
+  const status=select(add(top,'label',i18n('Estado'),'kField'),i18n('Estado'),options,state.status)
+  const desc=field(wrap,i18n('Descripción'),string(data.description),i18n('Una frase para el índice'))
+  const tags=field(wrap,i18n('Etiquetas'),tagsOf(data).join(' · '),i18n('Separa con ·'))
   const timing=add(wrap,'div','','kPair')
-  const date=field(timing,'Revisar a partir de',string(data.stale_after),'AAAA-MM-DD o fecha y hora UTC')
-  const resource=field(timing,'Recurso',string(data.resource),'URL o ruta relativa')
-  const replacement=field(wrap,'Sustituida por',string(data.superseded_by),'otra-nota.md')
+  const date=field(timing,i18n('Revisar a partir de'),string(data.stale_after),i18n('AAAA-MM-DD o fecha y hora UTC'))
+  const resource=field(timing,i18n('Recurso'),string(data.resource),i18n('URL o ruta relativa'))
+  const replacement=field(wrap,i18n('Sustituida por'),string(data.superseded_by),i18n('otra-nota.md'))
   const showReplacement=()=>{replacement.parentElement.hidden=status.value!=='deprecated'}
   status.onchange=showReplacement
   showReplacement()
-  add(wrap,'h3','Fuentes')
+  add(wrap,'h3',i18n('Fuentes'))
   const refs=add(wrap,'div','','kSources')
   const sources=[]
   function source(entry={}) {
     const row=add(refs,'div','','kSource')
-    const name=field(row,'Título de fuente',string(entry.title),'Opcional')
-    const path=field(row,'Recurso de fuente',string(entry.resource),'URL, ruta o alcance')
+    const name=field(row,i18n('Título de fuente'),string(entry.title),i18n('Opcional'))
+    const path=field(row,i18n('Recurso de fuente'),string(entry.resource),i18n('URL, ruta o alcance'))
     const remove=button(row,'×',()=>{row.remove();dirty()})
-    remove.setAttribute('aria-label','Quitar fuente')
+    remove.setAttribute('aria-label',i18n('Quitar fuente'))
     sources.push({row,name,path,entry})
     return path
   }
   for(const entry of sourcesOf(data)) source(entry)
-  button(wrap,'+ Añadir fuente',()=>source().focus(),'kSubtle')
+  button(wrap,i18n('+ Añadir fuente'),()=>source().focus(),'kSubtle')
   const panel=add(wrap,'div','','kHistory')
   add(panel,'h3',trust[state.trust]+' · '+freshness[state.freshness])
-  if(state.generated) add(panel,'div','Último cambio de '+state.generated.by+' · '+(state.generated.at||'Sin fecha'))
+  if(state.generated) add(panel,'div',i18n('Último cambio de ')+state.generated.by+' · '+(state.generated.at||i18n('Sin fecha')))
   for(const event of state.events) {
-    add(panel,'div',event.by+' · '+event.at+(state.current.includes(event)?'':' · anterior al último cambio'))
+    add(panel,'div',event.by+' · '+event.at+(state.current.includes(event)?'':i18n(' · anterior al último cambio')))
   }
-  for(const message of state.warnings) add(panel,'p',message,'kNotice')
+  for(const message of state.warnings) add(panel,'p',uiMessage(message),'kNotice')
   const alert=add(dialog,'div','','kError')
   alert.setAttribute('role','alert')
   const actions=add(dialog,'div','','kActions')
-  const verify=button(actions,'Registrar revisión',()=>{
+  const verify=button(actions,i18n('Registrar revisión'),()=>{
     verify.hidden=true
     confirm.hidden=false
     submit.disabled=true
   })
   const confirm=add(actions,'div','','kConfirm')
   confirm.hidden=true
-  add(confirm,'span','Confirma que contrastaste el contenido actual con sus fuentes. La fecha de próxima revisión se mantiene.')
-  button(confirm,'Cancelar',()=>{verify.hidden=false;confirm.hidden=true;submit.disabled=false})
-  button(confirm,'Confirmo la revisión',()=>commit({verified:[...listOf(data.verified),{by:'human:local',at:new Date().toISOString()}]}),'kPrimary')
-  const submit=button(actions,original.okf?'Guardar propiedades':'Convertir esta página',submitFields,'kPrimary')
+  add(confirm,'span',i18n('Confirma que contrastaste el contenido actual con sus fuentes. La fecha de próxima revisión se mantiene.'))
+  button(confirm,i18n('Cancelar'),()=>{verify.hidden=false;confirm.hidden=true;submit.disabled=false})
+  button(confirm,i18n('Confirmo la revisión'),()=>commit({verified:[...listOf(data.verified),{by:'human:local',at:new Date().toISOString()}]}),'kPrimary')
+  const submit=button(actions,original.okf?i18n('Guardar propiedades'):i18n('Convertir esta página'),submitFields,'kPrimary')
   verify.hidden=!original.okf
   function dirty() {
     verify.hidden=true
@@ -135,14 +136,14 @@ export function openProperties(page,original,save) {
   }
   function submitFields() {
     const patch={}
-    if(!type.value.trim()) {alert.textContent='Escribe un tipo para esta página.';return}
+    if(!type.value.trim()) {alert.textContent=i18n('Escribe un tipo para esta página.');return}
     if(type.value!==data.type) patch.type=type.value.trim()
     if(status.value!==state.status) patch.status=status.value
     for(const [key,input] of [['description',desc],['resource',resource],['stale_after',date],['superseded_by',replacement]]) {
       if(input.value!==string(data[key])) patch[key]=input.value.trim()||undefined
     }
     if(patch.stale_after && !Number.isFinite(instant(patch.stale_after))) {
-      alert.textContent='Usa una fecha válida como 2027-05-31 o 2027-05-31T12:00:00Z.'
+      alert.textContent=i18n('Usa una fecha válida como 2027-05-31 o 2027-05-31T12:00:00Z.')
       return
     }
     if(tags.value!==tagsOf(data).join(' · ')) {
@@ -152,7 +153,7 @@ export function openProperties(page,original,save) {
     const updated=[]
     for(const {row,name,path,entry} of sources) {
       if(!row.isConnected) continue
-      if(!path.value.trim()) {alert.textContent='Cada fuente necesita un recurso.';return}
+      if(!path.value.trim()) {alert.textContent=i18n('Cada fuente necesita un recurso.');return}
       const item={...entry,resource:path.value.trim()}
       if(name.value!==string(entry.title)) {
         if(name.value.trim()) item.title=name.value.trim()
@@ -179,7 +180,7 @@ function drawGraph(container,items,selected,choose) {
     parent.append(el)
     return el
   }
-  const root=svg(container,'svg',{viewBox:'0 0 680 420',role:'group','aria-label':'Relaciones de las notas'})
+  const root=svg(container,'svg',{viewBox:'0 0 680 420',role:'group','aria-label':i18n('Relaciones de las notas')})
   const defs=svg(root,'defs')
   for(const [id,color] of [['kArrow','#b3afa3'],['kFocus','#ad593a']]) {
     const arrow=svg(defs,'marker',{id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'})
@@ -211,7 +212,7 @@ function drawGraph(container,items,selected,choose) {
   for(const item of visible) {
     const {x,y,r}=points.get(item.id)
     const group=svg(root,'g',{transform:'translate('+x+' '+y+')',role:'button',tabindex:0,
-      'aria-label':'Centrar '+item.name,'aria-pressed':item===selected,class:'kNode'})
+      'aria-label':i18n('Centrar ')+item.name,'aria-pressed':item===selected,class:'kNode'})
     group.onclick=()=>choose(item)
     group.onkeydown=e=>{
       if(['Enter',' '].includes(e.key)) {e.preventDefault();choose(item);board.querySelector('g[aria-pressed=true]')?.focus()}
@@ -228,14 +229,14 @@ function drawGraph(container,items,selected,choose) {
     const tx=0
     svg(group,'text',{x:tx,y:y<146?-r-13:r+(small?31:23),'text-anchor':align,'font-weight':item===selected?700:500}).textContent=title
   }
-  if(items.length>visible.length) add(container,'span','Mostrando '+visible.length+' de '+items.length,'kLimit')
+  if(items.length>visible.length) add(container,'span',i18n('Mostrando ')+visible.length+i18n(' de ')+items.length,'kLimit')
 }
 function mapView(body,context,dialog) {
   const {pages,current,docFor,refs,navigate}=context
   const all=pages.map(page=>{
     const note=docFor(page)
     const state=assessment(note.data)
-    return {page,id:page.id,name:note.heading||'Sin título',type:note.okf?note.data.type:'Clásica',
+    return {page,id:page.id,name:note.heading||i18n('Sin título'),type:note.okf?note.data.type:'Clásica',classic:!note.okf,
       tags:tagsOf(note.data),links:refs(page),state,needsReview:['stale','invalid'].includes(state.freshness)}
   })
   const known=new Set(all.map(x=>x.id))
@@ -244,11 +245,11 @@ function mapView(body,context,dialog) {
   const filters=add(body,'div','','kFilters')
   const search=add(filters,'input')
   search.type='search'
-  search.placeholder='Buscar por título, ruta o etiqueta'
-  search.setAttribute('aria-label','Buscar en el mapa')
-  const types=select(filters,'Tipo de nota',[['','Todos los tipos'],...[...new Set(all.map(x=>x.type))].sort().map(x=>[x,x])])
-  const review=select(filters,'Revisión',[['','Todas las notas'],['due','Revisión pendiente'],['unverified','Sin verificar'],
-    ['machine','Revisión automática'],['human','Revisión humana'],['draft','Borradores'],['deprecated','Retiradas'],['broken','Enlaces pendientes']])
+  search.placeholder=i18n('Buscar por título, ruta o etiqueta')
+  search.setAttribute('aria-label',i18n('Buscar en el mapa'))
+  const types=select(filters,i18n('Tipo de nota'),[['',i18n('Todos los tipos')],...[...new Set(all.map(x=>x.type))].sort().map(x=>[x,x==='Clásica'?i18n(x):typeLabel(x)])])
+  const review=select(filters,i18n('Revisión'),[['',i18n('Todas las notas')],['due',i18n('Revisión pendiente')],['unverified',i18n('Sin verificar')],
+    ['machine',i18n('Revisión automática')],['human',i18n('Revisión humana')],['draft',i18n('Borradores')],['deprecated',i18n('Retiradas')],['broken',i18n('Enlaces pendientes')]])
   const grid=add(body,'div','','kGrid')
   const main=add(grid,'div','','kMain')
   const board=add(main,'div','','kBoard')
@@ -264,7 +265,7 @@ function mapView(body,context,dialog) {
     const term=search.value.trim().toLowerCase()
     const items=all.filter(item=>{
       if(types.value && item.type!==types.value) return false
-      if(![item.name,item.id,item.type,...item.tags.map(x=>'#'+x)].join(' ').toLowerCase().includes(term)) return false
+      if(![item.name,item.id,item.type,typeLabel(item.type),...item.tags.map(x=>'#'+x)].join(' ').toLowerCase().includes(term)) return false
       const filter=review.value
       if(filter==='due') return item.needsReview
       if(filter==='broken') return !!broken(item).length
@@ -272,10 +273,10 @@ function mapView(body,context,dialog) {
     })
     const matches=new Set(items.map(p=>p.id))
     const n=items.reduce((n,item)=>n+[...item.links].filter(id=>matches.has(id)&&id!==item.id).length,0)
-    count.textContent=items.length+' '+(items.length===1?'nota':'notas')+' · '+n+' '+(n===1?'enlace':'enlaces')
+    count.textContent=items.length+' '+(items.length===1?i18n('nota'):i18n('notas'))+' · '+n+' '+(n===1?i18n('enlace'):i18n('enlaces'))
     main.querySelector('.kZoom')?.remove()
     if(!items.length) {
-      add(board,'p',all.length?'Sin resultados. Prueba otro filtro.':'Crea una nota para empezar tu mapa.','kEmpty')
+      add(board,'p',all.length?i18n('Sin resultados. Prueba otro filtro.'):i18n('Crea una nota para empezar tu mapa.'),'kEmpty')
       return
     }
     if(!items.includes(selected)) selected=items[0]
@@ -289,26 +290,26 @@ function mapView(body,context,dialog) {
       board.scrollLeft=(board.scrollWidth-board.clientWidth)/2
     }
     const controls=add(main,'div','','kZoom')
-    button(controls,'−',()=>{zoom=Math.max(1,zoom-.5);adjust()}).setAttribute('aria-label','Alejar')
-    button(controls,'+',()=>{zoom=Math.min(3,zoom+.5);adjust()}).setAttribute('aria-label','Acercar')
+    button(controls,'−',()=>{zoom=Math.max(1,zoom-.5);adjust()}).setAttribute('aria-label',i18n('Alejar'))
+    button(controls,'+',()=>{zoom=Math.min(3,zoom+.5);adjust()}).setAttribute('aria-label',i18n('Acercar'))
     adjust()
     const text=add(info,'div')
     add(text,'strong',selected.name)
     add(text,'div','notes/'+selected.id+'.md','kPath')
     const chips=add(text,'div','','kChips')
-    badge(chips,selected.type,'type')
-    if(selected.type!=='Clásica') {
+    badge(chips,selected.classic?i18n('Clásica'):typeLabel(selected.type),'type')
+    if(!selected.classic) {
       badge(chips,trust[selected.state.trust],selected.state.trust)
       if(selected.needsReview) badge(chips,freshness[selected.state.freshness],'notice')
       if(selected.state.status!=='stable') badge(chips,label(selected.state.status),'notice')
     }
-    for(const link of broken(selected)) add(text,'div','Enlace pendiente · '+link+'.md','kNotice')
-    button(info,'Abrir nota',()=>{dialog.close();navigate(selected.page)},'kPrimary')
+    for(const link of broken(selected)) add(text,'div',i18n('Enlace pendiente · ')+link+'.md','kNotice')
+    button(info,i18n('Abrir nota'),()=>{dialog.close();navigate(selected.page)},'kPrimary')
     for(const item of items) {
       const b=button(list,'',()=>choose(item),item===selected?'active':'')
       b.setAttribute('aria-pressed',String(item===selected))
       add(b,'span',item.name)
-      add(b,'small',(folderOf(item.id)||'Raíz')+' · '+item.type)
+      add(b,'small',(folderOf(item.id)||i18n('Raíz'))+' · '+(item.classic?i18n('Clásica'):typeLabel(item.type)))
       b.title=item.id+'.md'
     }
     const active=list.querySelector('.active')
@@ -319,10 +320,10 @@ function mapView(body,context,dialog) {
 }
 
 async function report(body,{api},dialog) {
-  const status=add(body,'p','Revisando las páginas y los índices…')
+  const status=add(body,'p',i18n('Revisando las páginas y los índices…'))
   try {
     const data=await api('okf')
-    status.textContent=data.concepts+(data.concepts===1?' nota OKF · ':' notas OKF · ')+data.classic.length+(data.classic.length===1?' página clásica · ':' páginas clásicas · ')+data.due.length+' por revisar'
+    status.textContent=data.concepts+(data.concepts===1?i18n(' nota OKF · '):i18n(' notas OKF · '))+data.classic.length+(data.classic.length===1?i18n(' página clásica · '):i18n(' páginas clásicas · '))+data.due.length+i18n(' por revisar')
     function details(label,rows) {
       if(!rows.length) return
       const box=add(body,'details')
@@ -330,24 +331,24 @@ async function report(body,{api},dialog) {
       const ul=add(box,'ul')
       for(const row of rows) add(ul,'li',row)
     }
-    details('Notas por revisar',data.due)
-    details('Enlaces pendientes',data.broken.map(([a,b])=>a+' → '+b))
-    details('Avisos y archivos omitidos',data.warnings)
+    details(i18n('Notas por revisar'),data.due)
+    details(i18n('Enlaces pendientes'),data.broken.map(([a,b])=>a+' → '+b))
+    details(i18n('Avisos y archivos omitidos'),data.warnings.map(w=>uiMessage(w)))
     const card=add(body,'div','','kReport')
-    add(card,'h3','Índice para GitHub y Dot')
-    add(card,'p',data.managed?'Folio mantiene notes/index.md y los índices de carpeta al guardar o recibir cambios.':
-      'Puedes generar índices navegables en Markdown. Los índices escritos a mano se conservan.')
-    if(data.blocked) add(card,'p','Hay cambios pendientes en notes/. Confírmalos en Git antes de actualizar el cuaderno.','kNotice')
+    add(card,'h3',i18n('Índice para GitHub y Dot'))
+    add(card,'p',data.managed?i18n('Folio mantiene notes/index.md y los índices de carpeta al guardar o recibir cambios.'):
+      i18n('Puedes generar índices navegables en Markdown. Los índices escritos a mano se conservan.'))
+    if(data.blocked) add(card,'p',i18n('Hay cambios pendientes en notes/. Confírmalos en Git antes de actualizar el cuaderno.'),'kNotice')
     function operation(box,action,paths,title) {
       const list=add(box,'details')
-      add(list,'summary','Archivos que cambiarán ('+paths.length+')')
+      add(list,'summary',i18n('Archivos que cambiarán (')+paths.length+')')
       const ul=add(list,'ul')
       for(const file of paths) add(ul,'li',file)
       let reviewed=false
       const b=button(box,title,async()=>{
         if(!reviewed || !list.open) {
           list.open=reviewed=true
-          b.textContent='Confirmar en un commit local'
+          b.textContent=i18n('Confirmar en un commit local')
           return
         }
         dialog.inert=true
@@ -363,26 +364,26 @@ async function report(body,{api},dialog) {
       },'kPrimary')
       b.disabled=data.blocked
     }
-    if(data.indexes.length) operation(card,'refresh',data.indexes,'Actualizar índices')
-    else if(data.managed) add(card,'div','Índices al día','kOk')
+    if(data.indexes.length) operation(card,'refresh',data.indexes,i18n('Actualizar índices'))
+    else if(data.managed) add(card,'div',i18n('Índices al día'),'kOk')
     if(data.classic.length) {
       const upgrade=add(body,'div','','kReport')
-      add(upgrade,'h3','Conversión opcional a OKF 0.3')
-      add(upgrade,'p','Añade tipo y título en YAML a las páginas clásicas, incluida la papelera. Mantiene el contenido, los identificadores y la historia. No añade autor ni verificación. El envío a GitHub se hace por separado.')
-      operation(upgrade,'migrate',data.migration,'Revisar conversión')
+      add(upgrade,'h3',i18n('Conversión opcional a OKF 0.3'))
+      add(upgrade,'p',i18n('Añade tipo y título en YAML a las páginas clásicas, incluida la papelera. Mantiene el contenido, los identificadores y la historia. No añade autor ni verificación. El envío a GitHub se hace por separado.'))
+      operation(upgrade,'migrate',data.migration,i18n('Revisar conversión'))
     }
   } catch(e) {status.textContent=e.message}
 }
 function newInFolder(body,{pages,create},dialog) {
   const box=add(body,'div','','kNew')
-  add(box,'h3','Nueva nota OKF')
-  const title=field(box,'Título de la nota','','Por ejemplo, Calendario de lectura')
-  const folder=field(box,'Carpeta dentro de notes/','','proyectos/lectura')
+  add(box,'h3',i18n('Nueva nota OKF'))
+  const title=field(box,i18n('Título de la nota'),'',i18n('Por ejemplo, Calendario de lectura'))
+  const folder=field(box,i18n('Carpeta dentro de notes/'),'',i18n('proyectos/lectura'))
   const options=add(box,'datalist')
   options.id='kFolders'
   for(const dir of new Set(pages.map(p=>folderOf(p.id)).filter(Boolean))) add(options,'option').value=dir
   folder.setAttribute('list',options.id)
-  const name=field(box,'Nombre de archivo sin extensión','','calendario-de-lectura')
+  const name=field(box,i18n('Nombre de archivo sin extensión'),'',i18n('calendario-de-lectura'))
   const hint=add(box,'div','','kPath')
   const error=add(box,'div','','kError')
   error.setAttribute('role','alert')
@@ -395,10 +396,10 @@ function newInFolder(body,{pages,create},dialog) {
   title.oninput=folder.oninput=hintPath
   name.oninput=()=>{manual=true;hintPath()}
   hintPath()
-  button(box,'Crear nota',async()=>{
+  button(box,i18n('Crear nota'),async()=>{
     const path=folder.value.trim(),filename=name.value.trim()
     if(!title.value.trim() || !filename || filename.includes('/') || (path && !validPath(path))) {
-      error.textContent='Revisa el título, el archivo y la ruta de la carpeta.'
+      error.textContent=i18n('Revisa el título, el archivo y la ruta de la carpeta.')
       return
     }
     try {
@@ -407,10 +408,10 @@ function newInFolder(body,{pages,create},dialog) {
   },'kPrimary')
 }
 export function openKnowledge(context) {
-  const dialog=modal('Mapa y revisión','kAtlas')
+  const dialog=modal(i18n('Mapa y revisión'),'kAtlas')
   const tabs=add(dialog,'div','','kTabs')
   const box=add(dialog,'div')
-  for(const [title,render] of [['Mapa',mapView],['Informe OKF',report],['Nueva en carpeta',newInFolder]]) {
+  for(const [title,render] of [[i18n('Mapa'),mapView],[i18n('Informe OKF'),report],[i18n('Nueva en carpeta'),newInFolder]]) {
     const b=button(tabs,title,()=>{
       for(const item of tabs.children) {
         item.classList.toggle('active',item===b)

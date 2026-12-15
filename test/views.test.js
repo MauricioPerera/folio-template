@@ -81,7 +81,7 @@ test('Editar, filtrar, guardar y reabrir las vistas desde Git',{skip:!process.en
   const {chromium}=createRequire(import.meta.url)(process.env.FOLIO_PW)
   const browser=await chromium.launch({executablePath:process.env.FOLIO_BROWSER})
   t.after(()=>browser.close())
-  const tab=await browser.newPage({viewport:{width:1366,height:990}})
+  const tab=await browser.newPage({locale:'es-MX',viewport:{width:1366,height:990}})
   tab.setDefaultTimeout(35000)
   const errors=[]
   tab.on('pageerror',e=>errors.push(e.message))

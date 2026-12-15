@@ -98,7 +98,7 @@ test('Asistente opcional, revisión, commit, restauración y conflictos', {timeo
   const {chromium}=createRequire(import.meta.url)(process.env.FOLIO_PW)
   const browser=await chromium.launch({executablePath:process.env.FOLIO_BROWSER})
   t.after(()=>browser.close())
-  const tab=await browser.newPage({viewport:{width:1280,height:1100}})
+  const tab=await browser.newPage({locale:'es-MX',viewport:{width:1280,height:1100}})
   tab.setDefaultTimeout(15000)
   const panel=tab.locator('.assistant')
   const button=name=>panel.getByRole('button',{name,exact:true})

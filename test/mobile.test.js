@@ -28,7 +28,7 @@ test('Cuaderno táctil, rotación, panel lateral y persistencia local', {timeout
   const {chromium}=createRequire(import.meta.url)(process.env.FOLIO_PW)
   const browser=await chromium.launch({executablePath:process.env.FOLIO_BROWSER})
   t.after(()=>browser.close())
-  const tab=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
+  const tab=await browser.newPage({locale:'es-MX',viewport:{width:390,height:844},isMobile:true,hasTouch:true})
   const errors=[]
   tab.on('pageerror',e=>errors.push(e.message))
   tab.setDefaultTimeout(12000)

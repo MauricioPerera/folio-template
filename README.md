@@ -1,10 +1,18 @@
 # Folio
 
-Un cuaderno en español para escribir en Markdown, hacer preguntas con fuentes y conservar decisiones en Git. Funciona en tu navegador, incluso sin conexión. Puedes usarlo con o sin un modelo de IA. El editor, las notas y el historial viven en **un solo repositorio tuyo**.
+Un cuaderno en español, portugués e inglés para escribir en Markdown, hacer preguntas con fuentes y conservar decisiones en Git. Funciona en tu navegador, incluso sin conexión. Puedes usarlo con o sin un modelo de IA. El editor, las notas y el historial viven en **un solo repositorio tuyo**.
 
 **[Crear mi cuaderno en GitHub](https://github.com/MauricioPerera/folio-template/generate)** · Elige **Private** en el formulario. Si ya tienes una copia, abre su carpeta y ejecuta `npm start`.
 
 ![Folio con el tablero de lectura y tres libros de ejemplo](docs/portada.png)
+
+**[Español](https://folio.automators.work/)** · **[Português](https://folio.automators.work/pt/)** · **[English](https://folio.automators.work/en/)**
+
+Elige el idioma al pie del panel lateral. En el lector privado, usa el menú de la esquina superior derecha. [Cómo funciona el idioma](docs/GUIA.md#idioma) · [Actualizar un cuaderno](docs/ACTUALIZAR.md)
+
+Choose your language at the bottom of the sidebar. In the private reader, use the menu at the top right. The sample notes are in Spanish.
+
+Escolha o idioma no rodapé da barra lateral. No leitor privado, use o menu no canto superior direito. As notas de exemplo estão em espanhol.
 
 ## Empieza
 
@@ -36,7 +44,7 @@ npm start
 
 </details>
 
-## Prueba Folio 0.7
+## Prueba Folio 0.8
 
 Entra en **Proyectos** y elige **Faro de Niebla**. Puedes seguir estos pasos con las cuatro notas de ejemplo de tu copia. Si ya tienes un cuaderno, consulta [cómo actualizar el editor](docs/ACTUALIZAR.md).
 
@@ -106,6 +114,6 @@ Si Git solicita una identidad, configura `git config --local user.name "Autor lo
 
 ## Proyecto
 
-Versión candidata **0.7.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
+Versión candidata **0.8.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
 
 [Manual completo](docs/GUIA.md) · [Comparación con Offidia](docs/PARIDAD.md) · [Plan de desarrollo](ROADMAP.md) · [Cómo contribuir](CONTRIBUTING.md) · [Preparar una distribución limpia](docs/PUBLICAR.md)

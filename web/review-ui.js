@@ -1,3 +1,4 @@
+import {i18n,localeTag,uiMessage} from './i18n.js'
 import {make,button,select,count,alertBox} from './workspace-ui.js'
 import {projectLabel,projects,projectForKey} from './connections.js'
 
@@ -17,7 +18,7 @@ export function checkbox(parent,label,checked=false){
 export function pickProject(parent,index,key){
   const choices=projects(index)
   const initial=key?projectForKey(choices,key)?.key||'':choices[0]?.key
-  const field=select(parent,'Proyecto',choices.map(p=>[p.key,projectLabel(p)]),initial)
+  const field=select(parent,i18n('Proyecto'),choices.map(p=>[p.key,projectLabel(p)]),initial)
   field.dataset.start=''
   return {choices,field,selected:()=>choices.find(p=>p.key===field.value)}
 }
@@ -26,24 +27,24 @@ export function changeHistory(ctx,p,since='week'){
   return ctx.api('project-changes?'+q)
 }
 export function versions(parent,history,current){
-  const choices=[['week','Últimos 7 días']]
+  const choices=[['week',i18n('Últimos 7 días')]]
   for(const [sha,time] of history.revisions){
-    const date=new Date(+time*1000).toLocaleString('es-MX',{dateStyle:'medium',timeStyle:'short'})
+    const date=new Date(+time*1000).toLocaleString(localeTag,{dateStyle:'medium',timeStyle:'short'})
     choices.push([sha,sha.slice(0,8)+' · '+date])
   }
   if(current&&!choices.some(([key])=>key===current))choices.push([current,current.slice(0,8)])
-  return select(parent,'Comparar desde',choices,current||'week')
+  return select(parent,i18n('Comparar desde'),choices,current||'week')
 }
 export function revisionLabel(history){
-  return history.since.slice(0,8)+' · '+count(history.total,'cambio')+(history.total>history.changes.length?' · Primeros '+history.changes.length:'')
+  return history.since.slice(0,8)+' · '+count(history.total,i18n('cambio'))+(history.total>history.changes.length?i18n(' · Primeros ')+history.changes.length:'')
 }
 function renderFile(parent,{path,text,before},expanded){
   const item=make(parent,'details','pjFile')
   item.open=expanded
-  make(item,'summary','',(before===null?'Crear · ':'Actualizar · ')+path)
+  make(item,'summary','',(before===null?i18n('Crear · '):i18n('Actualizar · '))+path)
   if(before!==null){
     const old=make(item,'details','pjBefore')
-    make(old,'summary','','Ver versión anterior')
+    make(old,'summary','',i18n('Ver versión anterior'))
     make(old,'pre','wkMarkdown',before).tabIndex=0
   }
   make(item,'pre','wkMarkdown',text).tabIndex=0
@@ -53,12 +54,12 @@ export function reviewControls(panel,form,ctx,build,discard){
   const error=alertBox(form)
   const actions=make(form,'div','wkLine pjButtons')
   form.addEventListener('input',()=>ctx.dirty(true))
-  const preview=button(actions,'Revisar cambios',async()=>{
+  const preview=button(actions,i18n('Revisar cambios'),async()=>{
     error.textContent=''
     ctx.cancelModel()
     ctx.busy(true)
     form.inert=true
-    preview.textContent='Preparando…'
+    preview.textContent=i18n('Preparando…')
     let input,proposal
     try{
       input=structuredClone({...build(),head:ctx.head,branch:ctx.branch})
@@ -67,27 +68,27 @@ export function reviewControls(panel,form,ctx,build,discard){
     finally{
       ctx.busy(false)
       form.inert=false
-      preview.textContent='Revisar cambios'
+      preview.textContent=i18n('Revisar cambios')
     }
     ctx.dirty(true)
     form.hidden=true
     const box=make(panel,'div','pjReview')
-    make(box,'h2','','Revisar antes de guardar')
-    make(box,'p','wkHint',count(proposal.changes.length,'archivo')+' · Un commit local en '+proposal.branch+' · '+proposal.head.slice(0,8))
-    for(const msg of proposal.messages)make(box,'p','pjNotice',msg)
+    make(box,'h2','',i18n('Revisar antes de guardar'))
+    make(box,'p','wkHint',count(proposal.changes.length,i18n('archivo'))+i18n(' · Un commit local en ')+proposal.branch+' · '+proposal.head.slice(0,8))
+    for(const msg of proposal.messages)make(box,'p','pjNotice',uiMessage(msg))
     const pages=proposal.changes.filter(f=>!f.path.endsWith('/index.md'))
     for(const file of pages)renderFile(box,file,input.kind==='contribution'||file.path==='notes/'+input.id+'.md')
     for(const file of proposal.changes)if(!pages.includes(file))renderFile(box,file,false)
     const status=alertBox(box)
     const buttons=make(box,'div','wkLine pjButtons')
-    button(buttons,'Volver a editar',()=>{
+    button(buttons,i18n('Volver a editar'),()=>{
       box.remove()
       form.hidden=false
       preview.focus()
     })
-    const save=button(buttons,'Guardar en Git',async()=>{
+    const save=button(buttons,i18n('Guardar en Git'),async()=>{
       status.textContent=''
-      save.textContent='Guardando…'
+      save.textContent=i18n('Guardando…')
       box.inert=true
       ctx.busy(true)
       try{
@@ -95,14 +96,14 @@ export function reviewControls(panel,form,ctx,build,discard){
         ctx.saved(await ctx.api('work',{...input,action:'save',at,key}))
       }catch(e){
         status.textContent=e.message
-        save.textContent='Guardar en Git'
+        save.textContent=i18n('Guardar en Git')
         box.inert=false
         ctx.busy(false)
       }
     },'wkPrimary')
-    button(buttons,'Descartar',()=>{ctx.dirty(false);discard()})
+    button(buttons,i18n('Descartar'),()=>{ctx.dirty(false);discard()})
     panel.scrollTop=0
   },'wkPrimary')
-  button(actions,'Descartar',()=>{ctx.dirty(false);discard()})
+  button(actions,i18n('Descartar'),()=>{ctx.dirty(false);discard()})
   return preview
 }

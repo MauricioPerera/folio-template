@@ -1,6 +1,24 @@
 # Guía de Folio
 
-[Inicio](../README.md#empieza) · [Uso del editor](#uso) · [Bases de datos](#bases-de-datos) · [Importar y exportar](#importar-y-exportar) · [Sincronización](#sincronización-opcional) · [Dot](DOT.md) · [OKF](OKF.md)
+[Inicio](../README.md#empieza) · [Idioma](#idioma) · [Uso del editor](#uso) · [Bases de datos](#bases-de-datos) · [Importar y exportar](#importar-y-exportar) · [Sincronización](#sincronización-opcional) · [Dot](DOT.md) · [OKF](OKF.md)
+
+## Idioma
+
+El editor reconoce español, portugués de Brasil e inglés. Al abrirlo por primera vez consulta los idiomas del navegador y usa español si ninguno coincide. Puedes cambiarlo al pie del panel lateral. En el teléfono, abre el panel y desplázate hasta el final.
+
+- La elección se recuerda en ese navegador para la dirección del editor. Para abrir una sesión concreta en otro idioma añade `?lang=pt`, `?lang=en` o `?lang=es` a la dirección inicial. Si ya hay parámetros, añade `&lang=pt`, por ejemplo.
+- Antes de recargar, Folio guarda las ediciones pendientes de la página. Si algo falla, mantiene el texto en pantalla. El cambio de idioma por sí solo no genera un commit. Al recargar se reinician las acciones de deshacer y rehacer del editor.
+- Los nombres, campos, opciones, ejemplos y textos existentes mantienen su idioma. Las notas de ejemplo están escritas en español. Los controles y las instrucciones de IA se muestran en el idioma elegido. Folio funciona sin un servicio de traducción.
+- Las consultas locales reconocen expresiones en los tres idiomas. Para buscar un dato usa el nombre que tiene en tu cuaderno. Revisa el mensaje y el texto de cualquier propuesta antes de enviarla o guardarla.
+
+| Acción | Español | Português | English |
+| --- | --- | --- | --- |
+| Consultar | ¿Qué tengo pendiente? | Quais são minhas pendências? | What tasks are open? |
+| Revisar fuentes | ¿Qué requiere revisión? | O que precisa de revisão? | What needs review? |
+| Filtrar por fecha | Fecha antes de hoy | Data antes de hoje | Date before today |
+| Procesar un acta | Acuerdos, Tareas, Preguntas | Acordos, Tarefas, Perguntas | Agreements, Tasks, Questions |
+
+El [lector privado de Cloudflare](APORTES.md#lector-privado-de-folio) usa su propio menú de idioma. Conserva el proyecto, la ficha y la revisión al cambiar de idioma. Cada navegador puede leer el mismo enlace de Dot en un idioma distinto.
 
 ## Android con Termux
 

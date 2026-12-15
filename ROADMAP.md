@@ -8,6 +8,8 @@ En 0.6 el MCP añade [enlaces a las fichas](docs/APORTES.md#abrir-una-ficha-desd
 
 En 0.7 el [lector web privado](docs/APORTES.md#lector-privado-de-folio) del adaptador de Cloudflare abre la revisión citada, permite comparar los datos en esa revisión y muestra las versiones anteriores de la ficha. La revisión humana sigue en el editor.
 
+En 0.8 el [editor y el lector privado](docs/GUIA.md#idioma) funcionan en español, portugués de Brasil e inglés. Las consultas locales y los procedimientos de reunión aceptan los tres idiomas. Los identificadores, la estructura OKF y las revisiones de Git se conservan.
+
 | Etapa | Alcance | Criterio de entrega |
 | --- | --- | --- |
 | 1 · Disponible | Páginas, bloques básicos, búsqueda, historial y restauración | Editar sin red, recuperar una revisión y conservar cambios preparados ajenos |

@@ -1,3 +1,4 @@
+import {i18n,selectLanguage} from './i18n.js'
 import {newDatabase,decodeDatabase,encodeDatabase} from './database.js'
 import {parseBlocks,serializeContent} from './blocks.js'
 import {encodeNote,recordChange,newConcept,relativeLink,instant,parseNote,patchNote} from './okf.js'
@@ -8,7 +9,7 @@ import {procedures,plain,projectSources,sourceRefs,meetingText,validateAction,va
 import {resolveReferences,decisionText} from './decisions.js'
 
 const identity=s=>normalize(s).replace(/\s+/g,' ')
-function appendTasks(index,data,actions,hash,assisted,at){
+function appendTasks(index,data,actions,hash,assisted,at,lang){
   const doc=data.project.doc
   if(!doc)invalid('Vincula la fila a una página de proyecto antes de añadir tareas.')
   const {id,note}=doc
@@ -24,9 +25,9 @@ function appendTasks(index,data,actions,hash,assisted,at){
       invalid('Restablece las columnas Responsable y Fecha de la base del proyecto.')
   }else{
     if(config.inbox||index.graph.duplicates.has(target))conflict('Revisa la referencia a la base de seguimiento.')
-    db=newDatabase('Seguimiento del proyecto')
+    db=newDatabase(i18n('Seguimiento del proyecto',lang),lang)
     db.schema.id=target.split('/').at(-1)
-    db.schema.fields.push({id:'owner',name:'Responsable',type:'text'})
+    db.schema.fields.push({id:'owner',name:i18n('Responsable',lang),type:'text'})
   }
   for(const item of actions){
     const key='a-'+hash(identity(item.title)).slice(0,18)
@@ -70,9 +71,11 @@ function uniqueMatch(data,title,task){
 }
 export function runNotes(index,input,{at,head,hash,history}){
   const {id,project,procedure}=input
+  const lang=selectLanguage(input.lang)
+  const t=key=>i18n(key,lang)
   if(input.rev!==null)invalid('Cada ejecución requiere una nota nueva.')
   target(index,input,'informes','informe')
-  const recipe=procedures(index).find(r=>r.id===procedure)
+  const recipe=procedures(index,lang).find(r=>r.id===procedure)
   if(!recipe||recipe.version!==input.version)conflict('Cambió el procedimiento. Revisa la versión actual.')
   if(!/^\d{4}-\d{2}-\d{2}$/.test(input.today)||!Number.isFinite(instant(input.today)))invalid('Fecha de ejecución inválida.')
   const p=findProject(index,project)
@@ -127,14 +130,14 @@ export function runNotes(index,input,{at,head,hash,history}){
       invalid('Dos tareas con el mismo título tienen datos distintos. Revisa «'+item.title+'».')
     if(seen.has(name)||task){
       messages.push('Tarea ya registrada · '+item.title)
-      if(task)links.push({id:task.doc.id,label:'Tarea existente · '+task.title})
+      if(task)links.push({id:task.doc.id,label:t('Tarea existente · ')+task.title})
     }else{
       newActions.push(item)
-      links.push({id:p.doc?.id,label:'Tarea · '+item.title})
+      links.push({id:p.doc?.id,label:t('Tarea · ')+item.title})
     }
     seen.set(name,item)
   }
-  if(newActions.length)updates.set(p.doc?.id,appendTasks(index,data,newActions,hash,assisted,at))
+  if(newActions.length)updates.set(p.doc?.id,appendTasks(index,data,newActions,hash,assisted,at,lang))
   const meta={project:p.key,procedure,version:recipe.version,commit:head,kind:recipe.kind,date:input.today,
     ...(source?{meeting:source.id}:{}),...(history?{since:history.since}:{}),...(citations.length?{citations}:{}),
     rating:input.rating,checked:[...new Set(checked)],feedback:line(input.feedback??'',500)}
@@ -146,27 +149,27 @@ export function runNotes(index,input,{at,head,hash,history}){
       invalid('Un mismo título aparece como acuerdo y como pregunta. Revisa «'+item.title+'».')
     if(known||updates.has(key)){
       messages.push('Acuerdo o pregunta existente · '+item.title)
-      links.push({id:known?.id||key,label:'Ya registrado · '+item.title})
+      links.push({id:known?.id||key,label:t('Ya registrado · ')+item.title})
       continue
     }
-    const text=decisionText({id:key,rev:null,title:item.title,stage:item.stage,assisted,
-      body:item.title+'\n\n[Ver seguimiento]('+relativeLink(key,id)+')',refs},notes,revisions,head,at)
+    const text=decisionText({id:key,lang,rev:null,title:item.title,stage:item.stage,assisted,
+      body:item.title+'\n\n['+t('Ver seguimiento')+']('+relativeLink(key,id)+')',refs},notes,revisions,head,at)
     // The project identity survives a rename, even when the acta was pasted.
     const stamped=recordWithRun(text,key,meta)
     updates.set(key,stamped)
-    links.push({id:key,label:(item.stage==='draft'?'Pregunta · ':'Acuerdo · ')+item.title})
+    links.push({id:key,label:(item.stage==='draft'?t('Pregunta · '):t('Acuerdo · '))+item.title})
   }
   const label=s=>s.replace(/[\[\]\\\n\r]/g,' ')
   const lines=[body]
-  if(assisted&&!meeting)lines.push('','## Comprobaciones de Folio','',
-    recipe.kind==='review'?reviewFindings(data,selected):projectSummary(data).join('\n'))
-  if(meeting&&!source)lines.push('','## Acta recibida','',...minutes.split('\n').map(v=>'> '+v))
-  if(links.length)lines.push('','## Seguimiento','',...[...new Set(links.map(l=>'['+label(l.label)+']('+relativeLink(id,l.id)+')'))])
-  if(sources.length)lines.push('','## Fuentes','',...sources.map(s=>'['+label(s.title)+']('+s.resource+')'))
-  lines.push('','## Revisión','',recipe.doc?'['+label(recipe.title)+']('+relativeLink(id,recipe.id)+')':recipe.title,
-    'Versión · '+recipe.version.slice(0,12),'Valoración · '+rating)
+  if(assisted&&!meeting)lines.push('',t('## Comprobaciones de Folio'),'',
+    recipe.kind==='review'?reviewFindings(data,selected,lang):projectSummary(data,lang).join('\n'))
+  if(meeting&&!source)lines.push('',t('## Acta recibida'),'',...minutes.split('\n').map(v=>'> '+v))
+  if(links.length)lines.push('',t('## Seguimiento'),'',...[...new Set(links.map(l=>'['+label(l.label)+']('+relativeLink(id,l.id)+')'))])
+  if(sources.length)lines.push('',t('## Fuentes'),'',...sources.map(s=>'['+label(s.title)+']('+s.resource+')'))
+  lines.push('',t('## Revisión'),'',recipe.doc?'['+label(recipe.title)+']('+relativeLink(id,recipe.id)+')':recipe.title,
+    t('Versión · ')+recipe.version.slice(0,12),t('Valoración · ')+t(rating))
   for(const i of meta.checked)lines.push('• '+recipe.checks[i])
-  if(meta.feedback)lines.push('Observaciones · '+meta.feedback)
+  if(meta.feedback)lines.push(t('Observaciones · ')+meta.feedback)
   const report=newConcept(title,{run:meta},lines,{type:'Informe',status:'draft',...(sources.length?{sources}:{})})
   updates.set(id,recordChange(report,id,null,assisted,at))
   return {updates,messages,inputs}

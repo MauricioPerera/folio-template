@@ -125,7 +125,7 @@ test('Vista previa, conflictos, un solo commit por guardado e índices aislados'
 async function openBrowser(t,origin){
   const {chromium}=createRequire(import.meta.url)(process.env.FOLIO_PW)
   const browser=await chromium.launch({executablePath:process.env.FOLIO_BROWSER})
-  const tab=await browser.newPage({viewport:{width:1320,height:930}})
+  const tab=await browser.newPage({locale:'es-MX',viewport:{width:1320,height:930}})
   const errors=[]
   tab.on('pageerror',e=>errors.push(e.message))
   t.after(async()=>{await browser.close();assert.deepEqual(errors,[])})
