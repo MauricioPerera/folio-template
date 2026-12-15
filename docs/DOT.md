@@ -10,6 +10,8 @@ Restringir una petición a una nota concreta es una instrucción de trabajo. Una
 
 ## Leer un aporte desde GitHub
 
+Si Dot consulta Folio por MCP, pide «Muéstrame cada aporte con un enlace a su ficha y su estado». Usa `url` de cada resultado. Si `pendingSync` es verdadero, la ficha sigue pendiente de sincronización. Los [enlaces de las fichas](APORTES.md#abrir-una-ficha-desde-una-respuesta) respetan los permisos del servicio de destino.
+
 Tras sincronizar, las fichas de `notes/fuentes/` son Markdown. Pide a Dot que abra el índice de esa carpeta, localice la entidad y contraste el campo de interés en las fichas de tu proyecto. Debe distinguir borradores, revisiones y referencias pendientes de lectura. Para comprobar una cifra puede citar su ficha y el commit sin consultar la cuenta donde se originó.
 
 Los [permisos de Aportes](APORTES.md) se aplican al servidor MCP local. Un agente conectado directamente a GitHub usa los permisos de esa conexión. La plantilla no instala un servidor remoto, suscripciones ni conectores externos.

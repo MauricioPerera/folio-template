@@ -6,6 +6,7 @@ import {transfer} from './transfer.js'
 import {syncPanel} from './sync-ui.js'
 import {assistant} from './assistant.js'
 import {openWorkspace} from './workspace.js'
+import {contributionPath} from './contributions.js'
 import {parseNote,encodeNote,newConcept,noteLinks,relativeLink,resolveLink,assetPrefix,folderOf,tagsOf,validId} from './okf.js'
 import {openKnowledge,openProperties,propertySummary} from './knowledge.js'
 const $ = s => document.querySelector(s)
@@ -1124,6 +1125,28 @@ try {
   if(data.warnings.length) $('#knowledge').title='Revisar archivos omitidos en el informe OKF'
   pages.forEach(p=>index.set(p.id,p))
   $('#branch').textContent=data.branch
-  if(live().length) openPage(live().find(p=>p.id==='inicio') || live()[0],true)
+  const citation=new URLSearchParams(location.search)
+  if(citation.has('ficha')){
+    const id=citation.get('ficha'),target=byId(id)
+    if(!contributionPath.test(id)||!target||hidden(target)||target.meta.template||!target.meta.aporte){
+      $('article').hidden=true
+      list()
+      error('La ficha citada ya no está disponible en este cuaderno.')
+    }else{
+      openPage(target,true)
+      if(target.rev!==citation.get('rev')){
+        // Never silently substitute today's text for a citation from Git.
+        const commit=citation.get('commit')
+        const prior=/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(commit)
+          ? await api('version?id='+encodeURIComponent(id)+'&commit='+commit).catch(()=>null):null
+        if(prior&&prior.rev===citation.get('rev')){
+          $('#versions').textContent='Versión citada · '+commit.slice(0,10)+' · Solo lectura'
+          $('#restore').hidden=true
+          dialog.querySelector('pre').textContent=prior.text
+          dialog.showModal()
+        }else error('La ficha cambió. Estás viendo la versión actual. Vuelve a consultar la cita en Folio.')
+      }
+    }
+  }else if(live().length) openPage(live().find(p=>p.id==='inicio') || live()[0],true)
   else list()
 } catch(e) {error(e.message)}

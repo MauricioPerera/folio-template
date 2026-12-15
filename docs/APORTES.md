@@ -1,4 +1,4 @@
-# Aportes y agentes en Folio 0.5
+# Aportes y agentes en Folio 0.6
 
 Un aporte registra lo que una fuente dice sobre una entidad de un proyecto. Un agente puede aportar el plazo de una oferta, otro puede aportar una referencia al documento y un tercero puede consultar ambos desde Folio. Cada uno opera con sus propios permisos. Solo necesitan acordar cómo identificar el proyecto, la entidad y los campos que quieren relacionar.
 
@@ -64,6 +64,24 @@ El servidor ofrece herramientas por [stdio](https://modelcontextprotocol.io/spec
 | `folio_propose_contribution` | Solo aparece con escritura. Requiere `base` con el `head` leído y `aporte` con el objeto descrito abajo. Crea un borrador en Git local. |
 
 Las consultas aceptan `limit` de 1 a 50 con un valor inicial de 20. En búsqueda y discrepancias, usa `next` como siguiente `offset` mientras no sea nulo. Para mantener fija una búsqueda entre páginas, pasa el `at` devuelto. En historial y eventos se usa `cursor`.
+
+## Abrir una ficha desde una respuesta
+
+Pide «Compara los plazos de oferta-f42 y enlaza cada fuente». El cliente recibe `url` en cada resultado de búsqueda, en cada elemento de `evidencias` de una discrepancia, en las respuestas de propuesta y en cada evento con ficha disponible. En el historial también se incluye dentro de `aporte`. Se conserva el `id` para las consultas, `rev` para comprobar el contenido y el commit para identificar la revisión. Un evento de pérdida de disponibilidad no trae enlace.
+
+Usa la dirección proporcionada por cada ficha para crear el enlace Markdown. `folio_contract.links.provider` identifica el destino principal. `urlProvider` identifica el destino efectivo de cada cita, que puede variar dentro de una respuesta.
+
+| `urlProvider` | Al abrir `url` |
+| --- | --- |
+| `local` | El editor de la misma computadora abre la ficha. Si cambió, muestra el texto citado en solo lectura cuando la versión sigue disponible. |
+| `github` | GitHub abre la [versión publicada del archivo](https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files) en el commit indicado en la URL. Necesitas acceso al repositorio. |
+| `cloudflare-artifacts` | El [panel de Artifacts](https://developers.cloudflare.com/changelog/post/2026-06-17-dashboard-management/) abre el archivo actual del repositorio. Necesitas acceso a la cuenta correspondiente. |
+
+`urlVersion: "commit"` identifica una cita de una revisión. `urlVersion: "current"` indica que la página muestra la versión actual. Para explicar un cambio histórico cita también el commit del evento. Los enlaces del cuaderno son independientes de `origen.referencia`, que apunta a la fuente original y puede ser opaca.
+
+El proceso local consulta la rama remota de seguimiento, en su defecto `origin` o el único remoto. Reconoce GitHub por HTTPS o SSH y Artifacts por su URL de Git. Trabaja con la última información de Git disponible en el equipo. Si la revisión todavía no consta en el remoto, devuelve el enlace local con `pendingSync: true`. Sincroniza y vuelve a consultar para obtener el enlace remoto. Una ficha ya publicada conserva su enlace aunque haya otras pendientes. La consulta no inicia un envío ni una descarga.
+
+El enlace local usa el puerto anunciado por esa copia en su directorio privado de Git. Si el editor está cerrado, usa el puerto `PORT` del proceso o 4317. Inicia `npm start` y repite la consulta si Git o el puerto cambiaron. Los enlaces de bucle local solo funcionan en el mismo equipo. Para acceder desde el teléfono con la computadora apagada necesitas una ficha sincronizada y una sesión del servicio remoto con acceso a ella.
 
 ## Contrato del aporte
 

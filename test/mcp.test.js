@@ -3,12 +3,14 @@ import assert from 'node:assert/strict'
 import {spawn,execFileSync} from 'node:child_process'
 import {createInterface} from 'node:readline'
 import {once} from 'node:events'
+import {createRequire} from 'node:module'
 import {tmpdir} from 'node:os'
 import {basename,dirname,join,resolve} from 'node:path'
 import {cpSync,readFileSync,writeFileSync,rmSync,unlinkSync,mkdirSync,mkdtempSync} from 'node:fs'
 import {describe,generateIndexes,hash,pathOf} from '../notebook.js'
 import {parseNote,patchNote,newConcept} from '../web/okf.js'
 import {contributionText} from '../web/contributions.js'
+import {repositoryLocation} from '../web/contribution-links.js'
 import {noteId} from '../contributions.js'
 import {at,contributions} from '../scripts/project-fixture.mjs'
 
@@ -36,7 +38,7 @@ function fixture(t){
     [pathOf('privada'),newConcept('Archivo interno',{},['No disponible'])],
     [pathOf(id),contributionText(note,id,'process:ficticio',at)]])
   for(const [file,text] of [...base,...generateIndexes(describe(base))])write(file,text)
-  for(const f of ['web','scripts/mcp.mjs','package.json','notebook.js','contributions.js','.gitattributes'])
+  for(const f of ['web','scripts/mcp.mjs','scripts/links.mjs','server.js','sync.js','setup.js','package.json','notebook.js','contributions.js','.gitattributes'])
     cpSync(f,path(f),{recursive:true})
   git('init','-q','-b','main')
   git('config','user.name','Folio Test')
@@ -68,6 +70,7 @@ function fixture(t){
       const response=await rpc('tools/call',{name:'folio_'+name,arguments:args,_meta:meta})
       assert.equal(response.error,undefined,JSON.stringify(response.error))
       const {structuredContent:data,isError,resultType}=response.result
+      if(!isError)assert.deepEqual(JSON.parse(response.result.content[0].text),data)
       assert.equal(resultType,'complete')
       assert.equal(isError,!!code,JSON.stringify(data))
       if(code)assert.equal(data.code,code)
@@ -100,6 +103,7 @@ test('MCP stdio negocia ambas generaciones, separa permisos y descarta mensajes 
   assert.equal((await client.rpc('tools/call',{name:'folio_propose_contribution',arguments:{}})).error.code,-32602)
   const result=await client.call('contract')
   assert.equal(result.write,false)
+  assert.deepEqual(result.links,{provider:'local',field:'url'})
   assert.equal(result.summary.active,0)
   assert.equal(result.limits.attachments,false)
   const otherVersion={...meta,'io.modelcontextprotocol/protocolVersion':'nueva'}
@@ -139,12 +143,15 @@ test('De tres aportes a una consulta desde otro cliente, con idempotencia, histo
   const sent=await writer.propose(email,start)
   assert.equal(sent.commit,head())
   assert.equal(sent.id,noteId(email))
+  assert.equal(sent.urlProvider,'local')
+  assert.equal(new URL(sent.url).searchParams.get('ficha'),sent.id)
   assert.equal(sent.rev,hash(read(pathOf(sent.id))))
   assert.match(read(pathOf(sent.id)),/by: process:asistente-a/)
   assert.deepEqual(git('show','--name-only','--format=','HEAD').split('\n'),[pathOf(sent.id),'notes/fuentes/index.md'])
   const repeated=await second.propose(email,start)
   assert.equal(repeated.estado,'repetido')
   assert.equal(repeated.stored,false)
+  assert.equal(repeated.url,sent.url)
   await writer.propose(shop,start,'STALE_BASE')
   await writer.propose({...email,datos:shop.datos},sent.commit,'REVIEW_REQUIRED')
   assert.equal(head(),sent.commit)
@@ -167,9 +174,11 @@ test('De tres aportes a una consulta desde otro cliente, con idempotencia, histo
   const {items:[issue]}=await reader.call('discrepancies')
   assert.equal(issue.diferencia,7)
   assert.deepEqual(new Set(issue.evidencias.map(e=>e.id)),new Set([sent.id,last.id]))
+  for(const e of issue.evidencias)assert.equal(e.url,all.items.find(a=>a.id===e.id).url)
   const part=await reader.call('events',{cursor:start,limit:2})
   assert.ok(part.more)
   assert.equal(part.events[0].commit,sent.commit)
+  assert.equal(part.events[0].url,sent.url)
   const end=await reader.call('events',{cursor:part.cursor})
   assert.equal(end.more,false)
   assert.equal(end.cursor,last.commit)
@@ -180,6 +189,8 @@ test('De tres aportes a una consulta desde otro cliente, con idempotencia, histo
   await reader.call('events',{cursor:sent.commit+':70'},'INVALID_CURSOR')
   const history=await reader.call('history',{entidad:email.entidad})
   assert.deepEqual(history.events.map(e=>e.aporte.origen.tipo),['correo','documento','taller'])
+  assert.equal(history.events[0].aporte.url,sent.url)
+  assert.ok(history.events.every(e=>e.url===e.aporte.url))
   assert.deepEqual((await reader.call('history',{entidad:'privada-otro'})).events,[])
   assert.ok(!JSON.stringify(part).includes('privada-otro'))
   assert.equal(git('status','--porcelain'),'')
@@ -205,6 +216,10 @@ test('De tres aportes a una consulta desde otro cliente, con idempotencia, histo
   git('commit','-qm','Retirar del alcance')
   assert.equal((await reader.call('search',{at:checkedAt})).total,1)
   assert.equal((await reader.call('events',{cursor:checkedAt})).events[0].type,'folio.contribution.unavailable')
+  const unavailable=await reader.call('events',{cursor:checkedAt})
+  assert.ok(unavailable.events.every(e=>!('url' in e)))
+  const priorEvents=await reader.call('events',{cursor:start})
+  assert.ok(priorEvents.events.filter(e=>e.id===last.id).every(e=>!('url' in e)))
   assert.ok(!(await reader.call('history',{entidad:email.entidad})).events.some(e=>e.id===last.id))
   git('switch','-q','-c','otra')
   await reader.call('search',{},'STALE_BASE')
@@ -245,4 +260,116 @@ test('Protege el destino local, la rama, las ediciones pendientes y el bloqueo c
   await writer.propose(shop,retired,'NOT_AVAILABLE')
   await writer.call('events',{},'NOT_AVAILABLE')
   assert.equal(head(),retired)
+})
+
+test('La cita abre su editor en un puerto automático y recupera la versión anterior en solo lectura',options,async t=>{
+  // Node runs after hooks in registration order. Close the processes before
+  // the fixture removes their working directory, especially on Windows.
+  let browser,server
+  t.after(async()=>{
+    try{await browser?.close()}finally{
+      if(server?.exitCode===null&&server.signalCode===null){
+        const done=once(server,'exit')
+        server.kill()
+        await done
+      }
+    }
+  })
+  const {path,head,session,read,write,git}=fixture(t)
+  const client=session(author)
+  const before=await client.propose(contributions().email)
+  server=spawn(process.execPath,['server.js'],{cwd:dirname(path('server.js')),windowsHide:true,
+    env:{...process.env,PORT:'0',FOLIO_AI_MODEL:''},stdio:['ignore','pipe','pipe']})
+  const origin=String((await once(server.stdout,'data'))[0]).trim().split(' ').at(-1)
+  const {items:[item]}=await client.call('search')
+  const link=new URL(item.url)
+  assert.equal(link.origin,origin)
+  assert.equal(link.searchParams.get('ficha'),before.id)
+  assert.equal(link.searchParams.get('rev'),before.rev)
+  assert.equal(link.searchParams.get('commit'),head())
+  assert.equal((await fetch(link)).status,200)
+  const other=new URL(link)
+  other.searchParams.set('cuaderno','otro')
+  assert.equal((await fetch(other)).status,409)
+  assert.equal(git('status','--porcelain'),'')
+  if(!process.env.FOLIO_PW)return
+  const {chromium}=createRequire(import.meta.url)(process.env.FOLIO_PW)
+  browser=await chromium.launch({executablePath:process.env.FOLIO_BROWSER})
+  const page=await browser.newPage({viewport:{width:390,height:844}})
+  page.setDefaultTimeout(10000)
+  await page.goto(item.url)
+  await page.locator('#status').filter({hasText:'Guardado en Git'}).waitFor()
+  assert.match(await page.locator('#title').inputValue(),/oferta-f42/)
+  const file=pathOf(before.id)
+  write(file,patchNote(parseNote(read(file),before.id),{status:'deprecated'}))
+  git('commit','-qm','Retirar la ficha','--only','--',file)
+  const retired=head()
+  await page.goto(item.url)
+  await page.locator('dialog[open] pre').filter({hasText:'status: draft'}).waitFor()
+  assert.ok(await page.locator('#restore').isHidden())
+  const missing=new URL(item.url)
+  missing.searchParams.set('ficha','fuentes/aporte-'+'f'.repeat(64))
+  await page.goto(missing.href)
+  await page.locator('#error').filter({hasText:'ya no está disponible'}).waitFor()
+  assert.equal(await page.locator('article').isVisible(),false)
+  assert.equal(head(),retired)
+  assert.equal(git('status','--porcelain'),'')
+})
+
+test('Enlaces de repositorio sin credenciales ni parámetros privados',()=>{
+  for(const url of ['https://github.com/ejemplo/diario.1.git','git@github.com:ejemplo/diario.1',
+    'ssh://git@github.com/ejemplo/diario.1.git','ssh://git@ssh.github.com:443/ejemplo/diario.1.git',
+    'https://nombre:secreto-ficticio@github.com/ejemplo/diario.1.git/'])
+    assert.deepEqual(repositoryLocation(url),{provider:'github',base:'https://github.com/ejemplo/diario.1/blob/'})
+  for(const url of ['../cuaderno','https://github.com.example.net/a/b.git','https://github.com/a/b/otro',
+    'https://github.com/a/b?firma=ejemplo','https://github.com/a/..','https://github.com/a/%2F',
+    'https://example.invalid/git/folio/f.git','https://'+('c'.repeat(32))+'.artifacts.cloudflare.net/git/../f.git'])
+    assert.equal(repositoryLocation(url),null)
+})
+
+test('Cada aporte elige su alojamiento según la publicación en Git y la rama seguida',options,async t=>{
+  const {git,session,head}=fixture(t)
+  const writer=session(author)
+  const {email,shop}=contributions()
+  git('remote','add','origin','git@github.com:ejemplo/diario.git')
+  git('update-ref','refs/remotes/origin/main',head())
+  assert.equal((await writer.call('contract')).links.provider,'github')
+  const first=await writer.propose(email)
+  assert.equal(first.pendingSync,true)
+  assert.equal(first.urlProvider,'local')
+  git('update-ref','refs/remotes/origin/main',first.commit)
+  const gh=(revision,id)=>'https://github.com/ejemplo/diario/blob/'+revision+'/notes/'+id+'.md'
+  const repeat=await writer.propose(email)
+  assert.equal(repeat.url,gh(first.commit,first.id))
+  assert.equal(repeat.urlVersion,'commit')
+  const second=await writer.propose(shop)
+  const evidence=(await writer.call('discrepancies')).items[0].evidencias
+  assert.equal(evidence.find(x=>x.id===first.id).url,repeat.url)
+  assert.equal(evidence.find(x=>x.id===second.id).pendingSync,true)
+  git('update-ref','refs/remotes/origin/main',second.commit)
+  for(const item of (await writer.call('search')).items){
+    assert.equal(item.url,gh(second.commit,item.id))
+    assert.equal(item.urlProvider,'github')
+    assert.ok(!('pendingSync' in item))
+  }
+  const past=await writer.call('search',{at:first.commit})
+  assert.equal(past.items[0].url,repeat.url)
+  const history=await writer.call('history',{entidad:email.entidad})
+  assert.ok(history.events.every(e=>e.url===gh(e.commit,e.id)&&e.aporte.url===e.url))
+  git('remote','add','nube','https://'+'c'.repeat(32)+'.artifacts.cloudflare.net/git/faro-1/notas.git')
+  git('update-ref','refs/remotes/nube/rama/datos',head())
+  git('branch','--set-upstream-to=nube/rama/datos','main')
+  const cloud=await writer.call('search')
+  assert.equal((await writer.call('contract')).links.provider,'cloudflare-artifacts')
+  for(const item of cloud.items){
+    assert.equal(item.url,'https://dash.cloudflare.com/'+'c'.repeat(32)+
+      '/workers/artifacts/namespaces/faro-1/repos/notas/blob/notes/'+item.id+'.md')
+    assert.equal(item.urlVersion,'current')
+  }
+  git('remote','set-url','nube','git@github.com:MauricioPerera/folio-template.git')
+  assert.equal((await writer.call('search')).items[0].urlProvider,'local')
+  git('remote','set-url','nube','https://example.invalid/diario.git')
+  assert.equal((await writer.call('search')).items[0].urlProvider,'local')
+  assert.equal(git('status','--porcelain'),'')
+  assert.equal(head(),second.commit)
 })

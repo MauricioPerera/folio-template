@@ -1,16 +1,16 @@
 # Actualizar el editor de un cuaderno
 
-Crear un cuaderno desde la plantilla te da una copia independiente. Para incorporar Folio 0.5 a una copia de 0.4 puedes actualizar los archivos del programa en la misma rama privada. Conservas tus notas, adjuntos, configuración de Git e historial. Este recorrido presupone que usas el editor de la plantilla sin personalizaciones de código.
+Crear un cuaderno desde la plantilla te da una copia independiente. Para incorporar Folio 0.6 a una copia anterior puedes actualizar los archivos del programa en la misma rama privada. Conservas tus notas, adjuntos, configuración de Git e historial. Este recorrido presupone que usas el editor de la plantilla sin personalizaciones de código.
 
 ## Antes de empezar
 
 1. Deja que termine el guardado, revisa la sincronización pendiente y crea una [copia portátil con historial](GUIA.md#copia-portátil-con-historial) fuera de la carpeta del cuaderno.
 2. Cierra el servidor con **Ctrl+C** en la terminal que ejecuta Folio. En la carpeta del cuaderno comprueba `git status --short`. Si aparecen archivos, revisa y guarda tus cambios antes de continuar.
-3. Usa el paquete `folio-0.5.0-rc.1-editor.zip` de una [distribución comprobada](PUBLICAR.md). Verifica su huella con `Get-FileHash -Algorithm SHA256` en PowerShell o `shasum -a 256` en macOS y compárala con `SHA256SUMS`.
+3. Usa el paquete `folio-0.6.0-rc.2-editor.zip` de una [distribución comprobada](PUBLICAR.md). Verifica su huella con `Get-FileHash -Algorithm SHA256` en PowerShell o `shasum -a 256` en macOS y compárala con `SHA256SUMS`.
 
 ## Copiar y comprobar
 
-Descomprime el paquete fuera del cuaderno. Copia los archivos del programa desde la carpeta `folio/` a la raíz de tu copia privada, donde vive `package.json`. Combina los directorios existentes y reemplaza solo archivos del editor. Copia `web/`, `package.json`, `server.js`, `notebook.js`, `contributions.js`, `setup.js`, `sync.js`, `scripts/doctor.mjs`, `scripts/okf.mjs` y `scripts/mcp.mjs`. El ZIP incluye la licencia de Folio para consulta. Conserva el archivo `LICENSE` de tu cuaderno. El ZIP completo de la plantilla incluye notas de ejemplo y sirve para cuadernos nuevos.
+Descomprime el paquete fuera del cuaderno. Copia los archivos del programa desde la carpeta `folio/` a la raíz de tu copia privada, donde vive `package.json`. Combina los directorios existentes y reemplaza solo archivos del editor. Copia `web/`, `package.json`, `server.js`, `notebook.js`, `contributions.js`, `setup.js`, `sync.js`, `scripts/doctor.mjs`, `scripts/okf.mjs`, `scripts/mcp.mjs` y `scripts/links.mjs`. El ZIP incluye la licencia de Folio para consulta. Conserva el archivo `LICENSE` de tu cuaderno. El ZIP completo de la plantilla incluye notas de ejemplo y sirve para cuadernos nuevos.
 
 Si descargaste el [código de la plantilla](https://github.com/MauricioPerera/folio-template/archive/refs/heads/main.zip), comprueba su versión y copia únicamente los archivos indicados. Si has adaptado el programa, compara los cambios en una carpeta temporal y conserva tus personalizaciones.
 
@@ -27,9 +27,9 @@ Comprueba **Proyectos → Aportes → Conectar agente** en una página con `type
 Detén el servidor, comprueba que solo cambiaron archivos del programa y registra la actualización por separado.
 
 ```sh
-git add -- web package.json server.js notebook.js contributions.js setup.js sync.js scripts/doctor.mjs scripts/okf.mjs scripts/mcp.mjs
+git add -- web package.json server.js notebook.js contributions.js setup.js sync.js scripts/doctor.mjs scripts/okf.mjs scripts/mcp.mjs scripts/links.mjs
 git diff --cached --name-status
-git commit -m "Actualizar el editor a Folio 0.5.0-rc.1"
+git commit -m "Actualizar el editor a Folio 0.6.0-rc.2"
 npm start
 ```
 

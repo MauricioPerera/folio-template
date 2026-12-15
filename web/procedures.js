@@ -13,7 +13,7 @@ export const builtins=[
   {kind:'review',title:'Revisar conocimiento',
     instructions:'Identifica fuentes por revisar, desacuerdos y dudas sin resolver. Sugiere qué verificar. Evita dar por confirmada una propuesta o una fuente vencida.',
     checks:['Comprobé el estado de las fuentes.','Separé las dudas de los hechos confirmados.']}
-].map(r=>({...r,id:'builtin:'+r.kind,version:'0.5.0-rc.1'}))
+].map(r=>({...r,id:'builtin:'+r.kind,version:'0.6.0-rc.2'}))
 export function procedures(index){
   const result=[...builtins]
   for(const doc of index.docs){

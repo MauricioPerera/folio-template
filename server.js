@@ -8,7 +8,7 @@ import {projectChanges,projectNote,projectInputs,findProject} from './web/projec
 import {projectData} from './web/connections.js'
 import {procedureNote} from './web/procedures.js'
 import {runNotes} from './web/run.js'
-import {inspectSetup,identityNotice} from './setup.js'
+import {inspectSetup,identityNotice,announceEditor,editorKey} from './setup.js'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { tmpdir } from 'node:os'
@@ -305,6 +305,10 @@ const server = http.createServer(async (req,res) => {
   try {
     if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://'+host)) fail(403,'Origen inválido.')
     const {pathname,searchParams:q} = new URL(req.url,'http://'+host)
+    if(pathname==='/'&&q.has('ficha')&&q.get('cuaderno')!==editorKey()){
+      res.writeHead(409,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'})
+      return res.end('Este enlace pertenece a otro cuaderno. Abre el editor correcto y vuelve a consultar la ficha en Folio.')
+    }
     if (req.method === 'POST' && ['/api/work','/api/decision','/api/okf','/api/save','/api/import','/api/sync','/api/backup','/api/assistant'].includes(pathname)) {
       if (req.headers.origin !== 'http://'+host || req.headers['content-type'] !== 'application/json') fail(403,'Solicitud inválida.')
       let body = ''
@@ -419,5 +423,8 @@ server.on('error',e=>{
   console.error('Folio · No se pudo iniciar en ese puerto. Prueba con PORT=0.')
   process.exitCode=1
 })
-server.once('listening',()=>console.log('Folio → http://127.0.0.1:'+server.address().port))
+server.once('listening',()=>{
+  announceEditor(server.address().port)
+  console.log('Folio → http://127.0.0.1:'+server.address().port)
+})
 server.listen(port,'127.0.0.1')

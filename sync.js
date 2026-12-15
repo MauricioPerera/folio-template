@@ -116,8 +116,11 @@ export async function sync(input){
     const remote=listing.split('\t')[0]
     if(remote && !/^[0-9a-f]{40,64}$/.test(remote)) stop('No se pudo identificar la rama remota.')
     if(action!=='compare' && input.remote!==remote) stop('La rama remota cambió. Vuelve a comparar.')
+    // Comparison leaves tracking refs alone. A confirmed integration refreshes
+    // the remote-tracking branch so citations can point to the published files.
     if(remote && remote!==head)
-      await network('fetch','--no-tags','--no-recurse-submodules','--no-write-fetch-head','--refmap=',target,ref)
+      await network('fetch','--no-tags','--no-recurse-submodules','--no-write-fetch-head',
+        ...(action==='apply'?[]:['--refmap=']),target,ref)
     assertSame(s,state(target))
     const [ahead,behind]=remote?local('rev-list','--left-right','--count',head+'...'+remote).split(/\s+/).map(Number):[Number(local('rev-list','--count',head)),0]
     const result={...s,remote,ahead,behind,conflicts:[],paths:[]}

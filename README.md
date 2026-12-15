@@ -36,7 +36,7 @@ npm start
 
 </details>
 
-## Prueba Folio 0.5
+## Prueba Folio 0.6
 
 Entra en **Proyectos** y elige **Faro de Niebla**. Puedes seguir estos pasos con las cuatro notas de ejemplo de tu copia. Si ya tienes un cuaderno, consulta [cómo actualizar el editor](docs/ACTUALIZAR.md).
 
@@ -45,6 +45,8 @@ Entra en **Proyectos** y elige **Faro de Niebla**. Puedes seguir estos pasos con
 3. **Conecta un agente si quieres.** En **Aportes → Conectar agente**, copia la configuración MCP local. El acceso inicial permite consultar los aportes y sus cambios. Puedes habilitar propuestas de borrador y exigir una referencia. [Herramientas, permisos y ejemplos](docs/APORTES.md)
 
 ![Dos fuentes discrepan sobre el plazo de una oferta y la tercera aporta una referencia](docs/aportes.png)
+
+El MCP devuelve un [enlace para abrir cada ficha](docs/APORTES.md#abrir-una-ficha-desde-una-respuesta) en el editor local, en GitHub o en Cloudflare Artifacts. Cuando una ficha está pendiente de envío lo indica en la respuesta.
 
 Folio desconoce qué otros servicios usa el agente. Acepta datos breves, referencias opacas y relaciones entre entidades. La interfaz de aportes rechaza los originales. El editor conserva sus funciones habituales de archivos. Los permisos directos de GitHub se administran por separado.
 
@@ -102,6 +104,6 @@ Si Git solicita una identidad, configura `git config --local user.name "Autor lo
 
 ## Proyecto
 
-Versión candidata **0.5.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
+Versión candidata **0.6.0-rc.2** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
 
 [Manual completo](docs/GUIA.md) · [Comparación con Offidia](docs/PARIDAD.md) · [Plan de desarrollo](ROADMAP.md) · [Cómo contribuir](CONTRIBUTING.md) · [Preparar una distribución limpia](docs/PUBLICAR.md)

@@ -49,7 +49,7 @@ try {
   const editor=unzipSync(readFileSync(join(out,name+'-editor.zip')))
   assert.deepEqual(Object.keys(editor).filter(p=>!p.endsWith('/')).sort(),editorFiles.map(p=>'folio/'+p).sort())
   for(const path of editorFiles){
-    assert.match(path,/^(?:web\/|(?:setup|server|sync|notebook|contributions)\.js$|LICENSE$|package\.json$|scripts\/(?:doctor|okf|mcp)\.mjs$)/)
+    assert.match(path,/^(?:web\/|(?:setup|server|sync|notebook|contributions)\.js$|LICENSE$|package\.json$|scripts\/(?:doctor|okf|mcp|links)\.mjs$)/)
     assert.ok(snapshot.get(path).equals(editor['folio/'+path]),'Actualización distinta en '+path)
   }
   assert.deepEqual(Object.keys(zip).filter(key=>!key.endsWith('/')).sort(),paths.map(path=>'folio/'+path))
@@ -157,15 +157,24 @@ try {
     {cwd:clone,env,encoding:'utf8',windowsHide:true,input:JSON.stringify({name:'folio_'+name,arguments:args})})).structuredContent
   const contract=mcp('contract')
   assert.equal(contract.write,false)
+  assert.equal(contract.links.provider,'local')
   assert.equal(contract.summary.active,0)
   for(const aporte of Object.values(contributions())){
     const change=mcp('propose_contribution',{base:run('rev-parse','HEAD'),aporte},true)
     assert.ok(change.stored)
     assert.equal(run('rev-parse','HEAD'),change.commit)
+    const link=new URL(change.url)
+    assert.equal(link.origin,origin)
+    assert.equal(link.searchParams.get('ficha'),change.id)
+    assert.equal(link.searchParams.get('commit'),change.commit)
+    const opened=await fetch(link,{headers})
+    assert.equal(opened.status,200)
+    await opened.body?.cancel()
   }
   const {items}=mcp('discrepancies')
   assert.equal(items.length,1)
   assert.equal(items[0].diferencia,7)
+  assert.equal(new Set(items[0].evidencias.map(e=>e.url)).size,2)
   assert.equal(mcp('events',{cursor:contract.head}).events.length,3)
   const entries=await api('contributions?project=proyectos/faro&head='+run('rev-parse','HEAD'))
   assert.equal(entries.records.length,3)

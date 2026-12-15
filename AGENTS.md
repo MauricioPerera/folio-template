@@ -5,6 +5,7 @@ Estas instrucciones se aplican cuando el usuario pide consultar o modificar el c
 ## Aportes de agentes
 
 - Si tu acceso es por las [herramientas MCP de Folio](docs/APORTES.md), consulta `folio_contract`. Respeta su proyecto y sus operaciones. La posibilidad de leer una fuente externa y el permiso para compartir sus datos son independientes.
+- Cita cada ficha y cada evidencia con un enlace Markdown a su `url`, sin reconstruirla a partir de la ruta local. Si `pendingSync` es verdadero, indica que falta sincronizar. Los enlaces `local` requieren el editor en el mismo equipo. Cuando `urlVersion` sea `current` y se trate de una cita histórica, incluye el commit y aclara que el enlace abre la ficha actual.
 - Aporta únicamente los datos breves o las referencias opacas autorizadas por el usuario. Omite archivos, mensajes completos, datos de acceso y enlaces firmados. Identifica la entidad, la fuente, la fecha real de consulta y la revisión. Si careces de versión, utiliza un identificador de observación.
 - Usa `folio_propose_contribution` solo si el usuario autorizó el registro y el acceso permite proponer. Un borrador no implica aprobación humana. Cuando una operación falle, respeta sus límites. No recurras a otra vía de escritura para eludirlos.
 - Distingue una referencia pendiente de lectura de los datos observados. Conserva las discrepancias y cita cada ficha por su ruta y revisión. Para corregir un aporte, conserva el anterior y registra la nueva observación. Evita editar directamente `x-folio.aporte` o la ficha generada.

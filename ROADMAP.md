@@ -4,6 +4,8 @@ Folio tiene un editor propio. Offidia es la referencia funcional. La prioridad e
 
 La [auditoría de paridad](docs/PARIDAD.md) detalla las diferencias de la candidata 0.5.0-rc.1 y los criterios de aceptación propuestos para las siguientes entregas.
 
+En 0.6 el MCP añade [enlaces a las fichas](docs/APORTES.md#abrir-una-ficha-desde-una-respuesta) según su ubicación en Git local, GitHub o Cloudflare Artifacts.
+
 | Etapa | Alcance | Criterio de entrega |
 | --- | --- | --- |
 | 1 · Disponible | Páginas, bloques básicos, búsqueda, historial y restauración | Editar sin red, recuperar una revisión y conservar cambios preparados ajenos |

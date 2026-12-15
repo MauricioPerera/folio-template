@@ -17,7 +17,7 @@ const files=[
   ...'connections projects project-panel procedures procedure-panel run review-ui'.split(' ').map(x=>'web/'+x+'.js'),
   'web/projects.css','test/connections.test.js','test/procedures.test.js','scripts/project-fixture.mjs',
   'docs/PROYECTOS.md','docs/PROCEDIMIENTOS.md','docs/ACTUALIZAR.md','docs/proyecto.png','docs/procedimiento.png',
-  'contributions.js','scripts/mcp.mjs','web/contributions.js','web/contribution-panel.js','web/contributions.css',
+  'contributions.js','scripts/mcp.mjs','scripts/links.mjs','web/contributions.js','web/contribution-links.js','web/contribution-panel.js','web/contributions.css',
   'test/contributions.test.js','test/mcp.test.js','docs/APORTES.md','docs/aportes.png',
   'docs/consulta.png','docs/decisiones.png','docs/vista-temporal.png',
   'web/cover.svg','web/folio.webmanifest','web/icon.svg','web/index.html',
@@ -29,7 +29,7 @@ const files=[
 // Runtime only. Keep notes, attachments, agent instructions and examples out of upgrades.
 export const editorFiles=files.filter(path=>path.startsWith('web/')||
   ['LICENSE','package.json','setup.js','server.js','sync.js','notebook.js','contributions.js',
-    'scripts/doctor.mjs','scripts/okf.mjs','scripts/mcp.mjs'].includes(path))
+    'scripts/doctor.mjs','scripts/okf.mjs','scripts/mcp.mjs','scripts/links.mjs'].includes(path))
 const env={...process.env}
 for(const name of Object.keys(env)) if(name.startsWith('GIT_')) delete env[name]
 export const git=(cwd,...args)=>execFileSync('git',args,{cwd,env,encoding:'utf8',windowsHide:true}).trim()

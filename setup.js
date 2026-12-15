@@ -1,5 +1,6 @@
 import {execFileSync} from 'node:child_process'
-import {lstatSync} from 'node:fs'
+import {lstatSync,readFileSync,realpathSync,writeFileSync,renameSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
@@ -23,6 +24,38 @@ function local(cwd,...args) {
   try {
     return execFileSync('git',args,{cwd,encoding:'utf8',windowsHide:true,stdio:'pipe'}).trim()
   } catch {return null}
+}
+
+// Separate checkouts can listen on different ports. Keep the endpoint hint
+// inside this worktree's Git directory, never in the versioned notebook.
+export const editorKey=()=>createHash('sha256').update(realpathSync.native(folder)).digest('hex').slice(0,24)
+function endpointFile(){
+  const dir=local(folder,'rev-parse','--absolute-git-dir')
+  return dir&&join(dir,'folio-editor.json')
+}
+export function announceEditor(port){
+  try{
+    const file=endpointFile()
+    if(!file)return
+    const tmp=file+'.'+process.pid
+    writeFileSync(tmp,JSON.stringify({pid:process.pid,port}),{flag:'wx',mode:0o600})
+    renameSync(tmp,file)
+  }catch{} // An unwritable Git directory does not prevent reading the notebook.
+}
+export function editorPort(){
+  const valid=p=>Number.isInteger(p)&&p>0&&p<=65535
+  try{
+    const file=endpointFile()
+    if(file&&lstatSync(file).isFile()){
+      const {pid,port}=JSON.parse(readFileSync(file,'utf8'))
+      if(Number.isInteger(pid)&&pid>0&&valid(port)){
+        process.kill(pid,0) // Existence check only.
+        return port
+      }
+    }
+  }catch{}
+  const port=Number(process.env.PORT)
+  return valid(port)?port:4317
 }
 export function inspectSetup(cwd=folder) {
   const version=local(cwd,'--version')?.match(/\d+\.\d+(?:\.\d+)?/)?.[0]??null
