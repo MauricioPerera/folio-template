@@ -36,9 +36,19 @@ npm start
 
 </details>
 
-## Prueba Folio 0.3
+## Prueba Folio 0.4
 
-En **Preguntar a Folio** (Ctrl+Mayús+K) puedes empezar con los ejemplos de tu copia.
+Entra en **Proyectos** y elige **Faro de Niebla**. Puedes seguir estos pasos con las cuatro notas de ejemplo de tu copia. Si ya tienes un cuaderno, consulta [cómo actualizar el editor](docs/ACTUALIZAR.md).
+
+1. **Consulta las fuentes.** Pulsa **Consultar pendientes**. Abre una de las dos tareas, márcala como hecha y espera a ver **Guardado en Git**. En otras bases puedes seguir relaciones con personas, proyectos y tareas. [Preguntas y relaciones](docs/CONSULTAS.md)
+2. **Comprueba el avance.** Vuelve al proyecto. Verás una de dos tareas completadas y dos de cinco opiniones recogidas. Abre **Cambios en Git** y elige la revisión anterior para ver qué cambió. [Proyectos y objetivos](docs/PROYECTOS.md)
+3. **Procesa una reunión.** Pulsa **Procesar reunión → Probar con un acta ficticia → Preparar borrador local**. Marca las acciones que aceptas. Con **Revisar cambios** puedes leer cada archivo antes de guardar un solo commit. Prueba también el informe semanal y la revisión de conocimiento. [Procedimientos y versiones](docs/PROCEDIMIENTOS.md)
+
+![Otro proyecto de demostración con una base compartida, objetivos y tareas relacionadas](docs/proyecto.png)
+
+## Preguntar a Folio
+
+Pulsa **Ctrl+Mayús+K** o usa el botón de la barra lateral.
 
 | Qué quieres hacer | Cómo comprobarlo |
 | --- | --- |
@@ -82,6 +92,6 @@ Si Git solicita una identidad, configura `git config --local user.name "Autor lo
 
 ## Proyecto
 
-Versión candidata **0.3.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
+Versión candidata **0.4.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
 
 [Manual completo](docs/GUIA.md) · [Comparación con Offidia](docs/PARIDAD.md) · [Plan de desarrollo](ROADMAP.md) · [Cómo contribuir](CONTRIBUTING.md) · [Preparar una distribución limpia](docs/PUBLICAR.md)

@@ -1,4 +1,4 @@
-import {emptyPlan,localView,readView,viewPrompt,temporaryView,validatePlan} from './query-view.js'
+import {emptyPlan,localView,readView,viewPrompt,temporaryView,validatePlan,relationKey} from './query-view.js'
 import {views} from './views.js'
 import {operators} from './database.js'
 import {showTemporaryRows,temporaryFilter} from './database-ui.js'
@@ -22,9 +22,13 @@ export function viewPanel(panel,ctx,initial){
   const examples=make(panel,'div','wkLine wkExamples')
   const model=make(panel,'div')
   const error=alertBox(panel)
+  const choice=make(panel,'div','wkLine')
+  const pins=new Map()
   const output=make(panel,'div','wkResults')
   let base,schema,plan
   function reset(){
+    pins.clear()
+    choice.replaceChildren()
     ctx.cancelModel()
     base=bases[Number(source.value)]
     schema=base.db.schema
@@ -41,6 +45,7 @@ export function viewPanel(panel,ctx,initial){
   }
   source.onchange=reset
   query.oninput=()=>{
+    choice.replaceChildren()
     ctx.cancelModel()
     error.textContent=''
     offer()
@@ -67,7 +72,18 @@ export function viewPanel(panel,ctx,initial){
   }
   function apply(input,label='Ajuste manual',keepFilters=false){
     const checked=validatePlan(schema,input)
-    const result=temporaryView(base,checked,catalog)
+    let result
+    choice.replaceChildren()
+    try{result=temporaryView(base,checked,catalog,pins)}
+    catch(e){
+      if(!e.matches)throw e
+      error.textContent=e.message
+      for(const row of e.matches)button(choice,row.title+' · '+row.id,()=>{
+        pins.set(e.key,row.id)
+        try{apply(checked,label,keepFilters)}catch(e){error.textContent=e.message}
+      })
+      return
+    }
     plan=checked
     error.textContent=''
     output.replaceChildren()
@@ -98,7 +114,8 @@ export function viewPanel(panel,ctx,initial){
     for(const [i,f] of plan.filters.entries()){
       const col=schema.fields.find(field=>field.id===f.field)
       const value=typeof f.value==='boolean'?f.value?'Sí':'No':f.value??''
-      const label=[col.name,operators[f.op].toLowerCase(),value].join(' ').trim()
+      const id=pins.get(relationKey(f))
+      const label=[col.name,operators[f.op].toLowerCase(),value].join(' ').trim()+(id?' · '+id:'')
       const chip=button(chips,label+' ×',()=>change({filters:plan.filters.filter((_,j)=>i!==j)}))
       chip.title='Quitar filtro'
       chip.setAttribute('aria-label','Quitar filtro · '+label)

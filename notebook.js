@@ -56,8 +56,9 @@ export function scan() {
 
 // Build derived files from committed pages and the pending transaction only.
 // A draft staged in another editor must never leak into an index commit.
-export function snapshot() {
-  const raw=git('ls-tree','-r','-z','HEAD','--','notes')
+export function snapshot(revision='HEAD') {
+  if(revision!=='HEAD'&&!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(revision))fail(400,'Revisión inválida.')
+  const raw=git('ls-tree','-r','-z',revision,'--','notes')
   const files=[]
   for(const line of raw.split('\0')) {
     const entry=/^100644 blob ([\da-f]+)\t(notes\/.+\.md)$/.exec(line)

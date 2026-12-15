@@ -6,6 +6,12 @@ tags: [ejemplo, exposición]
 status: draft
 x-folio:
   fictional: true
+  project:
+    owner: Ana
+    goal: Recoger cinco opiniones sobre la iluminación.
+    current: 2
+    target: 5
+    unit: opiniones
 ---
 # Faro de Niebla
 

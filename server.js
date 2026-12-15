@@ -1,6 +1,11 @@
 import http from 'node:http'
 import {sync} from './sync.js'
 import {decisionText} from './web/decisions.js'
+import {notebookIndex} from './web/evidence.js'
+import {projectChanges,projectNote,projectInputs,findProject} from './web/projects.js'
+import {projectData} from './web/connections.js'
+import {procedureNote} from './web/procedures.js'
+import {runNotes} from './web/run.js'
 import {inspectSetup,identityNotice} from './setup.js'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -93,6 +98,76 @@ function decision(input){
     {auto:false,expected:{head,branch}})
   return {page:page(input.id,text),files,commit:git('rev-parse','HEAD').trim()}
 }
+function committedIndex(entries){
+  const {notes}=describe(entries)
+  return notebookIndex([...notes.keys()].map(id=>page(id,entries.get(pathOf(id)))))
+}
+function changesSince(index,key,since){
+  const history=git('log','--first-parent','-100','--format=%H %at','--','notes').trim()
+  const revisions=history?history.split('\n').map(line=>line.split(' ')):[]
+  let base=since
+  if(!since||since==='week'){
+    base=git('rev-list','--first-parent','-1','--before=7 days ago','HEAD').trim()||revisions.at(-1)?.[0]
+  }else if(!revisions.some(([id])=>id===since)){
+    try{
+      if(!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(since))fail(400,'Revisión inválida.')
+      git('merge-base','--is-ancestor',since,'HEAD')
+    }catch{fail(400,'Elige una revisión de esta rama.')}
+  }
+  if(!base)fail(400,'Sin revisiones de notas en esta rama.')
+  const previous=committedIndex(snapshot(base))
+  return {revisions,since:base,...projectChanges(index,key,previous)}
+}
+function work(input){
+  if(!input||!['preview','save'].includes(input.action)||!['project','procedure','run'].includes(input.kind)||!validId(input.id))
+    fail(400,'Propuesta inválida.')
+  const previewing=input.action==='preview'
+  const at=previewing?new Date().toISOString():input.at
+  if(typeof at!=='string'||!Number.isFinite(Date.parse(at))||new Date(at).toISOString()!==at)
+    fail(400,'Vuelve a preparar la propuesta.')
+  const head=git('rev-parse','HEAD').trim(),branch=git('branch','--show-current').trim()
+  if(!branch||head!==input.head||input.branch!==branch)fail(409,'Cambió la rama o la revisión. Abre de nuevo el panel.')
+  const committed=snapshot(head)
+  const index=committedIndex(committed)
+  let messages=[],inputs=new Set(),updates=new Map()
+  if(input.kind==='project')updates.set(input.id,projectNote(index,input,at))
+  if(input.kind==='procedure')updates.set(input.id,procedureNote(index,input,at))
+  if(input.kind==='run'){
+    const history=input.since?changesSince(index,input.project,input.since):null
+    const result=runNotes(index,input,{at,head,hash,history})
+    ;({messages,updates,inputs}=result)
+  }
+  const changes=new Map()
+  for(const [id,text] of updates){
+    checkNote(text,id)
+    const path=pathOf(id)
+    if((input.rev===null&&id===input.id||input.kind==='run'&&id.startsWith('decisiones/'))&&read(path)!==null)
+      fail(409,'La nota de destino ya existe.')
+    if(text!==committed.get(path))changes.set(path,text)
+  }
+  if(!changes.size)fail(400,'No hay cambios para guardar.')
+  if(input.kind==='project'){
+    const indexAfter=committedIndex(new Map([...committed,...changes]))
+    const data=projectData(indexAfter,findProject(indexAfter,'n:'+input.id))
+    inputs=projectInputs(data)
+    for(const t of data.project.config.tasks)inputs.add(indexAfter.graph.bases.get(t.base).doc)
+  }
+  const pending=withIndexes(changes,committed)
+  for(const [path,value] of pending)if(committed.get(path)===value)pending.delete(path)
+  const checked=new Set([...pending.keys(),...[...inputs].map(doc=>pathOf(doc.id))])
+  for(const path of checked){
+    if((read(path)??undefined)!==committed.get(path))fail(409,'Hay una fuente o un destino con cambios locales. Revisa Git antes de continuar.')
+  }
+  const dirty=git('status','--porcelain=v1','-z','--no-renames','-uall','--','notes').split('\0')
+  if(dirty.some(s=>s&&checked.has(s.slice(3))))fail(409,'Hay cambios preparados en un archivo de la propuesta.')
+  const key=hash(JSON.stringify([head,branch,at,[...pending],messages]))
+  if(previewing)return {at,key,head,branch,messages,changes:[...pending].map(([path,text])=>({path,text,before:committed.get(path)??null}))}
+  if(input.key!==key)fail(409,'Cambió la propuesta. Vuelve a revisar los cambios.')
+  const verb={project:'Configurar proyecto',procedure:'Guardar procedimiento',run:'Revisar procedimiento'}[input.kind]
+  const files=transaction(pending,verb+' · '+input.title.slice(0,80),{auto:false,expected:{head,branch}})
+  return {page:page(input.id,updates.get(input.id)),pages:[...updates].map(([id,text])=>page(id,text)),
+    files,commit:git('rev-parse','HEAD').trim(),kind:input.kind}
+}
 function importBatch({pages,assets=[]}) {
   if(!Array.isArray(pages) || !pages.length || !Array.isArray(assets) || pages.length+assets.length>250)
     fail(400,'Selecciona entre 1 y 250 páginas y adjuntos en total.')
@@ -155,6 +230,7 @@ async function backup(res){
 for(const name of ['evidence.js','query-view.js','decisions.js','workspace.js','workspace-ui.js','workspace.css','question-panel.js','view-panel.js','memory-panel.js'])files['/'+name]=name
 files['/assistant.js']='assistant.js'
 files['/assistant.css']='assistant.css'
+for(const name of ['connections.js','projects.js','procedures.js','run.js','project-panel.js','procedure-panel.js','review-ui.js','projects.css'])files['/'+name]=name
 function provider(){
   const model=process.env.FOLIO_AI_MODEL?.trim()
   if(!model) return null
@@ -165,9 +241,10 @@ function provider(){
   if(url.username||url.password||url.hash||url.search||
     !(url.protocol==='https:' || (loopback && url.protocol==='http:')))
     fail(400,'Utiliza una URL HTTPS o un servidor local, sin credenciales ni parámetros.')
-  return {model,url}
+  const ollama=loopback&&(process.env.FOLIO_AI_OLLAMA==='1'||(!process.env.FOLIO_AI_OLLAMA&&url.port==='11434'))
+  return {model,url,ollama}
 }
-async function ask({messages,model,origin},res){
+async function ask({messages,model,origin,structured},res){
   const config=provider()
   if(!config || config.model!==model || config.url.origin!==origin)
     fail(409,'La configuración del asistente cambió. Abre de nuevo el panel.')
@@ -182,7 +259,8 @@ async function ask({messages,model,origin},res){
   const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(120000)])
   try {
     const response=await fetch(config.url,{method:'POST',headers,signal,redirect:'error',
-      body:JSON.stringify({model,stream:false,messages:messages.map(({role,content})=>({role,content}))})})
+      body:JSON.stringify({model,stream:false,messages:messages.map(({role,content})=>({role,content})),
+        ...(config.ollama&&structured===true?{response_format:{type:'json_object'},reasoning_effort:'none'}:{})})})
     if(!response.ok) {
       await response.body?.cancel()
       fail(502,'El proveedor respondió con HTTP '+response.status+'. Revisa el modelo y la configuración.')
@@ -213,7 +291,7 @@ const server = http.createServer(async (req,res) => {
   try {
     if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://'+host)) fail(403,'Origen inválido.')
     const {pathname,searchParams:q} = new URL(req.url,'http://'+host)
-    if (req.method === 'POST' && ['/api/decision','/api/okf','/api/save','/api/import','/api/sync','/api/backup','/api/assistant'].includes(pathname)) {
+    if (req.method === 'POST' && ['/api/work','/api/decision','/api/okf','/api/save','/api/import','/api/sync','/api/backup','/api/assistant'].includes(pathname)) {
       if (req.headers.origin !== 'http://'+host || req.headers['content-type'] !== 'application/json') fail(403,'Solicitud inválida.')
       let body = ''
       req.setEncoding('utf8')
@@ -223,11 +301,12 @@ const server = http.createServer(async (req,res) => {
       }
       if(pathname==='/api/assistant') return json(await ask(JSON.parse(body),res))
       if(syncing) fail(409,'Hay una sincronización en curso. Vuelve a intentarlo al terminar.')
-      if(!setup.identity && ['/api/save','/api/import','/api/okf','/api/decision'].includes(pathname)) {
+      if(!setup.identity && ['/api/work','/api/save','/api/import','/api/okf','/api/decision'].includes(pathname)) {
         setup=inspectSetup()
         if(!setup.identity) fail(409,identityNotice)
       }
       if(pathname==='/api/decision') return json(decision(JSON.parse(body)))
+      if(pathname==='/api/work') return json(work(JSON.parse(body)))
       if(pathname==='/api/okf') return json(maintain(JSON.parse(body)))
       if(pathname==='/api/backup') return await backup(res)
       if(pathname==='/api/sync'){
@@ -249,7 +328,7 @@ const server = http.createServer(async (req,res) => {
     }
     if(pathname==='/api/assistant'){
       const config=provider()
-      return json(config?{model:config.model,origin:config.url.origin}:{})
+      return json(config?{model:config.model,origin:config.url.origin,...(config.ollama?{ollama:true}:{})}:{})
     }
     if(pathname.startsWith('/assets/') && assetName.test(pathname.slice(8))) {
       const file=pathname.slice(1)
@@ -264,12 +343,17 @@ const server = http.createServer(async (req,res) => {
       return res.end(readFileSync('web/'+file))
     }
     if(pathname==='/api/okf') return json(preview().summary)
+    if(pathname==='/api/project-changes'){
+      const head=git('rev-parse','HEAD').trim()
+      if(q.get('head')!==head)fail(409,'La revisión cambió. Vuelve a abrir el proyecto.')
+      return json(changesSince(committedIndex(snapshot(head)),q.get('project'),q.get('since')))
+    }
     if(pathname==='/api/pages') {
       if(setup.warnings.length) setup=inspectSetup()
       const {entries,skipped}=scan()
       const {notes,enabled,managed,warnings}=describe(entries,skipped)
       const pages=[...notes.keys()].map(id=>page(id,entries.get(pathOf(id))))
-      return json({pages,enabled,managed,warnings,setup:setup.warnings,branch:git('branch','--show-current').trim()})
+      return json({pages,enabled,managed,warnings,setup:setup.warnings,branch:git('branch','--show-current').trim(),head:git('rev-parse','HEAD').trim()})
     }
     const id = q.get('id')
     if (!validId(id)) fail(400,'Página inválida.')

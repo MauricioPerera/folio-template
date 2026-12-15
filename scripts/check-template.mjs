@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os'
 import {join,resolve,dirname,basename} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {createRequire} from 'node:module'
-import {root,git,templateFiles} from './template-files.mjs'
+import {root,git,templateFiles,editorFiles} from './template-files.mjs'
 import {parseNote} from '../web/okf.js'
 
 const snapshot=templateFiles()
@@ -18,7 +18,7 @@ const source=join(out,'plantilla')
 const bundle=join(out,name+'.bundle')
 const env={...process.env,PORT:'0',FOLIO_AI_MODEL:'',FOLIO_AI_KEY:''}
 for(const key of Object.keys(env)) if(key.startsWith('GIT_')) delete env[key]
-const sums=[name+'.zip',name+'.bundle'].map(path=>
+const sums=[name+'.zip',name+'.bundle',name+'-editor.zip'].map(path=>
   createHash('sha256').update(readFileSync(join(out,path))).digest('hex')+'  '+path+'\n').join('')
 assert.equal(readFileSync(join(out,'SHA256SUMS'),'utf8'),sums)
 assert.equal(git(source,'status','--porcelain','--ignored','-uall'),'')
@@ -46,6 +46,12 @@ try {
   copyFileSync(join(root,'web/vendor/fflate/umd/index.js'),library)
   const {unzipSync}=createRequire(import.meta.url)(library)
   const zip=unzipSync(readFileSync(join(out,name+'.zip')))
+  const editor=unzipSync(readFileSync(join(out,name+'-editor.zip')))
+  assert.deepEqual(Object.keys(editor).filter(p=>!p.endsWith('/')).sort(),editorFiles.map(p=>'folio/'+p).sort())
+  for(const path of editorFiles){
+    assert.match(path,/^(?:web\/|(?:setup|server|sync|notebook)\.js$|LICENSE$|package\.json$|scripts\/(?:doctor|okf)\.mjs$)/)
+    assert.ok(snapshot.get(path).equals(editor['folio/'+path]),'Actualización distinta en '+path)
+  }
   assert.deepEqual(Object.keys(zip).filter(key=>!key.endsWith('/')).sort(),paths.map(path=>'folio/'+path))
   for(const [path,bytes] of snapshot) {
     assert.ok(bytes.equals(readFileSync(join(clone,path))),'Contenido diferente en el clon de '+path)
@@ -94,7 +100,8 @@ try {
   const {localView,temporaryView}=await fromClone('query-view.js')
   await fromClone('workspace.js')
   for(const path of ['workspace.js','workspace-ui.js','workspace.css','evidence.js','query-view.js',
-    'decisions.js','memory-panel.js','view-panel.js','question-panel.js']){
+    'decisions.js','memory-panel.js','view-panel.js','question-panel.js','connections.js','project-panel.js',
+    'projects.js','projects.css','procedures.js','procedure-panel.js','review-ui.js','run.js']){
     const response=await fetch(origin+'/'+path)
     assert.equal(response.status,200,path)
     assert.ok(Buffer.from(await response.arrayBuffer()).equals(snapshot.get('web/'+path)),path)
@@ -116,9 +123,35 @@ try {
   assert.equal(parseNote(text).data.status,'draft')
   assert.equal(run('rev-list','--count','HEAD'),'4')
   assert.equal(run('show','--format=','--name-only','HEAD'),'notes/decisiones/index.md\nnotes/decisiones/luz.md\nnotes/index.md')
+  const {head,branch}=await api('pages')
+  const {builtins,parseMeeting}=await fromClone('procedures.js')
+  const {projects,projectData}=await fromClone('connections.js')
+  const meeting=builtins.find(r=>r.kind==='meeting')
+  assert.ok(builtins.every(r=>r.version===version))
+  const minutes='## Tareas\n- Preparar una muestra | Laura | 2026-12-18\n## Preguntas\n- ¿Quién presenta?'
+  const {actions,decisions}=parseMeeting(minutes)
+  const proposal={kind:'run',head,branch,id:'informes/prueba-acta',rev:null,project:'n:proyectos/faro',
+    procedure:meeting.id,version,minutes,refs:[],rating:'edited',checked:[0],today:'2026-12-15',
+    title:'Seguimiento',body:'Queda una pregunta abierta.',actions,decisions}
+  const draft=await api('work',{...proposal,action:'preview'})
+  assert.equal(run('rev-list','--count','HEAD'),'4')
+  assert.equal(run('status','--porcelain'),'')
+  const approved=await api('work',{...proposal,action:'save',at:draft.at,key:draft.key})
+  assert.equal(approved.pages.length,3)
+  assert.equal(run('rev-list','--count','HEAD'),'5')
+  const next=notebookIndex((await api('pages')).pages)
+  const project=projects(next).find(p=>p.key===proposal.project)
+  const data=projectData(next,project)
+  assert.equal(data.pending.length,3)
+  assert.equal(data.pending.find(t=>t.title==='Preparar una muestra').owner,'Laura')
+  assert.equal(findEvidence(next,'Pendientes de Faro').counts.all,3)
+  assert.ok(data.decisions.some(d=>d.title==='¿Quién presenta?'&&d.state.status==='draft'))
+  const comparison=await api('project-changes?project='+encodeURIComponent(project.key)+'&since='+head+'&head='+approved.commit)
+  assert.ok(comparison.changes.some(line=>line.includes('Preparar una muestra')))
+  assert.deepEqual((await api('okf')).indexes,[])
   assert.equal(run('status','--porcelain'),'')
   assert.equal(git(source,'rev-parse','HEAD'),initial)
-  console.log('Verificados',snapshot.size,'archivos en el ZIP y el bundle, diagnóstico, ejemplos, índices, historial, pendientes, vista temporal y memoria de decisiones.')
+  console.log('Verificados',snapshot.size,'archivos en la plantilla y',editorFiles.length,'en la actualización. Diagnóstico, ejemplos, índices, historial, consultas, proyectos, procedimientos y decisiones correctos.')
 } finally {
   if(server?.pid && server.exitCode===null && !server.signalCode){
     const closed=once(server,'close')

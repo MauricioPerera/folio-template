@@ -1,7 +1,8 @@
 import {scoped,findEvidence,reviewLabels,reference,evidencePrompt,readClaims} from './evidence.js'
+import {projects,projectLabel,taskSelection,likelyTasks} from './connections.js'
 import {make,button,select,field,localDay,locationLabel,baseLabel,count,modelOffer} from './workspace-ui.js'
 
-const kinds={task:'Casilla',record:'Registro',heading:'Sección',table:'Tabla',title:'Página'}
+const kinds={task:'Casilla',record:'Registro',heading:'Sección',table:'Tabla',title:'Página',project:'Proyecto'}
 const subject=item=>[item.doc.title,item.section!==item.doc.title?item.section:''].filter(Boolean).join(' › ')
 function scopeChoices(docs){
   const folders=new Set()
@@ -17,6 +18,7 @@ export function questionPanel(panel,ctx){
   make(panel,'h2','','¿Qué quieres saber?')
   const controls=make(panel,'div','wkLine wkSources')
   const scope=select(controls,'Buscar en',scopeChoices(index.docs))
+  const project=select(controls,'Proyecto de la consulta',[])
   const mode=select(controls,'Mostrar',[['auto','Automático'],['search','Texto'],['tasks','Pendientes'],['review','Por revisar'],['decisions','Decisiones']])
   const queryLine=make(panel,'div','wkLine wkSearch')
   const query=field(queryLine,'Pregunta al cuaderno')
@@ -32,7 +34,17 @@ export function questionPanel(panel,ctx){
   const options=make(panel,'details','wkTaskOptions')
   const output=make(panel,'div','wkResults')
   const taskBases=new Map()
-  function scopeChanged(){
+  let manual=false,reflect=()=>{}
+  function scopeChanged(keep=false){
+    manual=false
+    const choices=projects(index,scope.value)
+    if(keep!==true){
+      project.replaceChildren(new Option('Detectar por nombre',''))
+      for(const p of choices)project.add(new Option(projectLabel(p),p.key))
+      project.parentElement.hidden=!choices.length
+    }
+    const pinned=choices.find(p=>p.key===project.value)
+    const boxes=new Map()
     taskBases.clear()
     options.replaceChildren()
     options.open=false
@@ -51,8 +63,9 @@ export function questionPanel(panel,ctx){
       const dates=base.db.schema.fields.filter(f=>f.type==='date')
       const date=select(line,'Vencimiento de '+(base.db.schema.name||'base'),[['','Sin vencimiento'],...dates.map(f=>[f.id,f.name])])
       date.parentElement.hidden=!dates.length
-      date.disabled=true
+      boxes.set(base.key,{checkbox,date})
       checkbox.onchange=date.onchange=()=>{
+        manual=true
         date.disabled=!checkbox.checked
         if(checkbox.checked)taskBases.set(base.key,date.value)
         else taskBases.delete(base.key)
@@ -63,6 +76,19 @@ export function questionPanel(panel,ctx){
         search()
       }
     }
+    reflect=p=>{
+      if(manual)return
+      const defaults=p?taskSelection(index,p,scope.value):new Map()
+      taskBases.clear()
+      for(const [key,{checkbox,date}] of boxes){
+        checkbox.checked=defaults.has(key)
+        date.disabled=!checkbox.checked
+        date.value=defaults.get(key)||''
+        if(checkbox.checked)taskBases.set(key,date.value)
+      }
+      describe()
+    }
+    reflect(pinned)
     const total=index.docs.filter(d=>scoped(d,scope.value)).length
     scopeNote.textContent=count(total,'página')+' en la selección. Se omiten plantillas, papelera y código.'
     if(query.value.trim()||mode.value!=='auto')search()
@@ -74,6 +100,7 @@ export function questionPanel(panel,ctx){
     run.disabled=!query.value.trim()&&['auto','search'].includes(mode.value)
   }
   scope.onchange=scopeChanged
+  project.onchange=()=>scopeChanged(true)
   mode.onchange=search
   query.oninput=clear
   query.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();search()}}
@@ -83,12 +110,30 @@ export function questionPanel(panel,ctx){
     if(run.disabled)return
     const question=query.value.trim()||mode.selectedOptions[0].text
     const today=localDay()
-    const result=findEvidence(index,question,{scope:scope.value,mode:mode.value,taskBases,today,group:typeof group==='string'?group:undefined})
+    const result=findEvidence(index,question,{scope:scope.value,mode:mode.value,taskBases:manual?taskBases:undefined,today,project:project.value,group:typeof group==='string'?group:undefined})
+    reflect(result.project)
     const {counts,items}=result
+    if(result.choose){
+      make(output,'h3','','Elige un proyecto para continuar')
+      for(const p of result.choose)button(output,projectLabel(p),()=>{project.value=p.key;search()},'wkProjectChoice')
+      return
+    }
+    if(result.project){
+      const p=result.project
+      const heading=make(output,'div','wkLine wkProjectJump')
+      make(heading,'strong','',p.title)
+      button(heading,'Abrir proyecto',()=>ctx.project(p.key))
+      if(!project.value)button(heading,'Fijar en esta consulta',()=>{project.value=p.key;scopeChanged(true)})
+      for(const msg of result.context.warnings)make(output,'p','wkHint',msg)
+      if(counts&&index.bases.some(b=>scoped(b.doc,scope.value)&&!taskBases.has(b.key)&&likelyTasks(p,b))){
+        const tip=make(output,'div','wkLine wkHint','Hay bases vinculadas sin incluir en el recuento.')
+        button(tip,'Elegir bases',()=>{options.open=true;options.scrollIntoView({block:'nearest'})})
+      }
+    }
     const intro=make(output,'div','wkSummary')
     intro.setAttribute('role','status')
     if(counts){
-      make(intro,'strong','',count(counts.all,'pendiente'))
+      make(intro,'strong','',!counts.all&&result.project?'Sin coincidencias en la selección':count(counts.all,'pendiente'))
       const filters=make(intro,'div','wkLine wkTaskGroups')
       for(const [key,label] of [['all','Todos'],['undated','Sin fecha'],['late','Vencidos'],['due','Para hoy'],['blocked','Bloqueados']]){
         const chip=button(filters,label+' · '+counts[key],()=>search(key))
@@ -179,6 +224,7 @@ export function questionPanel(panel,ctx){
         link.title='Abrir '+path
         make(link,'strong','','['+item.n+'] '+subject(item))
         make(link,'span','wkText',item.snippet)
+        if(item.relations)make(link,'span','wkMeta',item.relations.map(r=>r.campo+' → ['+r.fuente+']').join(' · '))
         const details=[kinds[item.kind]||'Texto',item.open===undefined?'':item.open?'Pendiente':'Hecha']
         if(item.open)details.push(item.date?(item.date<today?'Vencida · ':item.date===today?'Hoy · ':'')+item.date:'Sin fecha',item.blocked?'Bloqueada':'')
         make(link,'span','wkMeta',[...details,...reviewLabels(item.doc.state)].filter(Boolean).join(' · '))
@@ -188,5 +234,13 @@ export function questionPanel(panel,ctx){
     }
     refresh()
     render()
+  }
+  return key=>{
+    scope.value=''
+    query.value='Pendientes'
+    mode.value='tasks'
+    scopeChanged()
+    project.value=key
+    scopeChanged(true)
   }
 }

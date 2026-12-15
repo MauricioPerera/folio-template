@@ -58,6 +58,14 @@ export function modelOffer(parent,ctx,{title,help,build,accept}){
     catch(e){alertBox(body).textContent=e.message;return}
     const prompt=make(body,'pre','',content)
     prompt.tabIndex=0
+    let structured
+    if(config.ollama){
+      const check=make(body,'label','wkCheck')
+      structured=make(check,'input')
+      structured.type='checkbox'
+      structured.checked=true
+      make(check,'span','','Respuesta JSON breve con Ollama local')
+    }
     const actions=make(body,'div','wkLine')
     const error=alertBox(body)
     const send=button(actions,'Enviar al modelo',async()=>{
@@ -69,7 +77,7 @@ export function modelOffer(parent,ctx,{title,help,build,accept}){
       cancel.hidden=false
       try{
         const {model,origin}=config
-        const {reply}=await api('assistant',{model,origin,messages:[{role:'user',content}]},signal)
+        const {reply}=await api('assistant',{model,origin,structured:structured?.checked,messages:[{role:'user',content}]},signal)
         if(signal.aborted||!body.isConnected)return
         accept(reply)
         box.open=false

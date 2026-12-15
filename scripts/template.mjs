@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {dirname,join,relative,resolve,sep,isAbsolute} from 'node:path'
-import {root,git,templateFiles} from './template-files.mjs'
+import {root,git,templateFiles,editorFiles} from './template-files.mjs'
 
 const snapshot=templateFiles()
 const {version}=JSON.parse(snapshot.get('package.json'))
@@ -25,10 +25,11 @@ run('-c','user.name=Folio contributors','-c','user.email=folio@example.invalid',
 const expected=[...snapshot.keys()].sort()
 if(run('ls-files')!==expected.join('\n')||run('rev-list','--count','--all')!=='1'||run('remote'))
   throw Error('Revisa el contenido generado antes de continuar.')
-const archive=name+'.zip',bundle=name+'.bundle'
+const archive=name+'.zip',bundle=name+'.bundle',editor=name+'-editor.zip'
 run('archive','--format=zip','--prefix=folio/','-o',join(out,archive),'HEAD')
+run('archive','--format=zip','--prefix=folio/','-o',join(out,editor),'HEAD','--',...editorFiles)
 run('bundle','create',join(out,bundle),'HEAD','refs/heads/main')
-writeFileSync(join(out,'SHA256SUMS'),[archive,bundle].map(path=>
+writeFileSync(join(out,'SHA256SUMS'),[archive,bundle,editor].map(path=>
   createHash('sha256').update(readFileSync(join(out,path))).digest('hex')+'  '+path+'\n').join(''))
 console.log('Plantilla local creada en',out)
 console.log('Commit inicial',run('rev-parse','HEAD'))

@@ -1,0 +1,100 @@
+#projects{gap:11px;padding:9px 10px;margin-top:3px}
+#projects+.caption{margin-top:15px}
+#projectAction{display:flex;width:max-content;max-width:100%;white-space:normal;margin:3px 0 14px;color:#834223;background:#f6eee1;padding:8px 12px}
+.workspace .wkTabs{flex-wrap:wrap;min-width:0}
+.workspace .wkTabs button{padding-inline:13px}
+.workspace .wkClose{flex:none}
+.workspace .wkProjectChoice{display:block;text-align:left;margin:6px 0;background:var(--sand);width:100%;padding:12px}
+.workspace .wkProjectJump{margin:0 0 12px}
+.workspace .wkProjectJump button{color:#8b4223;background:#f7efe4}
+.workspace .pjToolbar{align-items:end;margin-bottom:20px}
+.workspace .pjToolbar .wkField{flex:1 1 216px}
+.pjHeading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.workspace .pjHeading h2{margin:0;flex:1 1 235px;min-width:0;font-size:31px}
+.workspace .pjInfo{margin:4px 0 17px;gap:6px 14px}
+.workspace .pjLink{display:inline-block;color:#84411f;font-weight:550;padding:2px 0;line-height:1.5}
+.workspace .pjLink:hover{text-decoration:underline;background:none}
+.pjInfo .pjLink,.pjCause .pjLink{font-size:13px}
+.pjMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0 17px}
+.pjMeasure{display:flex;flex-direction:column;align-items:stretch;gap:5px;background:#eaf1e9;color:#345740;border-radius:11px;padding:16px 18px}
+.pjMeasure+.pjMeasure{color:#7a4427;background:#f7eee2}
+.pjLabel{font:650 11px/1.45 system-ui;text-transform:uppercase;letter-spacing:1.1px}
+.pjMeasure strong{font:600 26px/1.25 Georgia,serif}
+.pjMeasure progress{appearance:none;width:100%;height:6px;border:0;border-radius:4px;overflow:hidden;background:#0001;color:inherit;margin:3px 0}
+.pjMeasure progress::-webkit-progress-bar{background:transparent}
+.pjMeasure progress::-webkit-progress-value{background:currentColor;border-radius:4px}
+.pjMeasure progress::-moz-progress-bar{background:currentColor}
+.pjCaption{font-size:13px}
+.workspace .pjCommands{margin-bottom:23px;gap:7px}
+.workspace .pjSection{font:600 20px/1.4 Georgia,serif}
+.workspace .pjFilters{gap:5px}
+.workspace .pjFilters button{background:#edf1ea;min-height:34px;padding:6px 12px}
+.pjTaskList{margin:10px 0 23px}
+.pjTask,.pjSource{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.pjTask>div{min-width:0}
+.workspace .pjTask>div>.pjLink{color:var(--ink);font-size:15px;display:block}
+.pjTag{background:#eeece6;color:#59554e;border-radius:12px;padding:3px 9px;font:550 12px/1.4 system-ui;max-width:39%;flex:none}
+.pjTag.isBlocked{background:#fae9d8;color:#8a411e}
+.pjTag.isDone{background:#eaf1e8;color:#375c47}
+.workspace .pjCause{align-items:baseline;color:var(--sub);font-size:13px;gap:7px}
+.workspace .pjDetails{padding:10px 0;border-top:1px solid var(--edge);margin:0}
+.workspace .pjDetails>summary{color:var(--ink);font-size:14px;padding:3px 0}
+.workspace .pjDetails>summary strong{font-weight:600}
+.pjQty{display:inline-block;margin-left:9px;min-width:23px;text-align:center;background:var(--sand);border-radius:12px;color:var(--sub);font-size:12px}
+.workspace .pjHistory>.wkLine{margin:12px 0;align-items:end}
+.pjSource{align-items:baseline;flex-wrap:wrap;gap:5px 12px}
+.pjSource .wkHint{max-width:100%}
+.pjChange{padding:5px 0}
+.workspace .pjNotice{padding:9px 13px;background:#fbefdc;color:#74421c;font-size:13px;border-radius:7px;margin:10px 0}
+.pjForm,.pjSetup{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.pjForm>*{min-width:0}
+.workspace .pjForm h2,.workspace .pjForm p,.workspace .pjBinding h3,.workspace .pjSetup p{margin:0}
+.workspace .pjForm h3{margin:8px 0 0;font-size:16px}
+.pjBinding{border-top:1px solid var(--edge);padding:10px 0 0;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.workspace .pjBind{background:var(--sand);padding:9px 12px;border-radius:8px}
+.workspace .pjBind .wkCheck{flex-basis:100%}
+.workspace .pjButtons{align-items:center;gap:8px;margin-top:6px}
+.workspace .pjReview .pjButtons{margin-top:15px}
+.pjFile{border:1px solid var(--edge);border-radius:9px;padding:11px 14px;margin-bottom:9px}
+.pjFile .pjBefore{margin-top:12px}
+.workspace .pjFile summary{overflow-wrap:anywhere;white-space:normal;line-height:1.45}
+.workspace .pjFile pre,.workspace .pjForm pre,.workspace .pjSetup pre{max-height:46dvh;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere;padding:12px}
+.pjRecipe,.pjContext{background:var(--sand);color:#514938;padding:14px 16px;border-radius:10px;margin-bottom:17px}
+.pjContext{background:#eaf1e9;color:#385842;margin-bottom:0}
+.workspace .pjRecipe .pjInstructions{margin:8px 0;white-space:pre-line}
+.workspace .pjRecipe details{margin:12px 0 0;padding-bottom:0}
+.workspace .pjRecipe .wkSecondary{background:#fffefa}
+.workspace .pjSetup>div:empty,.workspace .pjForm>div:empty,.workspace .pjProposal span:empty{display:none}
+.workspace .pjSetup .wkField,.workspace .pjSetup .wkHint{margin-bottom:10px}
+.pjProposal{display:grid;gap:9px;background:var(--sand);padding:14px;border-radius:9px;border-left:3px solid transparent;margin-bottom:9px;grid-template-columns:minmax(0,1fr)}
+.pjProposal.picked{border-left-color:#578067;background:#edf3eb}
+.workspace .pjProposal .wkCheck{flex:0 1 auto}
+.workspace .pjProposal .wkLine{align-items:flex-end}
+.workspace .pjProposal .wkLine .wkCheck{padding-bottom:10px}
+.workspace .pjProposal .wkLine .wkField{flex-basis:190px}
+.pjFragment{padding:9px 0;border-bottom:1px solid var(--line)}
+.pjFragment .wkPath{display:block;margin-left:24px}
+@media(max-width:745px){
+  .workspace .wkTabs button{padding:7px 8px;font-size:13px}
+  .workspace .wkTop{padding:7px 9px}
+}
+@media(max-width:600px){
+  .workspace .wkTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:1px}
+  .workspace .wkTabs button{min-height:36px;font-size:12px;line-height:1.25;padding:6px 3px}
+  .workspace .wkTop{align-items:flex-start;gap:0}
+  .workspace .pjInfo .pjLink,.workspace .pjLink{min-height:33px}
+  .workspace .pjToolbar{gap:10px}
+  .workspace .pjHeading h2{font-size:27px}
+  .pjMetrics{gap:8px}
+  .pjMeasure{padding:12px 10px}
+  .pjMeasure strong{font-size:21px}
+  .pjLabel{font-size:10px;letter-spacing:.5px}
+  .pjCaption{font-size:12px}
+  .workspace .pjCommands button,.workspace .pjFilters button{flex:1 0 auto;justify-content:center}
+  .workspace .pjProposal .wkLine .wkCheck{padding:2px 0}
+  .workspace .pjDetails>summary{padding:7px 0}
+}
+@media(max-width:365px){
+  .workspace .wkTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pjMetrics{grid-template-columns:minmax(0,1fr)}
+}

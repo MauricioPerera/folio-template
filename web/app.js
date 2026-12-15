@@ -11,6 +11,7 @@ import {openKnowledge,openProperties,propertySummary} from './knowledge.js'
 const $ = s => document.querySelector(s)
 const compact=matchMedia('(max-width:760px), (pointer:coarse) and (max-width:960px)')
 const icons = {
+  projects:'M3 4h7v8H3zM14 4h7v4h-7zM3 16h7v4H3zM14 12h7v8h-7z',
   network:'M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0M13 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0M9 7l6 1m-8 1 2 7m3 1 5-5',
   assistant:'M10 4l2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4zM19 1v6m-3-3h6',
   sync:'M20 10a8 8 0 0 0-14-3l-2 3m0-6v6h6m-6 4a8 8 0 0 0 14 3l2-3m0 6v-6h-6',
@@ -176,6 +177,12 @@ function related() {
 }
 function chromePage() {
   propertySummary($('#properties'),docFor(page))
+  const kind=docFor(page).data.type
+  const action=$('#projectAction')
+  const projectKey=kind==='Proyecto'?'n:'+page.id:page.meta.run?.project
+  action.hidden=!(projectKey||kind==='Procedimiento')||hidden(page)
+  action.textContent=projectKey?'Ver resumen del proyecto ↗':'Usar procedimiento ↗'
+  action.onclick=()=>projectKey?consult('projects',{projectKey}):consult('procedures',{recipe:page.id})
   const trail=$('#trail')
   trail.replaceChildren()
   for(const a of ancestors(page).reverse()) {
@@ -285,7 +292,7 @@ async function consult(mode='ask',base,seed){
     if(dirty||saving||document.querySelector('dialog[open]'))return
     refreshPages(data)
     if(compact.matches)panel(false)
-    openWorkspace({pages,api,mode,base,config,seed,
+    openWorkspace({pages,api,mode,base,config,seed,head:data.head,branch:data.branch,
       jump(id,block,row){
         const p=byId(id)
         if(!p||hidden(p))return
@@ -302,14 +309,16 @@ async function consult(mode='ask',base,seed){
         if(row!==undefined)activeEditors.get(blocks[block])?.openRow(row)
       },
       saved(result){
-        const {id}=result.page
-        const p=byId(id)||{id}
-        if(!index.has(id)){pages.unshift(p);index.set(id,p)}
-        Object.assign(p,result.page)
-        p.meta=docFor(p).meta
+        for(const change of result.pages||[result.page]){
+          const {id}=change
+          const item=byId(id)||{id}
+          if(!index.has(id)){pages.unshift(item);index.set(id,item)}
+          Object.assign(item,change)
+          item.meta=docFor(item).meta
+        }
         okfEnabled=true
         $('#search').value=''
-        openPage(p)
+        openPage(byId(result.page.id))
         status.title='Guardado en '+result.commit.slice(0,8)
       }
     })
@@ -317,6 +326,7 @@ async function consult(mode='ask',base,seed){
   finally{openingWorkspace=false}
 }
 $('#consult').onclick=()=>consult()
+$('#projects').onclick=()=>consult('projects',page&&docFor(page).data.type==='Proyecto'?{projectKey:'n:'+page.id}:undefined)
 $('#trash').onclick=showTrash
 $('#assistant').onclick=async()=>{
   if(!page || !await flush()) return

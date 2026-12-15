@@ -64,6 +64,31 @@ Cada entrada de `sources` puede incluir `title` y un `resource` relativo a la no
 
 Folio comprueba la huella antes de saltar a un bloque y señala las fuentes que cambiaron o ya no están disponibles. La revisión de origen puede faltar en un clon parcial o tras importar solo los archivos. La atribución `generated.by` distingue texto del asistente y escritura local. El usuario registra por separado una verificación humana desde las propiedades.
 
+## Proyectos, procedimientos e informes
+
+Las siguientes claves de `x-folio` son extensiones de Folio. El cuerpo Markdown sigue disponible en cualquier lector. Una ficha de `type: Proyecto` puede empezar sin configuración. Este ejemplo asocia una fila, un indicador, un acta y una base de tareas.
+
+```yaml
+x-folio:
+  project:
+    anchor: {base: area/proyectos/cartera, row: p1}
+    goal: Obtener cinco aceptaciones
+    unit: pilotos
+    target: 5
+    metric: {base: area/metas/metas, row: m1, field: actual}
+    notes: [area/acta]
+    tasks:
+      - {base: area/acciones/trabajo, date: date, all: false}
+```
+
+- `base` se forma con la ruta de la nota desde `notes/`, sin extensión, y el identificador de la base. `row` y `field` son identificadores. `notes` usa rutas de notas sin extensión. Con `all: false` se seleccionan solo filas relacionadas. Con `all: true` se incluyen todas. `date` es la propiedad elegida para los vencimientos.
+- `owner` fija el responsable. Si se omite se intenta leer de la fila. `current` es una medida manual que puedes usar en lugar de `metric`. La clave `inbox` identifica la base donde el editor guarda el seguimiento de reuniones. Conserva sus identificadores y las columnas obligatorias.
+- Una nota `type: Procedimiento` contiene las instrucciones y `x-folio.procedure` con `kind` (`report`, `meeting` o `review`) y `checks`. El texto se usa como guía para el modelo solo al solicitarlo. Folio no ejecuta código de las notas.
+- En `type: Informe`, `x-folio.run` identifica el proyecto, procedimiento, versión, fecha local, commit de partida, criterios revisados, valoración y observaciones. Puede incorporar la revisión de comparación, la nota del acta y las citas declaradas por el modelo. Las huellas de las fuentes se guardan en `sources`. Las decisiones de un acta conservan una referencia abreviada al proyecto y al procedimiento.
+- Un proyecto con ficha se identifica por `n:` y la ruta sin extensión. Una fila sin ficha se identifica por `r:` y el par JSON de base y fila. Al vincular la ficha, el editor reconoce los informes previos de la misma fila. Los identificadores siguen siendo válidos al cambiar el título. Si cambias las rutas fuera del editor revisa las referencias.
+
+Consulta las guías de [proyectos](PROYECTOS.md) y [procedimientos](PROCEDIMIENTOS.md).
+
 ## Interoperabilidad y límites
 
 - Folio reconoce enlaces Markdown directos y por referencia, recursos, fuentes, sustituciones y referencias de cómputo. Acepta rutas relativas al documento y rutas que empiezan por `/` desde `notes/`. Los espacios se representan como `%20`. Puede haber enlaces pendientes. El editor no ejecuta cálculos externos de OKF ni certifica resultados.

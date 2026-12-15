@@ -32,6 +32,14 @@ Una vez enviada la rama, Dot puede leer las [decisiones](CONSULTAS.md#decisiones
 
 Si todavía no existe el índice de decisiones, busca la ruta del archivo. Para que el editor reconozca una pregunta creada desde el teléfono, pide una nota de tipo `Decisión` con `status: draft` en `notes/decisiones/`. Al recibirla, abre **Preguntar a Folio → Decisiones → Resolver**. Las referencias sin huella aparecen como fuentes sin versión guardada.
 
+## Proyectos e informes desde el teléfono
+
+Tras enviar los cambios, Dot puede consultar en GitHub las notas de proyecto y los informes guardados. La página dinámica se reconstruye en el editor. Para consultar los datos pide que lea la ficha, las referencias de `x-folio.project` y los informes pertinentes. [Formato de las referencias](OKF.md#proyectos-procedimientos-e-informes)
+
+> Lee AGENTS.md y notes/proyectos/faro.md de mi copia privada. Dime qué falta para terminar el trabajo y cuánto falta para conseguir el objetivo. Distingue tareas de opiniones recogidas. Si hay informes de este proyecto, cita el más reciente y su revisión. Solo lectura.
+
+Si el equipo está apagado, una conexión de GitHub en la nube solo tendrá las revisiones enviadas. El servidor local de Folio no prepara informes en segundo plano. Puedes pedir a Dot un borrador en el chat y revisar el acta en el editor al regresar. Una nota de instrucciones guardada en el repositorio por sí sola no autoriza ninguna edición.
+
 ## De vuelta al equipo
 
 1. Guarda el trabajo local. En **Sincronizar**, comprueba el destino y elige **Comparar con origin**.

@@ -30,6 +30,7 @@ Después de la instalación y el clonado puedes editar sin Internet. El teléfon
 - Usa **/** en una línea vacía o el botón de puntos para seleccionar texto, encabezado, tarea, lista, cita o código. Enter divide el bloque. Retroceso al principio elimina el formato o une dos líneas.
 - **Ctrl+K** busca títulos y contenido. **Ctrl+S** guarda al instante. En Mac también puedes usar Cmd.
 - **Ctrl+Mayús+K** abre **Preguntar a Folio**. Busca fragmentos con fuentes, reúne pendientes, consulta una base en lenguaje natural o guarda una decisión. [Recorrido con los ejemplos](CONSULTAS.md)
+- **Proyectos** reúne tareas, resultados, dependencias, documentos y cambios de Git. Desde una [página de proyecto](PROYECTOS.md) puedes preparar el informe semanal, procesar una reunión o revisar la vigencia de las fuentes. [Procedimientos y versiones](PROCEDIMIENTOS.md)
 - Tras 1,8 segundos sin escribir, Folio intenta crear un commit local solo para la página modificada. El título forma parte del mensaje. Cada cambio de página espera al guardado.
 - **Historial** muestra hasta 50 revisiones por archivo. Restaurar crea otro commit sobre la rama actual. Puedes revisar el historial completo con `git log -p -- notes/inicio.md`.
 
@@ -206,6 +207,8 @@ node server.js
 ```
 
 En Bash puedes ejecutar `FOLIO_AI_MODEL='gemma4:e4b' node server.js`. El destino predeterminado es `http://127.0.0.1:11434/v1/chat/completions`. Para otro proveedor compatible, define `FOLIO_AI_URL` con la URL completa de Chat Completions y, si hace falta, `FOLIO_AI_KEY` en el entorno del servidor. Usa HTTPS para destinos externos. Evita guardar claves en el repositorio. Reinicia Folio tras cambiar la configuración.
+
+Las consultas y procedimientos ofrecen **Respuesta JSON breve con Ollama local** cuando la URL local usa el puerto 11434. Esta opción pide una respuesta estructurada con `response_format` y `reasoning_effort`. Si tu modelo no admite estas opciones, desmarca la casilla. En otro puerto local puedes activarla con `FOLIO_AI_OLLAMA=1`. Para desactivarla usa `FOLIO_AI_OLLAMA=0`. Reinicia Folio después de cambiar una variable de entorno. El chat de página conserva su formato habitual.
 
 ### Revisar y aplicar
 

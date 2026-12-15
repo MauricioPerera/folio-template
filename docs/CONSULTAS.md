@@ -1,6 +1,6 @@
 # Preguntar a Folio
 
-Pulsa **Preguntar a Folio** en la barra lateral o usa **Ctrl+Mayús+K**. En Mac puedes usar Cmd. Este panel reúne consultas, vistas temporales y una memoria de decisiones. Las tres funcionan sin instalar nada más que los requisitos del [editor](../README.md#empieza).
+Pulsa **Preguntar a Folio** en la barra lateral o usa **Ctrl+Mayús+K**. En Mac puedes usar Cmd. Este panel reúne consultas, [proyectos](PROYECTOS.md), [procedimientos](PROCEDIMIENTOS.md), vistas temporales y decisiones. Todo funciona con los requisitos del [editor](../README.md#empieza).
 
 El editor termina de guardar cualquier edición pendiente y vuelve a leer la copia local al abrir el panel. Consultar, preparar una propuesta, cambiar de vista o descartar un borrador deja el historial intacto. Si editaste archivos en otra aplicación durante una consulta, vuelve a abrir el panel. Para ver cambios del teléfono, [recíbelos desde tu repositorio](DOT.md#de-vuelta-al-equipo).
 
@@ -14,7 +14,9 @@ El editor termina de guardar cualquier edición pendiente y vuelve a leer la cop
 
 ![Consulta del proyecto Faro en un modelo local con las dos fuentes seleccionadas y enlaces para revisarlas](consulta.png)
 
-El buscador local relaciona palabras con títulos, rutas, etiquetas, descripciones, secciones, bloques y campos directos de las filas. **Mostrar** permite elegir texto, pendientes, páginas por revisar o decisiones. Los resultados sobre una base pueden incluir filas fuera de su filtro guardado. Se excluyen comentarios de bloque, código, archivos adjuntos y el contenido de registros relacionados. Un enlace no amplía el alcance elegido.
+El buscador local relaciona palabras con títulos, rutas, etiquetas, descripciones, secciones, bloques y campos de las filas. **Mostrar** permite elegir texto, pendientes, páginas por revisar o decisiones. Una búsqueda puede incluir filas fuera del filtro guardado. Se excluyen comentarios de bloque, código y adjuntos.
+
+**Proyecto de la consulta** permite fijar un proyecto. En modo automático prueba «Pendientes de Faro» o «¿Qué impide avanzar en Faro?». Si hay coincidencias con varios proyectos, elige por ruta y fila. Folio sigue relaciones en ambos sentidos y puede incluir la tarea, su requisito, la persona y el acta como fuentes distintas. Las relaciones no amplían la carpeta o página elegida. Solo se indican al modelo relaciones entre fragmentos marcados. Para buscar una frase sin detectar proyectos elige **Texto** y deja el selector de proyecto en **Detectar por nombre**.
 
 Los resultados aparecen en lotes de doce. Los primeros doce se marcan inicialmente. Elige hasta 24 fragmentos, de un máximo de 620 caracteres de texto cada uno. Las rutas, los títulos, las secciones y los estados también aparecen en el mensaje. Cada consulta usa una selección nueva, sin el historial de chat. Al cambiar el alcance o la selección se retira la respuesta anterior. Nunca se aplica como edición automática.
 
@@ -22,7 +24,7 @@ Los resultados aparecen en lotes de doce. Los primeros doce se marcan inicialmen
 
 Pulsa **Pendientes** en un cuaderno de ejemplo recién creado. Hay tres casillas abiertas en Inicio y dos en Faro. Elige la carpeta `proyectos/` para ver solo las de Faro.
 
-- **Bases que cuentan como tareas** permite incluir filas sin terminar de las bases elegidas durante la consulta. La biblioteca queda fuera por defecto. Al incluirla, sus dos libros sin terminar elevan el total de cinco a siete.
+- **Bases que cuentan como tareas** permite incluir filas sin terminar de las bases elegidas durante la consulta. En una consulta de proyecto se parte de su configuración. En todo el cuaderno la biblioteca queda fuera por defecto. Al incluirla, sus dos libros sin terminar elevan el total de cinco a siete.
 - Elige la propiedad de fecha que representa el vencimiento en cada base. Las casillas de Markdown y las filas sin fecha elegida se agrupan en **Sin fecha**. La fecha de revisión OKF `stale_after` es independiente.
 - **Para hoy** y **Vencidos** usan la fecha local del navegador. **Bloqueados** incluye tareas con requisitos o subtareas incompletos. Un pendiente puede estar vencido y bloqueado a la vez.
 - El recuento se calcula en el equipo antes de recortar los resultados. Una síntesis del modelo puede cubrir solo parte de ellos. Pulsa una fuente para abrir la tarea original.
@@ -37,6 +39,7 @@ En **Crear vista**, elige la base de datos. También puedes pulsar **Consultar**
 | Autor contiene «Verne» | Solo aparece Julio Verne. |
 | Kanban por estado | Agrupa las filas por la opción de estado. |
 | Fecha antes de hoy | Muestra las fechas anteriores al día local. La biblioteca de ejemplo tiene las fechas vacías. |
+| Proyecto es «Faro de Niebla», sin terminar, por fecha | En una base de tareas con esa relación se filtra por la fila elegida. Si dos filas comparten nombre, elige la correcta antes de continuar. |
 
 ![Vista de lectura filtrada por estado y ordenada por autor](vista-temporal.png)
 

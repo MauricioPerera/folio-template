@@ -64,10 +64,25 @@ export function viewPrompt(question,schema){
 export function readView(reply,schema){
   return validatePlan(schema,parseReply(reply))
 }
-export function temporaryView(base,input,catalog){
+export const relationKey=q=>JSON.stringify([q.field,q.op,q.value])
+export function temporaryView(base,input,catalog,pins=new Map()){
   const plan=validatePlan(base.db.schema,input)
   const schema={...base.db.schema,...plan,layout:{category:plan.group}}
-  const db={schema,rows:base.db.rows}
+  let rows=base.db.rows
+  const filters=[]
+  for(const q of plan.filters){
+    const field=schema.fields.find(f=>f.id===q.field)
+    if(field.type!=='relation'||!['eq','ne'].includes(q.op)){filters.push(q);continue}
+    const target=catalog.get(field.target)?.db
+    if(!target)throw Error('La base de «'+field.name+'» no está disponible.')
+    const key=relationKey(q)
+    const matches=target.rows.filter(r=>pins.has(key)?r.id===pins.get(key):normalize(r.title)===normalize(q.value))
+    if(matches.length>1)throw Object.assign(Error('Hay varios registros llamados «'+q.value+'». Elige uno.'),{matches,key})
+    if(!matches.length)throw Error('No se encontró «'+q.value+'» en la relación. Revisa el nombre o usa «contiene».')
+    const id=matches[0].id
+    rows=rows.filter(row=>(row[q.field]||[]).includes(id)===(q.op==='eq'))
+  }
+  const db={schema:{...schema,filters},rows}
   const compute=calculations(catalog)
   const read=(row,field)=>compute(base.db,row,field)
   return {schema,read,rows:visibleRows(db,read)}

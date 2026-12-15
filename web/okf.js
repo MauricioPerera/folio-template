@@ -201,6 +201,7 @@ export function assessment(data,now=Date.now()) {
 
 const meaningful=note=>JSON.stringify([
   note.heading,note.lines.join('\n').replace(/\s+/g,' ').trim(),
+  note.meta.project,note.meta.procedure,
   ...['type','description','sources','resource','computation','executor','attester'].map(k=>note.data[k])
 ])
 export function recordChange(text,id,previous,assisted=false,at=new Date().toISOString()) {

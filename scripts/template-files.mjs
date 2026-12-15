@@ -14,6 +14,9 @@ const files=[
   ...'assistant database knowledge mobile style transfer views'.split(' ').map(x=>'web/'+x+'.css'),
   ...'workspace workspace-ui evidence query-view decisions question-panel view-panel memory-panel'.split(' ').map(x=>'web/'+x+'.js'),
   'web/workspace.css','test/evidence.test.js','test/workspace.test.js','docs/CONSULTAS.md',
+  ...'connections projects project-panel procedures procedure-panel run review-ui'.split(' ').map(x=>'web/'+x+'.js'),
+  'web/projects.css','test/connections.test.js','test/procedures.test.js','scripts/project-fixture.mjs',
+  'docs/PROYECTOS.md','docs/PROCEDIMIENTOS.md','docs/ACTUALIZAR.md','docs/proyecto.png','docs/procedimiento.png',
   'docs/consulta.png','docs/decisiones.png','docs/vista-temporal.png',
   'web/cover.svg','web/folio.webmanifest','web/icon.svg','web/index.html',
   'web/vendor/yaml/LICENSE','web/vendor/yaml/yaml.js','web/vendor/marked/LICENSE','web/vendor/marked/marked.js',
@@ -21,6 +24,9 @@ const files=[
   'web/vendor/katex/LICENSE','web/vendor/katex/dist/katex.min.js',
   'web/vendor/mermaid/LICENSE','web/vendor/mermaid/THIRD_PARTY_NOTICES','web/vendor/mermaid/dist/mermaid.min.js'
 ]
+// Runtime only. Keep notes, attachments, agent instructions and examples out of upgrades.
+export const editorFiles=files.filter(path=>path.startsWith('web/')||
+  ['LICENSE','package.json','setup.js','server.js','sync.js','notebook.js','scripts/doctor.mjs','scripts/okf.mjs'].includes(path))
 const env={...process.env}
 for(const name of Object.keys(env)) if(name.startsWith('GIT_')) delete env[name]
 export const git=(cwd,...args)=>execFileSync('git',args,{cwd,env,encoding:'utf8',windowsHide:true}).trim()

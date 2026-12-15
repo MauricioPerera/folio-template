@@ -20,8 +20,12 @@ function paragraphs(value){
 
 // Resolve references afresh on both preview and save. Only the checked pages are linked.
 export function decisionText(input,notes,revisions,head,at){
-  const {id,rev,assisted,refs}=input
+  const {id,refs}=input
   if(!validId(id)||!/^decisiones\/[^/]+$/.test(id))invalid('Elige un nombre válido en la carpeta decisiones.')
+  const sources=resolveReferences(id,refs,notes,revisions,head)
+  return decisionBody(input,notes,revisions,at,sources)
+}
+export function resolveReferences(id,refs,notes,revisions,head){
   if(!Array.isArray(refs)||refs.length>24)invalid('Elige hasta 24 referencias.')
   const sourceMap=new Map()
   for(const ref of refs){
@@ -46,7 +50,10 @@ export function decisionText(input,notes,revisions,head,at){
       entry['x-folio'].fragments.push(anchor)
     }else if(ref.row!==undefined)invalid('Falta el bloque de la base.')
   }
-  const sources=[...sourceMap.values()]
+  return [...sourceMap.values()]
+}
+function decisionBody(input,notes,revisions,at,sources){
+  const {id,rev,assisted}=input
   const body=paragraphs(input.body)
   const links=sources.length?['','## Fuentes',...sources.map(s=>'['+label(s.title)+']('+s.resource+')')]:[]
   if(rev!==null){

@@ -1,4 +1,4 @@
-# Auditoría funcional de Folio 0.3.0-rc.1
+# Auditoría funcional de Folio 0.4.0-rc.1
 
 Referencia de esta revisión del 15 de diciembre de 2026: [Offidia en 674eb99](https://github.com/cr545l/offidia/tree/674eb990ba5c7e87ea1f93ed9767997772678c0a). Se contrastaron su [recorrido funcional](https://github.com/cr545l/offidia/blob/674eb990ba5c7e87ea1f93ed9767997772678c0a/README.md), sus [módulos](https://github.com/cr545l/offidia/tree/674eb990ba5c7e87ea1f93ed9767997772678c0a/src/js) y las pruebas de Folio. La comparación es por flujos de trabajo. Las pruebas de Folio no certifican equivalencia con Offidia.
 
@@ -25,7 +25,8 @@ Referencia de esta revisión del 15 de diciembre de 2026: [Offidia en 674eb99](h
 | Historial y edición externa | Diseño propio | Commits por archivo y restauración como otro commit. La interfaz muestra 50 revisiones por página. Detecta conflictos al guardar. Falta detectar cambios automáticamente y comparar líneas en el editor. | [Servidor](../server.js) |
 | Sincronizar equipos | Diseño propio | Remotos Git, integración local y envío explícito. Sin conexión directa a Drive, Dropbox o WebDAV. Los conflictos complejos se resuelven en Git. | [Dos equipos](../test/sync.test.js) |
 | Usar el móvil | Parcial | Editor táctil y guía de Termux. Probado con Chromium emulado. Sigue pendiente la validación física en Android. | [Móvil](../test/mobile.test.js) |
-| Trabajar con IA | Parcial | Chat de página, ediciones propuestas, preguntas con fuentes, vistas temporales y decisiones con historial. Faltan ediciones coordinadas entre varias notas, esquemas y vistas vinculadas. | [Asistente](../test/assistant.test.js) y [consultas](../test/workspace.test.js) |
+| Consultar y seguir proyectos | Diseño propio | Relaciones por identificador, bloqueos y responsables, avance y resultados separados, comparación entre dos revisiones. La ficha de proyecto es una nota vinculada a una fila opcional. | [Relaciones y alcance](../test/connections.test.js) |
+| Trabajar con IA | Parcial | Chat, ediciones propuestas, consultas con fuentes, vistas y decisiones con historial. Los procedimientos permiten conservar instrucciones, informes y comprobaciones y aprobar un acta en varias notas. Siguen pendientes la edición general de esquemas y las vistas vinculadas. | [Asistente](../test/assistant.test.js), [procedimientos](../test/procedures.test.js) e [interfaz](../test/workspace.test.js) |
 
 ## Siguiente entrega propuesta
 
