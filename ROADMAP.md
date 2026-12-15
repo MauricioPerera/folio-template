@@ -6,6 +6,8 @@ La [auditoría de paridad](docs/PARIDAD.md) detalla las diferencias de la candid
 
 En 0.6 el MCP añade [enlaces a las fichas](docs/APORTES.md#abrir-una-ficha-desde-una-respuesta) según su ubicación en Git local, GitHub o Cloudflare Artifacts.
 
+En 0.7 el [lector web privado](docs/APORTES.md#lector-privado-de-folio) del adaptador de Cloudflare abre la revisión citada, permite comparar los datos en esa revisión y muestra las versiones anteriores de la ficha. La revisión humana sigue en el editor.
+
 | Etapa | Alcance | Criterio de entrega |
 | --- | --- | --- |
 | 1 · Disponible | Páginas, bloques básicos, búsqueda, historial y restauración | Editar sin red, recuperar una revisión y conservar cambios preparados ajenos |

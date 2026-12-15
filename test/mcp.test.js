@@ -10,7 +10,7 @@ import {cpSync,readFileSync,writeFileSync,rmSync,unlinkSync,mkdirSync,mkdtempSyn
 import {describe,generateIndexes,hash,pathOf} from '../notebook.js'
 import {parseNote,patchNote,newConcept} from '../web/okf.js'
 import {contributionText} from '../web/contributions.js'
-import {repositoryLocation} from '../web/contribution-links.js'
+import {readerOrigin,readerPath,readerLink,repositoryLocation} from '../web/contribution-links.js'
 import {noteId} from '../contributions.js'
 import {at,contributions} from '../scripts/project-fixture.mjs'
 
@@ -327,6 +327,20 @@ test('Enlaces de repositorio sin credenciales ni parámetros privados',()=>{
     assert.equal(repositoryLocation(url),null)
 })
 
+test('El lector utiliza una revisión precisa y solo un origen HTTPS configurado',()=>{
+  const id='fuentes/aporte-'+'b'.repeat(64),commit='a'.repeat(40)
+  const origin='https://fichas.example'
+  assert.equal(readerOrigin(origin),origin)
+  for(const invalid of [null,'http://fichas.example',origin+'/',origin+'/mcp',origin+'?clave=ejemplo',
+    'https://cuenta@fichas.example','https://fichas..example','https://fichas.example:444'])
+    assert.equal(readerOrigin(invalid),null)
+  assert.throws(()=>readerPath('../'+id,commit))
+  assert.throws(()=>readerPath(id,'main'))
+  assert.throws(()=>readerPath(id,commit,'comparar',3))
+  assert.equal(readerPath(id,commit,'historial',3),'/f/'+'b'.repeat(64)+'/historial?v='+commit+'&pagina=3')
+  assert.deepEqual(readerLink(origin,{id,status:'deprecated'},commit),{})
+})
+
 test('Cada aporte elige su alojamiento según la publicación en Git y la rama seguida',options,async t=>{
   const {git,session,head}=fixture(t)
   const writer=session(author)
@@ -366,6 +380,28 @@ test('Cada aporte elige su alojamiento según la publicación en Git y la rama s
       '/workers/artifacts/namespaces/faro-1/repos/notas/blob/notes/'+item.id+'.md')
     assert.equal(item.urlVersion,'current')
   }
+  const origin='https://fichas.example'
+  const repository=repositoryLocation(git('remote','get-url','nube').trim()).base
+  const setReader=project=>git('config','--local','folio.reader',JSON.stringify({origin,repository,project}))
+  setReader(email.proyecto)
+  assert.ok(!(await writer.call('contract')).links.view)
+  git('update-ref','refs/remotes/nube/main',head())
+  git('branch','--set-upstream-to=nube/main','main')
+  const links=(await writer.call('contract')).links
+  assert.equal(links.view,'folio')
+  assert.equal(links.version,'commit')
+  for(const item of (await writer.call('search')).items){
+    assert.equal(item.url,origin+readerPath(item.id,head()))
+    assert.equal(item.urlVersion,'commit')
+    assert.equal(item.urlView,'folio')
+  }
+  for(const event of (await writer.call('history',{entidad:email.entidad})).events)
+    assert.equal(event.url,origin+readerPath(event.id,event.commit))
+  setReader('proyectos/otro')
+  assert.equal((await writer.call('search')).items[0].urlVersion,'current')
+  setReader(email.proyecto)
+  git('remote','set-url','nube','https://'+'c'.repeat(32)+'.artifacts.cloudflare.net/git/faro-1/diferente.git')
+  assert.ok(!(await writer.call('contract')).links.view)
   git('remote','set-url','nube','git@github.com:MauricioPerera/folio-template.git')
   assert.equal((await writer.call('search')).items[0].urlProvider,'local')
   git('remote','set-url','nube','https://example.invalid/diario.git')

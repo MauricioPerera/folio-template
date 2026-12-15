@@ -13,14 +13,14 @@ npm run template
 npm run check:template
 ```
 
-La salida predeterminada es una carpeta hermana llamada `folio-0.6.0-rc.2`. Si existe, el generador se detiene. Puedes indicar otra ruta nueva fuera del repositorio con `npm run template -- ../otra-candidata` y verificarla con `npm run check:template -- ../otra-candidata`.
+La salida predeterminada es una carpeta hermana llamada `folio-0.7.0-rc.1`. Si existe, el generador se detiene. Puedes indicar otra ruta nueva fuera del repositorio con `npm run template -- ../otra-candidata` y verificarla con `npm run check:template -- ../otra-candidata`.
 
 | Salida | Uso |
 | --- | --- |
 | `plantilla/` | Repositorio independiente en main con un commit inicial, sin remoto, con cuatro notas de ejemplo y dos índices OKF. |
-| `folio-0.6.0-rc.2.bundle` | Copia clonable de esa rama limpia. Prueba con `git clone folio-0.6.0-rc.2.bundle mi-folio` y luego `cd mi-folio`. Para desvincular el archivo ejecuta `git remote remove origin` en ese clon. |
-| `folio-0.6.0-rc.2.zip` | Archivos de la plantilla sin historial. Tras descomprimir, desde la carpeta folio ejecuta `git init -b main`, `git add .` y `git commit -m "Iniciar Folio"`. |
-| `folio-0.6.0-rc.2-editor.zip` | Solo los archivos de ejecución del editor para [actualizar un cuaderno](ACTUALIZAR.md) sin ejemplos, notas, adjuntos ni instrucciones para agentes. |
+| `folio-0.7.0-rc.1.bundle` | Copia clonable de esa rama limpia. Prueba con `git clone folio-0.7.0-rc.1.bundle mi-folio` y luego `cd mi-folio`. Para desvincular el archivo ejecuta `git remote remove origin` en ese clon. |
+| `folio-0.7.0-rc.1.zip` | Archivos de la plantilla sin historial. Tras descomprimir, desde la carpeta folio ejecuta `git init -b main`, `git add .` y `git commit -m "Iniciar Folio"`. |
+| `folio-0.7.0-rc.1-editor.zip` | Solo los archivos de ejecución del editor para [actualizar un cuaderno](ACTUALIZAR.md) sin ejemplos, notas, adjuntos ni instrucciones para agentes. |
 | `SHA256SUMS` | Huellas SHA-256 de las tres descargas para comprobar la integridad de esta generación. |
 
 La comprobación revisa las tres huellas y compara cada archivo de los ZIP y de un clon temporal del bundle con la lista de distribución. Verifica las cuatro notas de ejemplo y sus índices. En el clon temporal ejecuta el diagnóstico, abre el servidor en un puerto libre y restaura una edición. También cuenta tareas, filtra la biblioteca, registra una pregunta y procesa un acta. Comprueba que la vista previa deje el historial intacto y que una sola confirmación agregue la tarea y la pregunta al proyecto. Prueba también `npm test` en la plantilla y revisa [la cobertura funcional](PARIDAD.md).

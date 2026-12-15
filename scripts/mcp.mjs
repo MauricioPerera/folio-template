@@ -55,7 +55,7 @@ function toolsFor(access){
 function operation(access,tool,args){
   try{
     const data=callFolio(access,tool,args)
-    const result=linkResult(tool,data,notebookLinks(access.branch,data.head))
+    const result=linkResult(tool,data,notebookLinks(access.branch,data.head,access.project))
     return {isError:false,structuredContent:result,content:[{type:'text',text:JSON.stringify(result)}]}
   }catch(e){
     const code=Object.hasOwn(messages,e.code)?e.code:'GIT_ERROR'

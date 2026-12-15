@@ -1,6 +1,6 @@
 import {git,pathOf} from '../notebook.js'
 import {editorKey,editorPort,templateRemote} from '../setup.js'
-import {hostedLink,repositoryLocation} from '../web/contribution-links.js'
+import {hostedLink,repositoryLocation,readerLink,readerOrigin} from '../web/contribution-links.js'
 
 // Only consult local Git metadata. Selecting a link never fetches or pushes.
 function destination(branch){
@@ -17,13 +17,22 @@ function destination(branch){
   if(!ref.startsWith(prefix))return null
   const tip=git('for-each-ref','--format=%(refname)%00%(objectname)',ref).trimEnd().split('\n')
     .map(row=>row.split('\0')).find(([name])=>name===ref)?.[1]
-  return {location,tip}
+  return {location,tip,main:ref===prefix+'main'}
 }
 
-export function notebookLinks(branch,head){
+function privateReader(target,project){
+  if(!project||!target?.main||target.location.provider!=='cloudflare-artifacts')return null
+  try{
+    const setting=JSON.parse(git('config','--local','--no-includes','--get','folio.reader'))
+    if(setting.repository===target.location.base&&setting.project===project)return readerOrigin(setting.origin)
+  }catch{} // Older installations still use the Artifacts dashboard.
+  return null
+}
+export function notebookLinks(branch,head,project){
   let target,editor,unpublished,changed
   try{target=destination(branch)}catch{} // Missing or unusual Git setup: stay in this checkout.
   const provider=target?.location.provider||'local'
+  const reader=privateReader(target,project)
   function published(id,commit){
     if(!target?.tip)return
     const {tip}=target
@@ -37,11 +46,12 @@ export function notebookLinks(branch,head){
       tip,head,'--','notes/fuentes').split('\0'))
     if(!changed.has(pathOf(id)))return tip
   }
-  return {provider,resolve({id,rev},commit){
+  return {provider,reader:!!reader,resolve(record,commit){
+    const {id,rev}=record
     if(target){
       try{
         const ref=published(id,commit)
-        if(ref)return hostedLink(target.location,id,ref)
+        if(ref)return reader?readerLink(reader,record,ref):hostedLink(target.location,id,ref)
       }catch{} // A partial history can still be opened in the local editor.
     }
     editor??={port:editorPort(),key:editorKey()}

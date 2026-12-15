@@ -1,4 +1,4 @@
-# Aportes y agentes en Folio 0.6
+# Aportes y agentes en Folio 0.7
 
 Un aporte registra lo que una fuente dice sobre una entidad de un proyecto. Un agente puede aportar el plazo de una oferta, otro puede aportar una referencia al documento y un tercero puede consultar ambos desde Folio. Cada uno opera con sus propios permisos. Solo necesitan acordar cómo identificar el proyecto, la entidad y los campos que quieren relacionar.
 
@@ -75,11 +75,21 @@ Usa la dirección proporcionada por cada ficha para crear el enlace Markdown. `f
 | --- | --- |
 | `local` | El editor de la misma computadora abre la ficha. Si cambió, muestra el texto citado en solo lectura cuando la versión sigue disponible. |
 | `github` | GitHub abre la [versión publicada del archivo](https://docs.github.com/en/repositories/working-with-files/using-files/getting-permanent-links-to-files) en el commit indicado en la URL. Necesitas acceso al repositorio. |
-| `cloudflare-artifacts` | El [panel de Artifacts](https://developers.cloudflare.com/changelog/post/2026-06-17-dashboard-management/) abre el archivo actual del repositorio. Necesitas acceso a la cuenta correspondiente. |
+| `cloudflare-artifacts` | Con `urlView: "folio"` se abre la versión citada en el lector privado. En instalaciones sin lector se abre el archivo actual en el [panel de Artifacts](https://developers.cloudflare.com/changelog/post/2026-06-17-dashboard-management/). |
 
 `urlVersion: "commit"` identifica una cita de una revisión. `urlVersion: "current"` indica que la página muestra la versión actual. Para explicar un cambio histórico cita también el commit del evento. Los enlaces del cuaderno son independientes de `origen.referencia`, que apunta a la fuente original y puede ser opaca.
 
 El proceso local consulta la rama remota de seguimiento, en su defecto `origin` o el único remoto. Reconoce GitHub por HTTPS o SSH y Artifacts por su URL de Git. Trabaja con la última información de Git disponible en el equipo. Si la revisión todavía no consta en el remoto, devuelve el enlace local con `pendingSync: true`. Sincroniza y vuelve a consultar para obtener el enlace remoto. Una ficha ya publicada conserva su enlace aunque haya otras pendientes. La consulta no inicia un envío ni una descarga.
+
+### Lector privado de Folio
+
+El adaptador para Cloudflare Artifacts 0.7 ofrece un lector opcional. Cuando `folio_contract.links.view` es `folio`, sus enlaces indican `urlVersion: "commit"`. El agente debe conservar la URL completa, incluido el parámetro `v`. Las citas anteriores que apuntaban al panel mantienen su destino.
+
+1. Toca el enlace de una fuente en Dot. La primera vez, identifícate en el navegador con una cuenta permitida por el propietario. La sesión del agente es independiente.
+2. **Comparar fuentes** contrasta valores de distintas fuentes con el mismo campo, unidad y condición en el commit citado. Una referencia pendiente de lectura carece de datos para comparar.
+3. **Historial de la ficha** muestra las revisiones disponibles hasta la cita. Si hay cambios posteriores puedes ir a la versión actual. El lector respeta las retiradas y los permisos actuales incluso para enlaces anteriores.
+
+La ruta del lector procede de la instalación. Al conectar el adaptador, la copia de Artifacts guarda la asociación con el proyecto y el repositorio en la configuración Git local `folio.reader`. Se aplica al seguimiento de `main` de ese remoto. El resto de las copias conservan sus enlaces habituales. La plantilla por sí sola no despliega un servicio ni habilita acceso a tu contenido.
 
 El enlace local usa el puerto anunciado por esa copia en su directorio privado de Git. Si el editor está cerrado, usa el puerto `PORT` del proceso o 4317. Inicia `npm start` y repite la consulta si Git o el puerto cambiaron. Los enlaces de bucle local solo funcionan en el mismo equipo. Para acceder desde el teléfono con la computadora apagada necesitas una ficha sincronizada y una sesión del servicio remoto con acceso a ella.
 

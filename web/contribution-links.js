@@ -26,9 +26,30 @@ export function hostedLink(location,id,commit){
   return {url:location.base+path,urlProvider:location.provider,urlVersion:github?'commit':'current'}
 }
 
+// An explicitly configured installation can serve private, revision-specific
+// pages. The repository alone cannot tell us which Worker belongs to the owner.
+export function readerOrigin(value){
+  if(typeof value!=='string'||!/^https:\/\/[a-z0-9.-]+$/.test(value))return null
+  try{
+    const url=new URL(value)
+    return url.origin===value&&url.hostname.includes('.')&&
+      url.hostname.split('.').every(label=>/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(label))?value:null
+  }catch{return null}
+}
+export function readerPath(id,commit,view='',page=0){
+  if(!contributionPath.test(id)||!/^[0-9a-f]{40}$/.test(commit)||
+    !['','comparar','historial'].includes(view)||!Number.isInteger(page)||page<0||page>=250||
+    page&&view!=='historial')throw Error('Cita de Folio inválida.')
+  return '/f/'+id.slice('fuentes/aporte-'.length)+(view?'/'+view:'')+'?v='+commit+(page?'&pagina='+page:'')
+}
+export function readerLink(origin,record,commit){
+  if(!readerOrigin(origin)||record.status==='deprecated'||record.type==='folio.contribution.retired')return {}
+  return {url:origin+readerPath(record.id,commit),urlProvider:'cloudflare-artifacts',urlVersion:'commit',urlView:'folio'}
+}
+
 // Decorate only the public response. Links never enter Git, fingerprints, D1,
 // comparison results, input schemas, or the event cursor.
-export function linkResult(name,result,{provider,resolve}){
+export function linkResult(name,result,{provider,resolve,reader=false}){
   const attach=(record,commit)=>{
     if(!record?.rev||!contributionPath.test(record.id))return record
     return {...record,...resolve(record,commit)}
@@ -36,7 +57,7 @@ export function linkResult(name,result,{provider,resolve}){
   const current=item=>attach(item,result.at||result.head)
   switch(name){
     case 'folio_contract':
-      return {...result,links:{provider,field:'url'}}
+      return {...result,links:{provider,field:'url',...(reader?{view:'folio',version:'commit'}:{})}}
     case 'folio_search':
       return {...result,items:result.items.map(current)}
     case 'folio_discrepancies':

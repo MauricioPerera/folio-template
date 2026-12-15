@@ -1,12 +1,12 @@
 # Actualizar el editor de un cuaderno
 
-Crear un cuaderno desde la plantilla te da una copia independiente. Para incorporar Folio 0.6 a una copia anterior puedes actualizar los archivos del programa en la misma rama privada. Conservas tus notas, adjuntos, configuración de Git e historial. Este recorrido presupone que usas el editor de la plantilla sin personalizaciones de código.
+Crear un cuaderno desde la plantilla te da una copia independiente. Para incorporar Folio 0.7 a una copia anterior puedes actualizar los archivos del programa en la misma rama privada. Conservas tus notas, adjuntos, configuración de Git e historial. Este recorrido presupone que usas el editor de la plantilla sin personalizaciones de código.
 
 ## Antes de empezar
 
 1. Deja que termine el guardado, revisa la sincronización pendiente y crea una [copia portátil con historial](GUIA.md#copia-portátil-con-historial) fuera de la carpeta del cuaderno.
 2. Cierra el servidor con **Ctrl+C** en la terminal que ejecuta Folio. En la carpeta del cuaderno comprueba `git status --short`. Si aparecen archivos, revisa y guarda tus cambios antes de continuar.
-3. Usa el paquete `folio-0.6.0-rc.2-editor.zip` de una [distribución comprobada](PUBLICAR.md). Verifica su huella con `Get-FileHash -Algorithm SHA256` en PowerShell o `shasum -a 256` en macOS y compárala con `SHA256SUMS`.
+3. Usa el paquete `folio-0.7.0-rc.1-editor.zip` de una [distribución comprobada](PUBLICAR.md). Verifica su huella con `Get-FileHash -Algorithm SHA256` en PowerShell o `shasum -a 256` en macOS y compárala con `SHA256SUMS`.
 
 ## Copiar y comprobar
 
@@ -29,7 +29,7 @@ Detén el servidor, comprueba que solo cambiaron archivos del programa y registr
 ```sh
 git add -- web package.json server.js notebook.js contributions.js setup.js sync.js scripts/doctor.mjs scripts/okf.mjs scripts/mcp.mjs scripts/links.mjs
 git diff --cached --name-status
-git commit -m "Actualizar el editor a Folio 0.6.0-rc.2"
+git commit -m "Actualizar el editor a Folio 0.7.0-rc.1"
 npm start
 ```
 
