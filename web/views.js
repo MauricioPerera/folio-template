@@ -99,7 +99,7 @@ export function renderView(area,rows,ctx) {
     const timeline=s.view==='timeline'
     if(!dateFields.length) {
       const panel=make(area,'div','dvNotice','Para esta vista necesitas una propiedad de fecha.')
-      button(panel,'+ Añadir fecha',()=>property(undefined,'date'))
+      if(!ctx.readonly) button(panel,'+ Añadir fecha',()=>property(undefined,'date'))
       return
     }
     const start=dateFields.find(f=>f.id===cfg.start)||dateFields[0]
@@ -169,8 +169,11 @@ export function renderView(area,rows,ctx) {
         const value=month+'-'+pad(day)
         const cell=make(grid,'div','dvDay')
         cell.dataset.date=value
-        const add=button(cell,day,()=>editRecord(null,undefined,{[start.id]:value}),value===current?'dvToday':'')
-        add.title='Añadir el '+value
+        if(ctx.readonly) make(cell,'span',value===current?'dvToday':'',day)
+        else {
+          const add=button(cell,day,()=>editRecord(null,undefined,{[start.id]:value}),value===current?'dvToday':'')
+          add.title='Añadir el '+value
+        }
         for(const r of byDate.get(value)||[]) {
           const item=button(cell,title(r),()=>editRecord(r),'dvEvent')
           item.dataset.tone=tone(r)

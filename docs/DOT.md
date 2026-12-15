@@ -24,6 +24,14 @@ Para probar la creación de una nota, autoriza una ruta nueva.
 
 Si Dot no puede escribir, conserva su propuesta para revisión. No des por hecho que un texto en el chat quedó guardado.
 
+## Decisiones entre el editor y Dot
+
+Una vez enviada la rama, Dot puede leer las [decisiones](CONSULTAS.md#decisiones) como notas Markdown. Las consultas, las selecciones de fragmentos y las vistas temporales de tu editor no se sincronizan. Puedes pedirle una lectura como esta.
+
+> Lee solo AGENTS.md, el índice de decisiones y las notas pertinentes de notes/decisiones/ en mi copia privada. ¿Qué preguntas siguen abiertas sobre el faro? Separa las decisiones tomadas de las propuestas y cita las rutas. No escribas nada.
+
+Si todavía no existe el índice de decisiones, busca la ruta del archivo. Para que el editor reconozca una pregunta creada desde el teléfono, pide una nota de tipo `Decisión` con `status: draft` en `notes/decisiones/`. Al recibirla, abre **Preguntar a Folio → Decisiones → Resolver**. Las referencias sin huella aparecen como fuentes sin versión guardada.
+
 ## De vuelta al equipo
 
 1. Guarda el trabajo local. En **Sincronizar**, comprueba el destino y elige **Comparar con origin**.

@@ -1,4 +1,4 @@
-# Auditoría funcional de Folio 0.2.0-rc.2
+# Auditoría funcional de Folio 0.3.0-rc.1
 
 Referencia de esta revisión del 15 de diciembre de 2026: [Offidia en 674eb99](https://github.com/cr545l/offidia/tree/674eb990ba5c7e87ea1f93ed9767997772678c0a). Se contrastaron su [recorrido funcional](https://github.com/cr545l/offidia/blob/674eb990ba5c7e87ea1f93ed9767997772678c0a/README.md), sus [módulos](https://github.com/cr545l/offidia/tree/674eb990ba5c7e87ea1f93ed9767997772678c0a/src/js) y las pruebas de Folio. La comparación es por flujos de trabajo. Las pruebas de Folio no certifican equivalencia con Offidia.
 
@@ -11,7 +11,7 @@ Referencia de esta revisión del 15 de diciembre de 2026: [Offidia en 674eb99](h
 | Diagramas y fórmulas | Parcial | Mermaid y KaTeX en bloque. Faltan ecuaciones en línea y resaltado de sintaxis del código. | [Vista previa](../web/preview.js) |
 | Adjuntar recursos | Parcial | Los archivos se conservan en Git y las imágenes tienen vista previa. Faltan reproductores, visor PDF y contenido web incrustado. | [Integración](../test/folio.test.js) |
 | Organizar páginas | Parcial | Árbol, favoritos, enlaces, referencias inversas, papelera y plantillas de página. Faltan menciones de fechas, recordatorios y bandeja de entrada. | [Editor](../web/app.js) |
-| Encontrar contenido | Parcial | Ctrl+K busca por título, texto, ruta y etiquetas. El mapa filtra por tipo y estado de revisión. Falta el salto a un registro concreto. | [Editor](../web/app.js) |
+| Encontrar contenido | Parcial | Ctrl+K busca en las páginas. Ctrl+Mayús+K busca fragmentos por cuaderno, carpeta o página y abre el bloque o registro exacto. Falta buscar en el contenido de adjuntos. | [Consultas](../test/evidence.test.js) |
 | Interoperabilidad con OKF | Perfil propio | Lectura y edición YAML, índices Markdown, procedencia, vigencia y mapa de conexiones. No ejecuta cálculos atestados. | [Pruebas de OKF](../test/okf.test.js) |
 | Comentar | Parcial | Hilos por bloque, respuestas y resolución. Faltan hilos de página y selección de texto. | [Bloques](../web/blocks.js) |
 | Personalizar | Pendiente | Interfaz en español y portada común. Faltan temas, bloqueo de página, iconos y portadas por página, selector de idioma y tipografía. | [Interfaz](../web/index.html) |
@@ -25,12 +25,12 @@ Referencia de esta revisión del 15 de diciembre de 2026: [Offidia en 674eb99](h
 | Historial y edición externa | Diseño propio | Commits por archivo y restauración como otro commit. La interfaz muestra 50 revisiones por página. Detecta conflictos al guardar. Falta detectar cambios automáticamente y comparar líneas en el editor. | [Servidor](../server.js) |
 | Sincronizar equipos | Diseño propio | Remotos Git, integración local y envío explícito. Sin conexión directa a Drive, Dropbox o WebDAV. Los conflictos complejos se resuelven en Git. | [Dos equipos](../test/sync.test.js) |
 | Usar el móvil | Parcial | Editor táctil y guía de Termux. Probado con Chromium emulado. Sigue pendiente la validación física en Android. | [Móvil](../test/mobile.test.js) |
-| Trabajar con IA | Parcial | Chat, propuestas por elemento, registros y commits revisables. Falta contexto multipágina, reorganización de páginas y cambios en vistas o esquemas. | [Asistente](../test/assistant.test.js) |
+| Trabajar con IA | Parcial | Chat de página, ediciones propuestas, preguntas con fuentes, vistas temporales y decisiones con historial. Faltan ediciones coordinadas entre varias notas, esquemas y vistas vinculadas. | [Asistente](../test/assistant.test.js) y [consultas](../test/workspace.test.js) |
 
 ## Siguiente entrega propuesta
 
 1. **Páginas de registro.** Dar a cada fila un cuerpo opcional de bloques. Validar que al editarlo no cambian el identificador, las relaciones ni las otras filas y que se recupera al clonar.
-2. **Búsqueda y navegación.** Llevar un resultado al bloque o registro exacto. Probar filtros por tipo y ubicación, coincidencias repetidas y exclusión de la papelera.
+2. **Búsqueda avanzada.** Añadir filtros por tipo y combinaciones de etiquetas. Probar la cobertura con términos equivalentes y citas a documentos que cambiaron de nombre.
 3. **Migración de bases.** Conservar propiedades compatibles y relaciones de Offidia. Informar por base qué se omitió y probar una segunda importación sin modificar la primera.
 4. **Vistas.** Añadir formulario y feed sobre las filas actuales. Comprobar que el cambio de vista no duplica datos ni ejecuta reglas de creación.
 

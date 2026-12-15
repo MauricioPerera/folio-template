@@ -18,6 +18,8 @@ Esta página se guarda en tu equipo. Marca una tarea y espera a que aparezca **G
 [Plan de lectura](lectura.md)
 [Plantilla de reunión](reunion.md)
 
+Pulsa **Preguntar a Folio** y elige **Pendientes**. En **Crear vista**, prueba «Sin terminar, por autor». Desde **Decisiones** puedes guardar una pregunta y resolverla más tarde.
+
 Abre Mapa y revisión para ver cómo se conectan estas notas. Puedes enviar los ejemplos a la papelera cuando quieras.
 
 > Para ver tus cambios desde otro equipo o desde Dot, abre Sincronizar y comprueba que el destino sea tu repositorio privado antes de enviar.

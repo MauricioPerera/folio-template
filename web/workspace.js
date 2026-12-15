@@ -1,0 +1,74 @@
+import {notebookIndex} from './evidence.js'
+import {make,button} from './workspace-ui.js'
+import {questionPanel} from './question-panel.js'
+import {viewPanel} from './view-panel.js'
+import {memoryPanel} from './memory-panel.js'
+
+export function openWorkspace({pages,api,jump,saved,base,mode='ask',config,seed}){
+  const index=notebookIndex(pages)
+  const dialog=make(document.body,'dialog','workspace')
+  dialog.setAttribute('aria-label','Preguntar a Folio')
+  const top=make(dialog,'div','wkTop')
+  const tabs=make(top,'div','wkTabs')
+  const close=button(top,'×',leave,'wkClose')
+  close.setAttribute('aria-label','Cerrar consultas')
+  let controller,busy=false,unsaved=false
+  const panels=new Map()
+  const ctx={index,api,config,
+    beginModel(){controller=new AbortController();return controller.signal},
+    cancelModel(){controller?.abort();controller=null},
+    dirty(value){unsaved=value},
+    busy(value){busy=value;top.inert=value},
+    jump(doc,block,row){
+      if(leave())jump(doc.id,block,row)
+    },
+    remember(draft){
+      if(busy||!allowDiscard())return
+      activate('memory')
+      panels.get('memory').action(draft)
+    },
+    saved(result){unsaved=false;busy=false;dialog.close();saved(result)}
+  }
+  function allowDiscard(){
+    return !unsaved||confirm('Hay una decisión sin guardar. ¿Descartar el borrador?')
+  }
+  function leave(){
+    if(busy||!allowDiscard())return false
+    ctx.cancelModel()
+    dialog.close()
+    return true
+  }
+  function beforeUnload(e){
+    if(unsaved||busy){e.preventDefault();e.returnValue=true}
+  }
+  function activate(key){
+    if(busy)return
+    ctx.cancelModel()
+    for(const [id,{tab,panel}] of panels){
+      panel.hidden=id!==key
+      tab.setAttribute('aria-pressed',String(id===key))
+    }
+    const entry=panels.get(key)
+    if(!entry.initialized){
+      entry.initialized=true
+      entry.action=entry.draw(entry.panel,ctx,base)
+    }
+    entry.panel.querySelector('[data-start]')?.focus({preventScroll:true})
+  }
+  for(const [key,label,draw] of [['ask','Preguntar',questionPanel],['view','Crear vista',viewPanel],['memory','Decisiones',memoryPanel]]){
+    const tab=button(tabs,label,()=>activate(key))
+    const panel=make(dialog,'div','wkBody')
+    panel.hidden=true
+    panels.set(key,{tab,panel,draw})
+  }
+  dialog.oncancel=e=>{e.preventDefault();leave()}
+  dialog.onclose=()=>{
+    ctx.cancelModel()
+    window.removeEventListener('beforeunload',beforeUnload)
+    dialog.remove()
+  }
+  window.addEventListener('beforeunload',beforeUnload)
+  dialog.showModal()
+  if(seed)ctx.remember(seed)
+  else activate(mode)
+}

@@ -56,7 +56,7 @@ export function scan() {
 
 // Build derived files from committed pages and the pending transaction only.
 // A draft staged in another editor must never leak into an index commit.
-function snapshot() {
+export function snapshot() {
   const raw=git('ls-tree','-r','-z','HEAD','--','notes')
   const files=[]
   for(const line of raw.split('\0')) {
@@ -188,20 +188,25 @@ function assertUnique(paths) {
     seen.set(key,path)
   }
 }
-export function transaction(changes,message,{auto=true}={}) {
+export function withIndexes(changes,committed) {
   const pending=new Map(changes)
-  if(!pending.size) return 0
-  if(!git('branch','--show-current').trim()) fail(409,'Selecciona una rama antes de guardar.')
-  const head=git('rev-parse','HEAD').trim()
   const root='notes/index.md'
-  if(auto && stat(root) && managedHeader(read(root))!==null) {
-    const entries=snapshot()
-    if(managedHeader(entries.get(root))!==null) {
-      for(const [file,bytes] of changes) if(file.startsWith('notes/')) entries.set(file,bytes.toString())
-      const derived=generateIndexes(describe(entries))
-      for(const [file,text] of derived) pending.set(file,text)
-    }
+  if(!stat(root)||managedHeader(read(root))===null)return pending
+  const entries=committed?new Map(committed):snapshot()
+  if(managedHeader(entries.get(root))!==null) {
+    for(const [file,bytes] of changes) if(file.startsWith('notes/')) entries.set(file,bytes.toString())
+    for(const [file,text] of generateIndexes(describe(entries)))pending.set(file,text)
   }
+  return pending
+}
+
+export function transaction(changes,message,{auto=true,expected}={}) {
+  if(!changes.size) return 0
+  const branch=git('branch','--show-current').trim()
+  if(!branch) fail(409,'Selecciona una rama antes de guardar.')
+  const head=git('rev-parse','HEAD').trim()
+  if(expected&&(head!==expected.head||branch!==expected.branch))fail(409,'La rama cambió. Vuelve a revisar la propuesta.')
+  const pending=auto?withIndexes(changes):new Map(changes)
   const paths=[...pending.keys()]
   const existing=git('ls-files','-z','--','notes','assets').split('\0').filter(Boolean)
   assertUnique([...existing,...paths])
@@ -227,7 +232,8 @@ export function transaction(changes,message,{auto=true}={}) {
       written.push(path)
     }
     if(added.length) scoped(['add'],added)
-    if(git('rev-parse','HEAD').trim()!==head) fail(409,'La rama cambió mientras guardabas.')
+    if(git('rev-parse','HEAD').trim()!==head || (expected&&git('branch','--show-current').trim()!==branch))
+      fail(409,'La rama cambió mientras guardabas.')
     scoped(['commit','--only','-m',message],written)
     return written.length
   } catch(e) {

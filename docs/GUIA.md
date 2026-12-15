@@ -29,6 +29,7 @@ Después de la instalación y el clonado puedes editar sin Internet. El teléfon
 
 - Usa **/** en una línea vacía o el botón de puntos para seleccionar texto, encabezado, tarea, lista, cita o código. Enter divide el bloque. Retroceso al principio elimina el formato o une dos líneas.
 - **Ctrl+K** busca títulos y contenido. **Ctrl+S** guarda al instante. En Mac también puedes usar Cmd.
+- **Ctrl+Mayús+K** abre **Preguntar a Folio**. Busca fragmentos con fuentes, reúne pendientes, consulta una base en lenguaje natural o guarda una decisión. [Recorrido con los ejemplos](CONSULTAS.md)
 - Tras 1,8 segundos sin escribir, Folio intenta crear un commit local solo para la página modificada. El título forma parte del mensaje. Cada cambio de página espera al guardado.
 - **Historial** muestra hasta 50 revisiones por archivo. Restaurar crea otro commit sobre la rama actual. Puedes revisar el historial completo con `git log -p -- notes/inicio.md`.
 
@@ -192,7 +193,7 @@ La interfaz recibe cambios en `notes/` y `assets/`. Las actualizaciones del prog
 
 ## Asistente opcional
 
-Abre una página y pulsa **Asistente** en la barra superior. Sin modelo configurado puedes elegir **Pegar respuesta**, editar un borrador y revisar su incorporación. Folio funciona sin IA y no necesita claves para el modo manual.
+Abre una página y pulsa **Asistente** en la barra superior. Sin modelo configurado puedes elegir **Pegar respuesta**, editar un borrador y revisar su incorporación. Folio funciona sin IA y no necesita claves para el modo manual. Usa **Recordar respuesta** para abrir un borrador de decisión o **Preguntar al cuaderno** para iniciar una consulta independiente. Al pasar a la nueva ventana se cierra el chat de página.
 
 ### Usar un modelo
 

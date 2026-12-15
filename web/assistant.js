@@ -32,13 +32,14 @@ export function proposal(text,blocks,target,value){
   return {next:text.slice(0,pos)+serialize(db)+text.slice(pos+raw.length),preview}
 }
 
-export function assistant({api,add,text,blocks,lines,save}){
+export function assistant({api,add,text,blocks,lines,save,rememberAnswer,consult}){
   const dialog=add('dialog',document.body)
   dialog.className='transfer assistant'
   dialog.setAttribute('aria-label','Asistente')
   const header=add('div',dialog)
   header.className='transferLine'
   add('strong',header,'Asistente')
+  if(consult)add('button',header,'Preguntar al cuaderno',()=>{dialog.close();consult()})
   const close=add('button',header,'×',()=>dialog.close())
   close.className='transferClose'
   close.setAttribute('aria-label','Cerrar')
@@ -154,6 +155,12 @@ export function assistant({api,add,text,blocks,lines,save}){
     }catch(e){alert.textContent=e.message;alert.scrollIntoView({block:'nearest'})}
   })
   inspect.className='transferCsv'
+  if(rememberAnswer)add('button',review,'Recordar respuesta…',()=>{
+    if(committing||!answer.value.trim())return
+    const question=messages.at(-2)?.content.split('\n\nTexto de referencia:')[0]||''
+    dialog.close()
+    rememberAnswer({title:question.slice(0,160),body:answer.value,stage:'draft',assisted:!!messages.length})
+  })
   const previewBox=add('div',review)
   const alert=add('div',chat)
   alert.className='transferError'

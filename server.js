@@ -1,5 +1,6 @@
 import http from 'node:http'
 import {sync} from './sync.js'
+import {decisionText} from './web/decisions.js'
 import {inspectSetup,identityNotice} from './setup.js'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -9,7 +10,7 @@ import { createReadStream } from 'node:fs'
 import { mkdtemp, unlink, rmdir, stat } from 'node:fs/promises'
 import { pipeline } from 'node:stream/promises'
 import { readFileSync, existsSync, lstatSync, mkdirSync } from 'node:fs'
-import {scan,describe,preview,maintain,refreshManaged,transaction,read,pathOf,git,hash,fail} from './notebook.js'
+import {scan,describe,preview,maintain,refreshManaged,transaction,withIndexes,snapshot,read,pathOf,git,hash,fail} from './notebook.js'
 import {validId,assetPrefix,parseNote,recordChange} from './web/okf.js'
 import { fileURLToPath } from 'node:url'
 
@@ -57,6 +58,40 @@ function save({id,text,rev,asset,assisted}) {
   const verb=old===null?'Crear ':assisted===true?'Aplicar propuesta en ':'Editar '
   transaction(pending,verb+(note.heading||id).replace(/[\0\r\n]/g,' ').slice(0,80))
   return page(id,text)
+}
+function decision(input){
+  if(!input || !['preview','save'].includes(input.action) || !validId(input.id) || !Array.isArray(input.refs) ||
+    input.refs.length>24 || input.refs.some(ref=>!validId(ref?.id)))fail(400,'Propuesta de decisión inválida.')
+  const previewing=input.action==='preview'
+  const at=previewing?new Date().toISOString():input.at
+  if(!previewing && (typeof at!=='string'||!Number.isFinite(Date.parse(at))||new Date(at).toISOString()!==at))
+    fail(400,'Vuelve a preparar la vista previa.')
+  const branch=git('branch','--show-current').trim()
+  if(!branch)fail(409,'Selecciona una rama antes de guardar.')
+  const head=git('rev-parse','HEAD').trim()
+  const committed=snapshot()
+  const {entries}=scan()
+  const {notes}=describe(entries)
+  const ids=new Set([input.id,...input.refs.map(x=>x.id)])
+  const revisions=new Map()
+  for(const id of ids) {
+    const text=entries.get(pathOf(id))
+    if(text!==committed.get(pathOf(id)))fail(409,'Una fuente o la decisión tiene cambios sin confirmar en Git.')
+    if(text!==undefined)revisions.set(id,hash(text))
+  }
+  if(input.rev===null && read(pathOf(input.id))!==null)fail(409,'La página de destino ya existe.')
+  const text=decisionText(input,notes,revisions,head,at)
+  const note=checkNote(text,input.id)
+  const pending=withIndexes(new Map([[pathOf(input.id),text]]),committed)
+  const paths=[...pending.keys()]
+  if(git('status','--porcelain','-uall','--',...[...ids].map(pathOf),...paths).trim())
+    fail(409,'Hay cambios sin confirmar en la decisión, en sus fuentes o en un índice.')
+  const key=hash(JSON.stringify([head,branch,[...pending]]))
+  if(previewing)return {at,key,text,head,branch,paths}
+  if(input.key!==key)fail(409,'Cambió la propuesta o la rama. Vuelve a revisar la vista previa.')
+  const files=transaction(pending,(input.rev===null?'Recordar ':'Resolver ')+note.heading.slice(0,80),
+    {auto:false,expected:{head,branch}})
+  return {page:page(input.id,text),files,commit:git('rev-parse','HEAD').trim()}
 }
 function importBatch({pages,assets=[]}) {
   if(!Array.isArray(pages) || !pages.length || !Array.isArray(assets) || pages.length+assets.length>250)
@@ -117,6 +152,7 @@ async function backup(res){
     await rmdir(dir).catch(()=>{})
   }
 }
+for(const name of ['evidence.js','query-view.js','decisions.js','workspace.js','workspace-ui.js','workspace.css','question-panel.js','view-panel.js','memory-panel.js'])files['/'+name]=name
 files['/assistant.js']='assistant.js'
 files['/assistant.css']='assistant.css'
 function provider(){
@@ -177,7 +213,7 @@ const server = http.createServer(async (req,res) => {
   try {
     if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://'+host)) fail(403,'Origen inválido.')
     const {pathname,searchParams:q} = new URL(req.url,'http://'+host)
-    if (req.method === 'POST' && ['/api/okf','/api/save','/api/import','/api/sync','/api/backup','/api/assistant'].includes(pathname)) {
+    if (req.method === 'POST' && ['/api/decision','/api/okf','/api/save','/api/import','/api/sync','/api/backup','/api/assistant'].includes(pathname)) {
       if (req.headers.origin !== 'http://'+host || req.headers['content-type'] !== 'application/json') fail(403,'Solicitud inválida.')
       let body = ''
       req.setEncoding('utf8')
@@ -187,10 +223,11 @@ const server = http.createServer(async (req,res) => {
       }
       if(pathname==='/api/assistant') return json(await ask(JSON.parse(body),res))
       if(syncing) fail(409,'Hay una sincronización en curso. Vuelve a intentarlo al terminar.')
-      if(!setup.identity && ['/api/save','/api/import','/api/okf'].includes(pathname)) {
+      if(!setup.identity && ['/api/save','/api/import','/api/okf','/api/decision'].includes(pathname)) {
         setup=inspectSetup()
         if(!setup.identity) fail(409,identityNotice)
       }
+      if(pathname==='/api/decision') return json(decision(JSON.parse(body)))
       if(pathname==='/api/okf') return json(maintain(JSON.parse(body)))
       if(pathname==='/api/backup') return await backup(res)
       if(pathname==='/api/sync'){

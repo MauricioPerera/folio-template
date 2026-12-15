@@ -5,6 +5,7 @@ import {databaseEditor} from './database-ui.js'
 import {transfer} from './transfer.js'
 import {syncPanel} from './sync-ui.js'
 import {assistant} from './assistant.js'
+import {openWorkspace} from './workspace.js'
 import {parseNote,encodeNote,newConcept,noteLinks,relativeLink,resolveLink,assetPrefix,folderOf,tagsOf,validId} from './okf.js'
 import {openKnowledge,openProperties,propertySummary} from './knowledge.js'
 const $ = s => document.querySelector(s)
@@ -243,16 +244,91 @@ function insertLink(index) {
     update(i)
   },p.id.slice(0,8))
 }
+let openingWorkspace=false,activeEditors
+function refreshPages(data){
+  const current=page
+  const changed=data.pages.length!==pages.length||data.pages.some(p=>byId(p.id)?.rev!==p.rev)
+  $('#branch').textContent=data.branch
+  if(!changed)return
+  pages=data.pages.map(p=>{
+    const old=byId(p.id)
+    if(old?.rev===p.rev)return old
+    p.meta=docFor(p).meta
+    return p
+  })
+  index.clear()
+  pages.forEach(p=>index.set(p.id,p))
+  okfEnabled=data.enabled
+  const next=byId(current?.id)
+  if(next&&next===current&&!hidden(next)){
+    list()
+    related()
+  }else{
+    const visible=next&&!hidden(next)?next:live()[0]
+    if(visible)openPage(visible)
+    else{
+      page=null
+      $('article').hidden=true
+      $('#current').textContent='Sin páginas'
+      status.textContent=''
+      document.title='Folio'
+      list()
+    }
+  }
+}
+async function consult(mode='ask',base,seed){
+  if(openingWorkspace||document.querySelector('dialog.workspace[open]'))return
+  openingWorkspace=true
+  try{
+    if(!await flush())return
+    const [config,data]=await Promise.all([api('assistant').catch(e=>({error:e.message})),api('pages')])
+    if(dirty||saving||document.querySelector('dialog[open]'))return
+    refreshPages(data)
+    if(compact.matches)panel(false)
+    openWorkspace({pages,api,mode,base,config,seed,
+      jump(id,block,row){
+        const p=byId(id)
+        if(!p||hidden(p))return
+        $('#search').value=''
+        ancestors(p).forEach(a=>collapsed.delete(a.id))
+        openPage(p)
+        const target=container.children[block]
+        if(!target)return
+        target.tabIndex=-1
+        target.focus({preventScroll:true})
+        target.scrollIntoView({block:'center'})
+        target.classList.add('evidenceJump')
+        setTimeout(()=>target.classList.remove('evidenceJump'),3500)
+        if(row!==undefined)activeEditors.get(blocks[block])?.openRow(row)
+      },
+      saved(result){
+        const {id}=result.page
+        const p=byId(id)||{id}
+        if(!index.has(id)){pages.unshift(p);index.set(id,p)}
+        Object.assign(p,result.page)
+        p.meta=docFor(p).meta
+        okfEnabled=true
+        $('#search').value=''
+        openPage(p)
+        status.title='Guardado en '+result.commit.slice(0,8)
+      }
+    })
+  }catch(e){error(e.message)}
+  finally{openingWorkspace=false}
+}
+$('#consult').onclick=()=>consult()
 $('#trash').onclick=showTrash
 $('#assistant').onclick=async()=>{
   if(!page || !await flush()) return
   const current=page
   const {id,rev,text}=current
-  assistant({api,add:element,text,blocks,lines:docFor(current).lines,save:async next=>{
-    const result=await api('save',{id,rev,text:next,assisted:true})
-    Object.assign(current,result)
-    openPage(current)
-  }})
+  assistant({api,add:element,text,blocks,lines:docFor(current).lines,consult:()=>consult(),
+    rememberAnswer:draft=>consult('memory',null,{...draft,refs:[current,...ancestors(current)].some(p=>p.meta.template)?[]:[{id,rev}]}),
+    save:async next=>{
+      const result=await api('save',{id,rev,text:next,assisted:true})
+      Object.assign(current,result)
+      openPage(current)
+    }})
 }
 $('#sync').onclick=async()=>{
   if(await flush()) syncPanel(api,element)
@@ -338,6 +414,7 @@ function openPage(p,initial=false) {
   list()
   render()
   status.textContent='Guardado en Git'
+  status.title='Guardar ahora'
   status.classList.remove('pending')
   window.scrollTo(0,0)
 }
@@ -790,11 +867,12 @@ function databaseContext() {
       for(const b of content) if(b.type==='database') register(b,p)
     }
   }
-  return {catalog,editors,register}
+  return {catalog,editors,register,consult:db=>consult('view',{id:page.id,block:blocks.indexOf(db)})}
 }
 function render() {
   container.replaceChildren()
   const context=databaseContext()
+  activeEditors=context.editors
   blocks.forEach((b,i)=>{
     const row=element('div',container)
     row.className='row '+b.type
@@ -982,7 +1060,7 @@ $('#shade').onclick=$('#hidePanel').onclick=()=>{panel(false);$('#toggle').focus
 title.oninput=changed
 title.onkeydown=e=>{if(e.key==='Enter') {e.preventDefault();focusBlock(0,0)}}
 status.onclick=flush
-window.onresize=()=>document.querySelectorAll('textarea').forEach(resize)
+window.onresize=()=>document.querySelectorAll('article textarea').forEach(resize)
 compact.onchange=()=>panel(!compact.matches)
 panel(!compact.matches)
 document.addEventListener('visibilitychange',()=>{
@@ -1002,6 +1080,7 @@ window.onkeydown=e=>{
       else undo(past,future)
     }
     if(e.key==='s') {e.preventDefault();flush()}
+    if(e.key.toLowerCase()==='k' && e.shiftKey){e.preventDefault();consult();return}
     if(e.key==='k') {
       e.preventDefault()
       panel(true)

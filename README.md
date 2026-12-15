@@ -1,6 +1,6 @@
 # Folio
 
-Un cuaderno en español para escribir en Markdown, organizar proyectos y recuperar cualquier versión con Git. Funciona sin conexión en tu navegador. El editor, las notas y el historial viven en **un solo repositorio tuyo**.
+Un cuaderno en español para escribir en Markdown, hacer preguntas con fuentes y conservar decisiones en Git. Funciona en tu navegador, incluso sin conexión. Puedes usarlo con o sin un modelo de IA. El editor, las notas y el historial viven en **un solo repositorio tuyo**.
 
 **[Crear mi cuaderno en GitHub](https://github.com/MauricioPerera/folio-template/generate)** · Elige **Private** en el formulario. Si ya tienes una copia, abre su carpeta y ejecuta `npm start`.
 
@@ -36,6 +36,18 @@ npm start
 
 </details>
 
+## Prueba Folio 0.3
+
+En **Preguntar a Folio** (Ctrl+Mayús+K) puedes empezar con los ejemplos de tu copia.
+
+| Qué quieres hacer | Cómo comprobarlo |
+| --- | --- |
+| Consultar varias notas | Pulsa **Pendientes**. Antes de editar los ejemplos hay cinco casillas abiertas. Elige la carpeta `proyectos/` y quedan dos. Pulsa una fuente para abrir su bloque. |
+| Explorar una base sin cambiarla | En **Crear vista**, prueba «Sin terminar, por autor». Verás primero a Jane Austen y después a Julio Verne. Al volver a la biblioteca se conserva el tablero. |
+| Recordar un acuerdo o una duda | En **Decisiones**, guarda una pregunta abierta y resuélvela después. La nota conserva el texto, las referencias elegidas y su historial. |
+
+Las consultas locales funcionan sin instalar un modelo. Si configuras uno, revisa el mensaje completo antes de enviarlo. Una vista comparte las definiciones de las columnas y la petición. Las filas se procesan en tu equipo. [Guía de consultas, vistas y decisiones](docs/CONSULTAS.md)
+
 ## Qué puedes hacer
 
 | Prueba | Dónde empezar |
@@ -70,6 +82,6 @@ Si Git solicita una identidad, configura `git config --local user.name "Autor lo
 
 ## Proyecto
 
-Versión candidata **0.2.0-rc.2** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
+Versión candidata **0.3.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
 
 [Manual completo](docs/GUIA.md) · [Comparación con Offidia](docs/PARIDAD.md) · [Plan de desarrollo](ROADMAP.md) · [Cómo contribuir](CONTRIBUTING.md) · [Preparar una distribución limpia](docs/PUBLICAR.md)

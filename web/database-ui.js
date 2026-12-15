@@ -187,7 +187,10 @@ export function databaseEditor(host,db,changed,context) {
       el.classList.toggle('dbInvalid',v instanceof Error)
     }
   }
-  context.editors.set(db,{draw,updateResults})
+  context.editors.set(db,{draw,updateResults,openRow(id){
+    const record=rows.find(row=>row.id===id)
+    if(record)editRecord(record)
+  }})
   function notify(event) {
     changed(event)
     for(const editor of context.editors.values()) editor.updateResults()
@@ -501,6 +504,7 @@ export function databaseEditor(host,db,changed,context) {
       const group=select(bar,'Agrupar por',s.fields.filter(f=>f.type==='select').map(f=>[f.id,'Por '+f.name]),s.group)
       group.onchange=()=>{s.group=group.value;refresh()}
     }
+    if(context.consult)button(bar,'Consultar',()=>context.consult(db),'dbConsult').title='Crear una vista temporal'
     button(bar,'Filtrar',filter)
     button(bar,'Ordenar',sort)
     button(bar,'Automatizar',()=>configureWorkflow(s,refresh,ui))
@@ -537,4 +541,87 @@ export function databaseEditor(host,db,changed,context) {
     }
   }
   draw()
+}
+
+// Keep the original editor out of the temporary view. Only navigation can open a record.
+export function showTemporaryRows(host,{schema,rows,read:valueOf},open){
+  const box=make(host,'div','db')
+  const area=make(box,'div','dbScroll')
+  const state={}
+  const editRecord=row=>open(row.id)
+  const {fields}=schema
+  function draw(){
+    area.replaceChildren()
+    if(schema.view==='table'){
+      const table=make(area,'table','wkTable')
+      const head=make(make(table,'thead'),'tr')
+      for(const f of fields)make(head,'th','',f.name).scope='col'
+      const body=make(table,'tbody')
+      for(const r of rows){
+        const line=make(body,'tr')
+        for(const f of fields){
+          const value=valueOf(r,f)
+          const cell=make(line,'td')
+          if(f.id==='title'){
+            button(cell,r.title||'Sin título',()=>editRecord(r)).title='Abrir el registro original'
+          }else cell.textContent=value==null||value===''?'—':display(f,value)
+        }
+      }
+    }else if(schema.view==='board'){
+      const lanes=make(area,'div','dbLanes')
+      for(const [i,g] of groups({schema,rows},rows).entries()){
+        const lane=make(lanes,'section','dbLane')
+        lane.dataset.tone=g.value?String(i%5):'-1'
+        const title=make(lane,'div','dbLine')
+        make(title,'strong','',g.value||'Sin asignar')
+        make(title,'span','dbCount',g.rows.length)
+        for(const r of g.rows){
+          const card=make(lane,'div','dbCard')
+          button(card,r.title||'Sin título',()=>editRecord(r),'dbCardTitle')
+          for(const f of fields){
+            if([schema.group,'title'].includes(f.id))continue
+            const value=valueOf(r,f)
+            if(value==null||value==='')continue
+            const detail=make(card,'div','dbDetail')
+            make(detail,'span','',f.name)
+            make(detail,'span','',display(f,value))
+          }
+        }
+      }
+    }else renderView(area,rows,{schema,make,button,select,editRecord,display,read:valueOf,
+      refresh:draw,state,readonly:true,summary:()=>''})
+  }
+  draw()
+}
+export function temporaryFilter(parent,fields,apply){
+  const column=select(parent,'Columna del filtro',fields.map(f=>[f.id,f.name]))
+  const values=make(parent,'div','wkLine')
+  const add=button(parent,'Añadir filtro',()=>{
+    const q={field:column.value,op:op.value}
+    if(value){
+      if(!value.reportValidity())return
+      q.value=read(value)
+    }
+    apply(q)
+  },'wkSecondary')
+  let op,value
+  column.onchange=()=>{
+    values.replaceChildren()
+    const source=fields.find(f=>f.id===column.value)
+    const f={...source,type:resultType(source)}
+    const ops=operations(f.type).map(k=>[k,operators[k]])
+    op=select(values,'Condición',ops,f.type==='text'?'has':'eq')
+    op.onchange=()=>{
+      value?.remove()
+      value=null
+      if(['empty','filled'].includes(op.value))return
+      value=control(values,f,undefined,'Valor del filtro',false)
+      value.required=f.type!=='checkbox'
+      if(value.type==='text')value.placeholder='Valor del filtro'
+      if(value.type==='checkbox')value.title='Casilla marcada'
+      value.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add.click()}}
+    }
+    op.onchange()
+  }
+  column.onchange()
 }

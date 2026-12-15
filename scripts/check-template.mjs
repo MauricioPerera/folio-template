@@ -5,6 +5,7 @@ import {once} from 'node:events'
 import {copyFileSync,mkdtempSync,readFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join,resolve,dirname,basename} from 'node:path'
+import {pathToFileURL} from 'node:url'
 import {createRequire} from 'node:module'
 import {root,git,templateFiles} from './template-files.mjs'
 import {parseNote} from '../web/okf.js'
@@ -88,9 +89,36 @@ try {
   const restored=parseNote(readFileSync(join(clone,'notes/inicio.md'),'utf8'))
   assert.deepEqual(restored.lines,parseNote(prior.text).lines)
   assert.equal(restored.data.generated.by,'human:local')
+  const fromClone=name=>import(pathToFileURL(join(clone,'web',name)).href)
+  const {notebookIndex,findEvidence,reference}=await fromClone('evidence.js')
+  const {localView,temporaryView}=await fromClone('query-view.js')
+  await fromClone('workspace.js')
+  for(const path of ['workspace.js','workspace-ui.js','workspace.css','evidence.js','query-view.js',
+    'decisions.js','memory-panel.js','view-panel.js','question-panel.js']){
+    const response=await fetch(origin+'/'+path)
+    assert.equal(response.status,200,path)
+    assert.ok(Buffer.from(await response.arrayBuffer()).equals(snapshot.get('web/'+path)),path)
+  }
+  const ix=notebookIndex((await api('pages')).pages)
+  assert.equal(findEvidence(ix,'Pendientes').counts.all,5)
+  const faro=findEvidence(ix,'Pendientes de Faro')
+  assert.equal(faro.counts.all,2)
+  const base=ix.bases.find(b=>b.db.schema.id==='biblioteca')
+  const plan=localView('Sin terminar, por autor',base.db.schema)
+  assert.deepEqual(temporaryView(base,plan,ix.catalog).rows.map(r=>r.id),['austen','viaje'])
+  const question={id:'decisiones/luz',rev:null,title:'¿Qué color usaremos?',stage:'draft',body:'Falta confirmarlo.',
+    refs:[reference(faro.items[0])]}
+  const {at,key,text}=await api('decision',{...question,action:'preview'})
+  assert.equal(run('rev-list','--count','HEAD'),'3')
+  assert.equal(run('status','--porcelain'),'')
+  const result=await api('decision',{...question,action:'save',at,key})
+  assert.equal(result.page.text,text)
+  assert.equal(parseNote(text).data.status,'draft')
+  assert.equal(run('rev-list','--count','HEAD'),'4')
+  assert.equal(run('show','--format=','--name-only','HEAD'),'notes/decisiones/index.md\nnotes/decisiones/luz.md\nnotes/index.md')
   assert.equal(run('status','--porcelain'),'')
   assert.equal(git(source,'rev-parse','HEAD'),initial)
-  console.log('Verificados',snapshot.size,'archivos en el ZIP y el bundle, el diagnóstico, los cuatro ejemplos, los dos índices, el guardado y la restauración en Git.')
+  console.log('Verificados',snapshot.size,'archivos en el ZIP y el bundle, diagnóstico, ejemplos, índices, historial, pendientes, vista temporal y memoria de decisiones.')
 } finally {
   if(server?.pid && server.exitCode===null && !server.signalCode){
     const closed=once(server,'close')

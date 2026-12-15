@@ -56,6 +56,14 @@ En la terminal, desde la raíz del clon, puedes usar estos comandos.
 
 El índice de la raíz incluye la versión OKF y conserva su encabezado. Los índices de carpeta enlazan sus notas sin encabezado YAML. Un comentario con la huella del listado identifica los índices de Folio. Si editas el listado manualmente, Folio respeta el archivo. Para recuperar la generación automática revisa tu versión manual, guárdala bajo otro nombre fuera de `notes/` y confirma ese cambio antes de regenerar los índices. El historial queda en Git.
 
+## Decisiones y citas
+
+El panel [Decisiones](CONSULTAS.md#decisiones) reconoce notas con `type: Decisión`. Se crean en `notes/decisiones/` con un nombre libre. `status: draft` representa una pregunta abierta, `stable` una decisión tomada y `deprecated` una retirada. Resolver una pregunta de esa carpeta añade `## Resolución` al cuerpo existente. Se conserva el historial de revisiones de la nota.
+
+Cada entrada de `sources` puede incluir `title` y un `resource` relativo a la nota. La extensión opcional `x-folio` de la fuente contiene el SHA-256 del contenido Markdown en `sha256`, la revisión Git en `commit` y una lista `fragments`. Cada fragmento identifica un bloque por posición desde 1 en la revisión citada y, para registros, una fila por `row`. La versión Git permite recuperar el fragmento original aunque se hayan desplazado los bloques. Las fuentes añadidas como página completa tienen la lista vacía. Conserva las extensiones ajenas y omite los datos que desconozcas.
+
+Folio comprueba la huella antes de saltar a un bloque y señala las fuentes que cambiaron o ya no están disponibles. La revisión de origen puede faltar en un clon parcial o tras importar solo los archivos. La atribución `generated.by` distingue texto del asistente y escritura local. El usuario registra por separado una verificación humana desde las propiedades.
+
 ## Interoperabilidad y límites
 
 - Folio reconoce enlaces Markdown directos y por referencia, recursos, fuentes, sustituciones y referencias de cómputo. Acepta rutas relativas al documento y rutas que empiezan por `/` desde `notes/`. Los espacios se representan como `%20`. Puede haber enlaces pendientes. El editor no ejecuta cálculos externos de OKF ni certifica resultados.
