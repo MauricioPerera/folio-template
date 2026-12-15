@@ -76,7 +76,7 @@ export function reviewControls(panel,form,ctx,build,discard){
     make(box,'p','wkHint',count(proposal.changes.length,'archivo')+' · Un commit local en '+proposal.branch+' · '+proposal.head.slice(0,8))
     for(const msg of proposal.messages)make(box,'p','pjNotice',msg)
     const pages=proposal.changes.filter(f=>!f.path.endsWith('/index.md'))
-    for(const file of pages)renderFile(box,file,file.path==='notes/'+input.id+'.md')
+    for(const file of pages)renderFile(box,file,input.kind==='contribution'||file.path==='notes/'+input.id+'.md')
     for(const file of proposal.changes)if(!pages.includes(file))renderFile(box,file,false)
     const status=alertBox(box)
     const buttons=make(box,'div','wkLine pjButtons')

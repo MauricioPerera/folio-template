@@ -22,7 +22,7 @@ test('Dos equipos con origin, integración y conflictos sin sobrescribir cambios
     git(cwd,'commit','-qm',value)
   }
   mkdirSync(join(a,'notes'),{recursive:true})
-  for(const f of ['server.js','sync.js','notebook.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(a,f),{recursive:true})
+  for(const f of ['server.js','sync.js','notebook.js','contributions.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(a,f),{recursive:true})
   git(a,'init','-q','-b','main')
   config(a)
   git(a,'add','.')

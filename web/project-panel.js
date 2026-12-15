@@ -4,6 +4,7 @@ import {projectChoices,metricLabel} from './projects.js'
 import {stages,decisionSources} from './decisions.js'
 import {button,make,select,field,baseLabel,count,alertBox,localDay} from './workspace-ui.js'
 import {newPath,pickProject,changeHistory,versions,revisionLabel,reviewControls,checkbox} from './review-ui.js'
+import {contributionPanel} from './contribution-panel.js'
 
 function projectForm(panel,ctx,p,back){
   panel.replaceChildren()
@@ -218,7 +219,7 @@ function projectHistory(box,ctx,p,run){
 }
 export function projectPanel(panel,ctx,initial){
   const {index}=ctx
-  function home({projectKey}={}){
+  function home({projectKey,contributions=false}={}){
     ctx.dirty(false)
     panel.replaceChildren()
     panel.scrollTop=0
@@ -233,6 +234,8 @@ export function projectPanel(panel,ctx,initial){
       make(panel,'p','wkHint',picker.choices.length?'Elige una página disponible.':'Crea un proyecto para reunir tareas, acuerdos, fuentes y medidas de avance en una página.')
       return
     }
+    const contributionsView=()=>contributionPanel(panel,ctx,p,()=>home({projectKey:p.key}))
+    if(p.doc&&contributions){contributionsView();return}
     const today=localDay()
     const data=projectData(index,p,{today})
     const {metrics:m,outcome:o}=data
@@ -257,6 +260,8 @@ export function projectPanel(panel,ctx,initial){
     button(commands,'Informe semanal',()=>run('report'),'wkPrimary')
     button(commands,'Procesar reunión',()=>run('meeting'),'wkSecondary')
     button(commands,'Revisar conocimiento',()=>run('review'),'wkSecondary')
+    if(p.doc)button(commands,'Aportes',contributionsView,'wkSecondary')
+    else make(panel,'p','wkHint','Vincula una página para recibir aportes en este proyecto.')
     make(panel,'h3','pjSection','Trabajo del proyecto')
     taskList(panel,ctx,data,today)
     projectHistory(panel,ctx,p,run)

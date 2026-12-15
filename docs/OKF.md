@@ -89,6 +89,12 @@ x-folio:
 
 Consulta las guías de [proyectos](PROYECTOS.md) y [procedimientos](PROCEDIMIENTOS.md).
 
+## Aportes
+
+Una ficha generada en `notes/fuentes/aporte-<huella>.md` usa `type: Documento`, `status: draft` y un enlace relativo al proyecto. `x-folio.aporte` contiene el [contrato de datos](APORTES.md). La observación pertenece al origen. `generated.by` y `generated.at` identifican el proceso o editor que creó la ficha. La verificación humana añade una entrada a `verified` y cambia el estado a `stable`. Retirar una ficha la deja en `deprecated`.
+
+Se puede leer el Markdown sin ejecutar Folio. El catálogo comprueba que la ruta, los campos y el cuerpo coincidan. Si los editas de forma independiente, la ficha puede quedar fuera de las consultas de aportes. El panel avisa de las discrepancias de formato reconocibles. Conserva la versión original y crea otra observación para los datos nuevos.
+
 ## Interoperabilidad y límites
 
 - Folio reconoce enlaces Markdown directos y por referencia, recursos, fuentes, sustituciones y referencias de cómputo. Acepta rutas relativas al documento y rutas que empiezan por `/` desde `notes/`. Los espacios se representan como `%20`. Puede haber enlaces pendientes. El editor no ejecuta cálculos externos de OKF ni certifica resultados.

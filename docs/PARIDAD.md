@@ -1,4 +1,4 @@
-# Auditoría funcional de Folio 0.4.0-rc.1
+# Auditoría funcional de Folio 0.5.0-rc.1
 
 Referencia de esta revisión del 15 de diciembre de 2026: [Offidia en 674eb99](https://github.com/cr545l/offidia/tree/674eb990ba5c7e87ea1f93ed9767997772678c0a). Se contrastaron su [recorrido funcional](https://github.com/cr545l/offidia/blob/674eb990ba5c7e87ea1f93ed9767997772678c0a/README.md), sus [módulos](https://github.com/cr545l/offidia/tree/674eb990ba5c7e87ea1f93ed9767997772678c0a/src/js) y las pruebas de Folio. La comparación es por flujos de trabajo. Las pruebas de Folio no certifican equivalencia con Offidia.
 
@@ -27,6 +27,7 @@ Referencia de esta revisión del 15 de diciembre de 2026: [Offidia en 674eb99](h
 | Usar el móvil | Parcial | Editor táctil y guía de Termux. Probado con Chromium emulado. Sigue pendiente la validación física en Android. | [Móvil](../test/mobile.test.js) |
 | Consultar y seguir proyectos | Diseño propio | Relaciones por identificador, bloqueos y responsables, avance y resultados separados, comparación entre dos revisiones. La ficha de proyecto es una nota vinculada a una fila opcional. | [Relaciones y alcance](../test/connections.test.js) |
 | Trabajar con IA | Parcial | Chat, ediciones propuestas, consultas con fuentes, vistas y decisiones con historial. Los procedimientos permiten conservar instrucciones, informes y comprobaciones y aprobar un acta en varias notas. Siguen pendientes la edición general de esquemas y las vistas vinculadas. | [Asistente](../test/assistant.test.js), [procedimientos](../test/procedures.test.js) e [interfaz](../test/workspace.test.js) |
+| Recibir información de agentes | Diseño propio | Aportes por entidad, referencias externas opacas, permisos por proyecto, revisión humana, comparación de fuentes y eventos consultables en Git. El servidor MCP se ejecuta localmente. | [Contrato](../test/contributions.test.js) y [MCP](../test/mcp.test.js) |
 
 ## Siguiente entrega propuesta
 

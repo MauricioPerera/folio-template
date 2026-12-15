@@ -1,5 +1,7 @@
 import http from 'node:http'
 import {sync} from './sync.js'
+import {activity,catalog,editorialChange} from './contributions.js'
+import {lockNotebook} from './notebook.js'
 import {decisionText} from './web/decisions.js'
 import {notebookIndex} from './web/evidence.js'
 import {projectChanges,projectNote,projectInputs,findProject} from './web/projects.js'
@@ -119,7 +121,9 @@ function changesSince(index,key,since){
   return {revisions,since:base,...projectChanges(index,key,previous)}
 }
 function work(input){
-  if(!input||!['preview','save'].includes(input.action)||!['project','procedure','run'].includes(input.kind)||!validId(input.id))
+  const contribution=['contribution','review'].includes(input?.kind)
+  if(!input||!['preview','save'].includes(input.action)||
+    (contribution?!validId(input.project):!['project','procedure','run'].includes(input.kind)||!validId(input.id)))
     fail(400,'Propuesta inválida.')
   const previewing=input.action==='preview'
   const at=previewing?new Date().toISOString():input.at
@@ -130,6 +134,14 @@ function work(input){
   const committed=snapshot(head)
   const index=committedIndex(committed)
   let messages=[],inputs=new Set(),updates=new Map()
+  if(contribution){
+    const change=editorialChange(committed,input,at)
+    input.id=change.id
+    input.title=input.kind==='review'?(input.review==='verify'?'Verificar aporte':'Retirar aporte'):'Registrar aporte'
+    if(input.kind==='contribution')input.rev=null
+    updates.set(input.id,change.text)
+    inputs.add({id:input.project})
+  }
   if(input.kind==='project')updates.set(input.id,projectNote(index,input,at))
   if(input.kind==='procedure')updates.set(input.id,procedureNote(index,input,at))
   if(input.kind==='run'){
@@ -164,7 +176,8 @@ function work(input){
   if(previewing)return {at,key,head,branch,messages,changes:[...pending].map(([path,text])=>({path,text,before:committed.get(path)??null}))}
   if(input.key!==key)fail(409,'Cambió la propuesta. Vuelve a revisar los cambios.')
   const verb={project:'Configurar proyecto',procedure:'Guardar procedimiento',run:'Revisar procedimiento'}[input.kind]
-  const files=transaction(pending,verb+' · '+input.title.slice(0,80),{auto:false,expected:{head,branch}})
+  const message=contribution?input.title+' · '+input.project:verb+' · '+input.title.slice(0,80)
+  const files=transaction(pending,message,{auto:false,expected:{head,branch}})
   return {page:page(input.id,updates.get(input.id)),pages:[...updates].map(([id,text])=>page(id,text)),
     files,commit:git('rev-parse','HEAD').trim(),kind:input.kind}
 }
@@ -231,6 +244,7 @@ for(const name of ['evidence.js','query-view.js','decisions.js','workspace.js','
 files['/assistant.js']='assistant.js'
 files['/assistant.css']='assistant.css'
 for(const name of ['connections.js','projects.js','procedures.js','run.js','project-panel.js','procedure-panel.js','review-ui.js','projects.css'])files['/'+name]=name
+for(const name of ['contributions.js','contribution-panel.js','contributions.css'])files['/'+name]=name
 function provider(){
   const model=process.env.FOLIO_AI_MODEL?.trim()
   if(!model) return null
@@ -312,7 +326,10 @@ const server = http.createServer(async (req,res) => {
       if(pathname==='/api/sync'){
         syncing=true
         try {
-          const result=await sync(JSON.parse(body))
+          const release=lockNotebook()
+          let result
+          try{result=await sync(JSON.parse(body))}
+          finally{release()}
           if(result.applied) {
             try {result.indexed=refreshManaged()} catch {result.indexWarning=true}
           }
@@ -339,10 +356,19 @@ const server = http.createServer(async (req,res) => {
     }
     if (Object.hasOwn(files,pathname)) {
       const file = files[pathname]
+      const content=readFileSync('web/'+file)
       res.writeHead(200,{'Content-Type':mime[file.split('.')[1]]+'; charset=utf-8','Cache-Control':'no-store'})
-      return res.end(readFileSync('web/'+file))
+      return res.end(content)
     }
     if(pathname==='/api/okf') return json(preview().summary)
+    if(pathname==='/api/contributions'){
+      const head=git('rev-parse','HEAD').trim()
+      if(q.get('head')!==head)fail(409,'La revisión cambió. Vuelve a abrir el proyecto.')
+      const state=catalog(snapshot(head),q.get('project'))
+      if(q.has('activity'))return json(activity(state,head,{cursor:q.get('cursor')??undefined,limit:30}))
+      return json({records:[...state.records.values()],invalid:state.invalid,
+        script:fileURLToPath(new URL('./scripts/mcp.mjs',import.meta.url))})
+    }
     if(pathname==='/api/project-changes'){
       const head=git('rev-parse','HEAD').trim()
       if(q.get('head')!==head)fail(409,'La revisión cambió. Vuelve a abrir el proyecto.')

@@ -36,9 +36,19 @@ npm start
 
 </details>
 
-## Prueba Folio 0.4
+## Prueba Folio 0.5
 
 Entra en **Proyectos** y elige **Faro de Niebla**. Puedes seguir estos pasos con las cuatro notas de ejemplo de tu copia. Si ya tienes un cuaderno, consulta [cómo actualizar el editor](docs/ACTUALIZAR.md).
+
+1. **Registra dos observaciones.** En **Aportes → Nuevo aporte**, elige **Pegar JSON → Correo**. Revisa los cambios y guarda el borrador en Git. Vuelve desde la ficha con **Ver aportes del proyecto** y repite con **Taller**.
+2. **Compara los plazos.** Una fuente indica 28 días y la otra 35 para la misma oferta. Pulsa **Preparar pregunta con fuentes** para revisar ambas citas. El ejemplo **Documento** permite registrar únicamente una referencia. Mientras no se lea, queda fuera de la comparación.
+3. **Conecta un agente si quieres.** En **Aportes → Conectar agente**, copia la configuración MCP local. El acceso inicial permite consultar los aportes y sus cambios. Puedes habilitar propuestas de borrador y exigir una referencia. [Herramientas, permisos y ejemplos](docs/APORTES.md)
+
+![Dos fuentes discrepan sobre el plazo de una oferta y la tercera aporta una referencia](docs/aportes.png)
+
+Folio desconoce qué otros servicios usa el agente. Acepta datos breves, referencias opacas y relaciones entre entidades. La interfaz de aportes rechaza los originales. El editor conserva sus funciones habituales de archivos. Los permisos directos de GitHub se administran por separado.
+
+## Organiza un proyecto
 
 1. **Consulta las fuentes.** Pulsa **Consultar pendientes**. Abre una de las dos tareas, márcala como hecha y espera a ver **Guardado en Git**. En otras bases puedes seguir relaciones con personas, proyectos y tareas. [Preguntas y relaciones](docs/CONSULTAS.md)
 2. **Comprueba el avance.** Vuelve al proyecto. Verás una de dos tareas completadas y dos de cinco opiniones recogidas. Abre **Cambios en Git** y elige la revisión anterior para ver qué cambió. [Proyectos y objetivos](docs/PROYECTOS.md)
@@ -92,6 +102,6 @@ Si Git solicita una identidad, configura `git config --local user.name "Autor lo
 
 ## Proyecto
 
-Versión candidata **0.4.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
+Versión candidata **0.5.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
 
 [Manual completo](docs/GUIA.md) · [Comparación con Offidia](docs/PARIDAD.md) · [Plan de desarrollo](ROADMAP.md) · [Cómo contribuir](CONTRIBUTING.md) · [Preparar una distribución limpia](docs/PUBLICAR.md)

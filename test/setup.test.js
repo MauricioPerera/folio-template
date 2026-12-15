@@ -16,7 +16,7 @@ function fixture(t) {
   const options={cwd,env,windowsHide:true,encoding:'utf8'}
   const git=(...args)=>execFileSync('git',args,{...options,stdio:'pipe'}).trim()
   const node=(...args)=>spawnSync(process.execPath,args,options)
-  for(const f of ['server.js','sync.js','notebook.js','setup.js','package.json','web','.gitattributes','scripts/doctor.mjs'])
+  for(const f of ['server.js','sync.js','notebook.js','contributions.js','setup.js','package.json','web','.gitattributes','scripts/doctor.mjs'])
     cpSync(f,join(cwd,f),{recursive:true})
   const init=()=>{
     mkdirSync(join(cwd,'notes'))

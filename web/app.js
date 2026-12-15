@@ -179,10 +179,11 @@ function chromePage() {
   propertySummary($('#properties'),docFor(page))
   const kind=docFor(page).data.type
   const action=$('#projectAction')
-  const projectKey=kind==='Proyecto'?'n:'+page.id:page.meta.run?.project
+  const contributions=!!page.meta.aporte?.proyecto
+  const projectKey=contributions?'n:'+page.meta.aporte.proyecto:kind==='Proyecto'?'n:'+page.id:page.meta.run?.project
   action.hidden=!(projectKey||kind==='Procedimiento')||hidden(page)
-  action.textContent=projectKey?'Ver resumen del proyecto ↗':'Usar procedimiento ↗'
-  action.onclick=()=>projectKey?consult('projects',{projectKey}):consult('procedures',{recipe:page.id})
+  action.textContent=contributions?'Ver aportes del proyecto ↗':projectKey?'Ver resumen del proyecto ↗':'Usar procedimiento ↗'
+  action.onclick=()=>projectKey?consult('projects',{projectKey,contributions}):consult('procedures',{recipe:page.id})
   const trail=$('#trail')
   trail.replaceChildren()
   for(const a of ancestors(page).reverse()) {
@@ -292,7 +293,7 @@ async function consult(mode='ask',base,seed){
     if(dirty||saving||document.querySelector('dialog[open]'))return
     refreshPages(data)
     if(compact.matches)panel(false)
-    openWorkspace({pages,api,mode,base,config,seed,head:data.head,branch:data.branch,
+    openWorkspace({pages,api,mode,base,config,seed,head:data.head,branch:data.branch,reopen:consult,
       jump(id,block,row){
         const p=byId(id)
         if(!p||hidden(p))return

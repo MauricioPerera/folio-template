@@ -64,7 +64,7 @@ test('Gráficos con filtros, negativos, fórmulas y valores ausentes',()=>{
 })
 test('Editar, filtrar, guardar y reabrir las vistas desde Git',{skip:!process.env.FOLIO_PW,timeout:300000},async t=>{
   const cwd=mkdtempSync(join(tmpdir(),'folio-views-'))
-  for(const f of ['server.js','sync.js','notebook.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
+  for(const f of ['server.js','sync.js','notebook.js','contributions.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
   mkdirSync(join(cwd,'notes'))
   const file=join(cwd,'notes/inicio.md')
   writeFileSync(file,'# Proyectos\n\n'+serialize(sample())+'\n')

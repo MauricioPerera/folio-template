@@ -9,6 +9,12 @@ Abre **Proyectos** en la barra lateral. Si estás en una nota de proyecto, tambi
 3. Vuelve a **Proyectos**. Ahora verás una tarea completada y dos opiniones. Terminar una tarea no equivale a obtener otra opinión.
 4. En **Cambios en Git**, elige la revisión anterior. Verás el cambio de estado. Prueba **Preparar informe de cambios** y **Preparar borrador local**. Puedes descartarlo sin añadir una revisión.
 
+## Contrastar fuentes
+
+En **Aportes** se agrupan observaciones por entidad. Abre **Nuevo aporte → Pegar JSON** y guarda por separado los ejemplos **Correo** y **Taller** de Faro. Compara las dos cifras y prepara una pregunta con las fuentes pertinentes. **Historial de aportes en Git** muestra las revisiones locales y permite abrir cada versión.
+
+Para un proyecto identificado solo por una fila, pulsa **Vincular página**. La página da a los [aportes](APORTES.md) una ruta estable y delimita el acceso del agente. El resto de las notas, las bases y el contenido de la página quedan fuera del acceso MCP.
+
 ## Armar un proyecto con varias bases
 
 La captura muestra un segundo ejemplo, con tareas en una base compartida, una persona y una medida vinculadas. Las notas de esta demostración se generan en las [pruebas](../scripts/project-fixture.mjs).

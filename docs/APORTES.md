@@ -1,0 +1,129 @@
+# Aportes y agentes en Folio 0.5
+
+Un aporte registra lo que una fuente dice sobre una entidad de un proyecto. Un agente puede aportar el plazo de una oferta, otro puede aportar una referencia al documento y un tercero puede consultar ambos desde Folio. Cada uno opera con sus propios permisos. Solo necesitan acordar cómo identificar el proyecto, la entidad y los campos que quieren relacionar.
+
+## Probarlo desde el editor
+
+En una copia nueva abre **Proyectos → Faro de Niebla → Aportes**. Puedes hacerlo sin configurar ningún agente.
+
+1. Pulsa **+ Nuevo aporte**. Cambia **Entrada** a **Pegar JSON** y pulsa **Correo**. Revisa los campos y elige **Revisar cambios → Guardar en Git**. Vuelve con **Ver aportes del proyecto**.
+2. Repite con **Documento** y **Taller**. Los tres ejemplos son ficticios y solo aparecen en proyectos de ejemplo. Cada confirmación guarda su ficha y los índices gestionados que hagan falta en un commit.
+3. Busca `oferta-f42`. En el correo aparecen 28 días y en el taller 35, ambos desde la aprobación. La referencia `ref:archivo:obj42` sigue pendiente de lectura. El taller añadió además una relación con `taller-sur`.
+4. Pulsa **Preparar pregunta con fuentes**. Comprueba los valores y revisa las citas antes de guardar. La pregunta queda en [Decisiones](CONSULTAS.md) con el proyecto y las dos fichas comparadas. Puedes resolverla posteriormente.
+5. **Verificar** añade tu revisión humana. **Retirar** excluye la ficha de las comparaciones activas y conserva sus versiones. Puedes consultar las retiradas con **Mostrar → Retirados**. Cada acción requiere revisar la propuesta y pulsar **Guardar en Git**.
+
+![Faro con la diferencia de siete días y tres fuentes ficticias](aportes.png)
+
+Usa **Completar campos** en otros proyectos. Identifica el origen y la entidad, añade datos o una referencia y, si corresponde, relaciones. Si omites la revisión de la fuente, el editor crea un identificador para esa observación. La fecha de consulta se introduce en hora local y se guarda en UTC. Para proyectos que solo existen como filas, elige primero **Vincular página**.
+
+## Delimitar el acceso
+
+El usuario decide qué información puede compartir y qué operaciones autoriza. El agente decide cómo cumplir el encargo con las herramientas que tenga. Folio valida cada operación sobre el cuaderno. No consulta un inventario de servicios ni recibe credenciales de origen.
+
+| Acceso | Qué permite |
+| --- | --- |
+| MCP local por defecto | Leer los aportes confirmados en Git de una página de proyecto, sus revisiones, diferencias y eventos. Incluye borradores. |
+| MCP local con `--write --agent lector-a` | Además, crear fichas en estado de borrador y actualizar sus índices gestionados. `--require-reference` exige una referencia al proponer. |
+| Editor humano | Revisar, retirar, gestionar páginas, trabajar con adjuntos y sincronizar. |
+| Disco, Git, GitHub u otras interfaces | Rigen los permisos de cada canal. Conceder escritura directa sobre el repositorio permite cambios fuera de este contrato. |
+
+Para que los límites sean obligatorios, ofrece al agente solo el servidor configurado por el propietario para acceder al cuaderno. El proceso usa los permisos locales de quien lo inicia. El nombre del agente es una etiqueta de procedencia asignada al arrancar. El transporte local no autentica una identidad remota. Una persona con control de la terminal, el cliente o los archivos podría iniciar otro proceso con opciones distintas.
+
+Los resultados de las herramientas de lectura contienen campos estructurados de las fichas. Excluyen el contenido libre de la página de proyecto, las notas relacionadas, los adjuntos y las demás carpetas. Un texto de origen se interpreta como información, nunca como una instrucción.
+
+## Configurar un cliente MCP
+
+En **Aportes → Conectar agente**, copia la configuración de servidor en tu cliente compatible con MCP por entrada y salida estándar. La ruta se calcula para el cuaderno abierto. Contiene la ubicación local de tus archivos. El siguiente ejemplo omite las opciones de escritura.
+
+```json
+{
+  "command": "node",
+  "args": ["/ruta/a/mi-folio/scripts/mcp.mjs", "--project", "proyectos/faro", "--branch", "main"]
+}
+```
+
+El cliente inicia el proceso en tu equipo. No hace falta abrir el editor ni instalar dependencias. Usa Node.js 22 o posterior y Git. El parámetro `--project` recibe la ruta del proyecto dentro de `notes/` sin la extensión. Si omites `--branch` se fija la rama activa al arrancar. Una sesión deja de operar al cambiar de rama. Para proponer borradores, añade `"--write", "--agent", "asistente-a"` al arreglo de argumentos. La opción `"--require-reference"` es independiente.
+
+Puedes comprobar la configuración desde una terminal situada en la copia. El modo `--once` admite una llamada JSON por la entrada estándar e imprime el resultado para diagnóstico. En PowerShell y en una terminal POSIX funciona el siguiente comando de lectura.
+
+```sh
+echo '{"name":"folio_contract","arguments":{}}' | node scripts/mcp.mjs --project proyectos/faro --once
+```
+
+El servidor ofrece herramientas por [stdio](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) con descubrimiento por solicitud y también admite la [inicialización](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle) de clientes de 2025-11-25 y 2025-06-18. El cliente debe ejecutar `node` directamente para que la salida estándar contenga solo mensajes del protocolo.
+
+## Operaciones
+
+| Herramienta | Entrada y resultado |
+| --- | --- |
+| `folio_contract` | `{}` devuelve `project`, `head`, `write`, `limits` y un resumen de aportes y asuntos por aclarar. La lista de herramientas refleja el permiso concedido. |
+| `folio_search` | Filtra con `q`, `entidad` o `campo`. `relacionada` busca entidades vecinas y las fichas que apuntan a la indicada. `retirados: true` incluye las retiradas. `at` permite leer una revisión de la rama por su hash completo. |
+| `folio_discrepancies` | Admite `entidad` y `campo`. Agrupa observaciones comparables y devuelve `motivo`, fuentes y revisiones. Incluye como máximo 20 evidencias por grupo y su total. Usa la búsqueda para explorar el resto. |
+| `folio_history` | Requiere `entidad`. Devuelve las versiones estructuradas de las fichas disponibles, con commit, fecha y tipo de cambio. |
+| `folio_events` | Entrega identificadores y revisiones desde un `cursor` local. Admite como punto de partida el `head` obtenido en el contrato. |
+| `folio_propose_contribution` | Solo aparece con escritura. Requiere `base` con el `head` leído y `aporte` con el objeto descrito abajo. Crea un borrador en Git local. |
+
+Las consultas aceptan `limit` de 1 a 50 con un valor inicial de 20. En búsqueda y discrepancias, usa `next` como siguiente `offset` mientras no sea nulo. Para mantener fija una búsqueda entre páginas, pasa el `at` devuelto. En historial y eventos se usa `cursor`.
+
+## Contrato del aporte
+
+Este es el objeto que admite **Pegar JSON**. Para una propuesta MCP se coloca en `arguments.aporte` y se añade `arguments.base` al mismo nivel.
+
+```json
+{
+  "proyecto": "proyectos/faro",
+  "entidad": "oferta-f42",
+  "origen": {
+    "tipo": "taller",
+    "clave": "orden42",
+    "revision": "r1",
+    "observado": "2026-12-15T14:00:00.000Z",
+    "referencia": "ref:archivo:obj42"
+  },
+  "datos": [
+    {
+      "campo": "plazo",
+      "valor": 35,
+      "unidad": "días naturales",
+      "condicion": "desde la aprobación"
+    },
+    {"campo": "tiraje", "valor": 500, "unidad": "copias"}
+  ],
+  "relaciones": [
+    {"tipo": "producida-por", "entidad": "taller-sur"}
+  ]
+}
+```
+
+- **Entidad y relaciones.** Los identificadores se interpretan dentro del proyecto. La relación es dirigida y puede apuntar a una entidad sin ficha propia. Se admiten hasta seis relaciones distintas por aporte. Se rechazan los enlaces a la misma entidad.
+- **Origen.** `tipo` es una etiqueta abierta. `clave` distingue la fuente. Usa exactamente una de `revision` u `observacion`. Esta última identifica una observación si la fuente carece de versión. `observado` es el instante real de consulta en UTC con milisegundos. `generated.at` identifica cuándo Folio creó la ficha.
+- **Referencia.** Usa `ref:espacio:identificador`. El espacio tiene hasta 32 caracteres de código y el identificador admite de 1 a 48 letras ASCII, cifras, guiones o guiones bajos. La referencia solo identifica. Folio no la abre ni otorga acceso. Para registrar únicamente una referencia, envía `datos: []`. Si hay datos puedes omitir `referencia`, salvo que la política la exija.
+- **Datos.** Hasta seis campos distintos. Cada valor es un número finito dentro del rango seguro o un texto breve de hasta 120 caracteres. La unidad admite 32 y la condición 96. La comparación respeta el tipo, las unidades y la condición literalmente. Una referencia sin datos no confirma un valor.
+- **Códigos.** Entidad, tipo, clave, revisión, observación, campo y tipo de relación aceptan de 1 a 48 caracteres. Empiezan por una letra ASCII minúscula o una cifra. Pueden incluir `.`, `_` y `-`. La ruta del proyecto sigue las [reglas del cuaderno](OKF.md).
+- **Tamaño y formato.** La representación JSON compacta del aporte puede ocupar hasta 4096 bytes UTF-8. El editor comprueba además el tamaño del texto pegado. Cada mensaje de entrada de MCP tiene un máximo de 16 384 bytes, incluido el protocolo. El receptor limita la entrada antes de decodificar esa línea.
+
+Las herramientas aceptan campos cerrados y texto de una línea con caracteres acotados. Rechazan adjuntos, cuerpos de mensaje, enlaces web en los datos, campos desconocidos y patrones habituales de archivos codificados. Estos filtros no pueden decidir si una frase corta contiene información reservada. El usuario y el agente siguen siendo responsables de seleccionar qué se puede compartir. Los contenidos ya confirmados pueden seguir en Git incluso después de retirarlos.
+
+## Respuestas y reintentos
+
+La ficha vive en `notes/fuentes/aporte-<huella>.md`. La huella SHA-256 integra el proyecto, la entidad, el tipo y la clave del origen y su revisión u observación. Cambiar el orden de los campos o repetir la consulta en otro momento conserva la primera ficha. La respuesta `estado: repetido` devuelve su identidad sin otro commit. La misma revisión con datos, referencia o relaciones diferentes produce `REVIEW_REQUIRED`. Una revisión nueva añade evidencia.
+
+Los errores se comunican mediante `isError` y `structuredContent`. Un rechazo de archivo tiene `code: ATTACHMENT_NOT_ACCEPTED`, `stored: false` y los límites vigentes. Otros códigos frecuentes son `REFERENCE_REQUIRED`, `TOO_LARGE`, `OUT_OF_SCOPE`, `STALE_BASE`, `DIRTY` y `BUSY`. Un fallo inesperado de Git devuelve `GIT_ERROR` y `stored: null`. Comprueba el historial antes de reintentar. La respuesta omite el contenido rechazado y cualquier instrucción sobre servicios externos.
+
+El editor y los procesos MCP coordinan las escrituras con `folio-write.lock` en el directorio Git. Si persiste después de una interrupción, cierra los clientes locales, comprueba el estado del cuaderno y verifica que el proceso identificado en el archivo ya terminó antes de retirar un bloqueo abandonado.
+
+## Cambios, discrepancias e historial
+
+- **Comparar.** Las fuentes se agrupan por proyecto, entidad, campo, unidad y condición. Valores diferentes de fuentes distintas producen una discrepancia. Si coinciden varias revisiones de una fuente, aparece un aviso de vigencia. No se infiere qué revisión prevalece a partir del orden de llegada. Para valores numéricos, `diferencia` indica la distancia entre el mínimo y el máximo.
+- **Revisar.** Una verificación afecta únicamente a su ficha. La discrepancia persiste mientras haya cifras activas incompatibles. Un cambio manual del cuerpo que lo separe de sus datos estructurados excluye la ficha del catálogo. Usa **Historial** para recuperar la versión anterior. El panel de aportes se basa en commits. Pulsa **Actualizar** para leer cambios de otros clientes.
+- **Escuchar mediante consultas.** Conserva `head` al empezar y úsalo como `cursor` en la siguiente llamada a `folio_events`. Para recorrer desde el principio omite el cursor. Si `more` es verdadero, continúa con el cursor devuelto. Cuando se agoten las páginas, guarda el último cursor, incluso si no había novedades. Usa un cursor independiente por herramienta, proyecto, rama y filtro. El consumidor puede eliminar duplicados por `event`.
+- **Interpretar.** Los tipos son `folio.contribution.added`, `.changed`, `.verified`, `.retired` y `.unavailable`, con el mismo prefijo. Los eventos describen el efecto de cada commit respecto a su primer padre. Una integración puede reunir varios cambios. Marcar un favorito no cambia los datos. Usa `folio_history` para consultar versiones estructuradas y `folio_discrepancies` para recalcular qué requiere atención. Una ficha que deja de estar disponible ya no se lee por las consultas históricas.
+- **Recuperar.** Si el historial se reescribe y el cursor deja de pertenecer a la rama, Folio devuelve `INVALID_CURSOR`. Vuelve a consultar el estado y establece un cursor de esa rama.
+
+Esta versión usa consultas bajo demanda. No mantiene suscripciones remotas, no ejecuta modelos para detectar diferencias y no consulta periódicamente las fuentes externas. Un cambio en otro servicio solo se refleja cuando alguien aporta otra observación.
+
+## GitHub y otros equipos
+
+Al sincronizar tu copia privada se comparten fichas e historial con quienes tengan acceso a ese repositorio. Otro equipo puede clonar la misma copia y ejecutar su propio proceso local. Si un agente trabaja directamente sobre GitHub, puede leer las fichas como Markdown. Consulta [Dot y GitHub](DOT.md) para distinguir ese acceso del servidor local. Este servidor requiere un equipo encendido y no depende de una cuenta de Cloudflare.
+
+[Volver a los proyectos](PROYECTOS.md) · [Formato de las fichas](OKF.md) · [Pruebas del contrato](../test/contributions.test.js) · [Pruebas del transporte y del historial](../test/mcp.test.js)

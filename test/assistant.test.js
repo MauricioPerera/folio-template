@@ -53,7 +53,7 @@ test('Ediciones parciales conservan identidad, formato, comentarios y relaciones
 })
 test('Asistente opcional, revisión, commit, restauración y conflictos', {timeout:120000},async t=>{
   const cwd=mkdtempSync(join(tmpdir(),'folio-ai-'))
-  for(const f of ['server.js','sync.js','notebook.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
+  for(const f of ['server.js','sync.js','notebook.js','contributions.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
   mkdirSync(join(cwd,'notes'))
   const {text}=fixture()
   const path=join(cwd,'notes/inicio.md')

@@ -9,7 +9,7 @@ import {createRequire} from 'node:module'
 
 test('Guardar, aislar commits, recuperar y detectar conflictos', {timeout:480000},async t=>{
   const cwd=mkdtempSync(join(tmpdir(),'folio-'))
-  for(const f of ['server.js','sync.js','notebook.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
+  for(const f of ['server.js','sync.js','notebook.js','contributions.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
   mkdirSync(join(cwd,'notes'))
   writeFileSync(join(cwd,'notes/inicio.md'),'# Inicio\n\n- [ ] Tarea\n')
   const git=(...args)=>execFileSync('git',args,{cwd,encoding:'utf8',windowsHide:true}).trim()

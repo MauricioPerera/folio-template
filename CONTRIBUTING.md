@@ -23,6 +23,7 @@ Las pruebas crean repositorios temporales. Para ejecutar también los recorridos
 - Incluye una prueba que reproduzca el comportamiento. Si cambias la interfaz, prueba en escritorio y con una ventana estrecha.
 - Para modificar las notas iniciales, edita `examples/`. El generador vuelve a crear `notes/` y sus índices desde esos archivos.
 - Si añades archivos al editor, inclúyelos en [la lista de distribución](scripts/template-files.mjs) y sigue la [guía de publicación](docs/PUBLICAR.md).
+- Si modificas el contrato para agentes, usa `node --test test/contributions.test.js test/mcp.test.js` y prueba [Aportes](docs/APORTES.md) con fuentes ficticias. Conserva la lectura por defecto y verifica qué cambia en Git.
 - Revisa `git diff --cached` antes de confirmar. Envía solo los archivos del cambio y explica cómo lo probaste.
 
 El [plan de desarrollo](ROADMAP.md) y la [comparación funcional con Offidia](docs/PARIDAD.md) recogen los flujos pendientes.

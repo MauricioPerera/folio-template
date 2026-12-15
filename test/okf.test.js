@@ -115,7 +115,7 @@ async function fixture(t,entries,managed=false) {
   const write=(path,text)=>{mkdirSync(dirname(join(cwd,path)),{recursive:true});writeFileSync(join(cwd,path),text)}
   const read=path=>readFileSync(join(cwd,path),'utf8')
   mkdirSync(cwd)
-  for(const f of ['server.js','sync.js','notebook.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
+  for(const f of ['server.js','sync.js','notebook.js','contributions.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
   if(managed) entries=new Map([...entries,...generateIndexes(describe(entries))])
   for(const [path,text] of entries) write(path,text)
   run('init','-q','-b','main')

@@ -2,7 +2,7 @@
 
 Folio tiene un editor propio. Offidia es la referencia funcional. La prioridad es conservar archivos legibles y cambios fáciles de revisar en Git.
 
-La [auditoría de paridad](docs/PARIDAD.md) detalla las diferencias de la candidata 0.4.0-rc.1 y los criterios de aceptación propuestos para las siguientes entregas.
+La [auditoría de paridad](docs/PARIDAD.md) detalla las diferencias de la candidata 0.5.0-rc.1 y los criterios de aceptación propuestos para las siguientes entregas.
 
 | Etapa | Alcance | Criterio de entrega |
 | --- | --- | --- |
@@ -29,6 +29,9 @@ La [auditoría de paridad](docs/PARIDAD.md) detalla las diferencias de la candid
 | 11a · Disponible | Conocimiento conectado | Recorrer relaciones en ambos sentidos, elegir entre proyectos homónimos y consultar la causa de un bloqueo con sus fuentes |
 | 11b · Disponible | [Páginas de proyecto](docs/PROYECTOS.md) | Separar tareas de resultados, mostrar fuentes que cambiaron y comparar el proyecto entre revisiones de Git |
 | 11c · Disponible | [Procedimientos versionados](docs/PROCEDIMIENTOS.md) | Revisar el informe semanal, un acta o la vigencia de las fuentes, aprobar un lote en un commit y recuperar instrucciones anteriores |
-| 12 · Propuesta | Páginas de registro, búsqueda avanzada, migración de bases y vistas adicionales | Ver criterios de la auditoría |
+| 12a · Disponible | [Aportes de distintas fuentes](docs/APORTES.md) | Registrar datos, referencias y relaciones como borradores trazables de un proyecto en Git |
+| 12b · Disponible | Límites y permisos locales | Ofrecer solo lectura por defecto, exigir el alcance de proyecto y rechazar originales, excesos y cambios no autorizados |
+| 12c · Disponible | Herramientas MCP y revisión humana | Consultar observaciones, contrastar valores, citar fuentes y retomar cambios con un cursor de Git |
+| 13 · Propuesta | Páginas de registro, búsqueda avanzada, migración de bases y vistas adicionales | Ver criterios de la auditoría |
 
 El formato OKF guarda el contenido y la procedencia en Markdown con YAML. El formato v1 guarda metadatos de página en un comentario Markdown opcional. Los bloques sincronizados se identifican por página y UUID. Queda por decidir cómo agrupar commits en sesiones largas. Antes de cada ampliación se añadirán ejemplos de migración y pruebas de lectura de cuadernos anteriores.

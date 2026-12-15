@@ -6,7 +6,7 @@ import {memoryPanel} from './memory-panel.js'
 import {projectPanel} from './project-panel.js'
 import {procedurePanel} from './procedure-panel.js'
 
-export function openWorkspace({pages,api,jump,saved,base,mode='ask',config,seed,head,branch}){
+export function openWorkspace({pages,api,jump,saved,base,mode='ask',config,seed,head,branch,reopen}){
   const index=notebookIndex(pages)
   const dialog=make(document.body,'dialog','workspace')
   dialog.setAttribute('aria-label','Preguntar a Folio')
@@ -25,6 +25,7 @@ export function openWorkspace({pages,api,jump,saved,base,mode='ask',config,seed,
       if(leave())jump(doc.id,block,row)
     },
     remember:draft=>activate('memory',draft),
+    refreshProject:projectKey=>{if(leave())reopen('projects',{projectKey,contributions:true})},
     project:key=>activate('projects',{projectKey:key}),
     ask:key=>activate('ask',key),
     procedure:options=>activate('procedures',options),

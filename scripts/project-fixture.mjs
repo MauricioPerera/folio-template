@@ -43,3 +43,15 @@ export function sample({title='Faro de Niebla',other='Brisa',pinned=true,done=fa
   const taskBases=new Map([[base.key,'date']])
   return {index,base,pages,taskBases,config}
 }
+
+export function contributions(project='proyectos/faro'){
+  const from=(tipo,clave,valor)=>({proyecto:project,entidad:'oferta-f42',origen:{tipo,clave,revision:'r1',observado:at},
+    datos:valor?[{campo:'plazo',valor,unidad:'días naturales',condicion:'desde la aprobación'}]:[]})
+  const email=from('correo','c1',28)
+  const ref=from('documento','cotizacion')
+  ref.origen.referencia='ref:archivo:obj42'
+  const shop=from('taller','orden42',35)
+  shop.datos.push({campo:'tiraje',valor:500,unidad:'copias'})
+  shop.relaciones=[{tipo:'producida-por',entidad:'taller-sur'}]
+  return {email,ref,shop}
+}

@@ -16,7 +16,7 @@ test('CSV con comillas, saltos, acentos, ceros y delimitadores',()=>{
 })
 test('Importación por lote, ZIP, enlaces, adjuntos y exportaciones', {timeout:300000},async t=>{
   const cwd=mkdtempSync(join(tmpdir(),'folio-transfer-'))
-  for(const f of ['server.js','sync.js','notebook.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
+  for(const f of ['server.js','sync.js','notebook.js','contributions.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
   mkdirSync(join(cwd,'notes'))
   writeFileSync(join(cwd,'notes/inicio.md'),'# Inicio\n\nOriginal\n')
   const git=(...args)=>execFileSync('git',args,{cwd,encoding:'utf8',windowsHide:true}).trim()

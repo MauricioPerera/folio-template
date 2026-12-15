@@ -9,7 +9,7 @@ import {createRequire} from 'node:module'
 
 test('Cuaderno táctil, rotación, panel lateral y persistencia local', {timeout:120000,skip:!process.env.FOLIO_PW},async t=>{
   const cwd=mkdtempSync(join(tmpdir(),'folio-mobile-'))
-  for(const f of ['server.js','sync.js','notebook.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
+  for(const f of ['server.js','sync.js','notebook.js','contributions.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
   mkdirSync(join(cwd,'notes'))
   writeFileSync(join(cwd,'notes/inicio.md'),'# Diario de viaje\n\n## Oaxaca\nCaminata por el centro y una tarde en el jardín etnobotánico.\n- [x] Reservar el hospedaje\n- [ ] Preparar la mochila\n- [ ] Descargar el mapa\n')
   const git=(...args)=>execFileSync('git',args,{cwd,encoding:'utf8',windowsHide:true}).trim()

@@ -49,7 +49,7 @@ try {
   const editor=unzipSync(readFileSync(join(out,name+'-editor.zip')))
   assert.deepEqual(Object.keys(editor).filter(p=>!p.endsWith('/')).sort(),editorFiles.map(p=>'folio/'+p).sort())
   for(const path of editorFiles){
-    assert.match(path,/^(?:web\/|(?:setup|server|sync|notebook)\.js$|LICENSE$|package\.json$|scripts\/(?:doctor|okf)\.mjs$)/)
+    assert.match(path,/^(?:web\/|(?:setup|server|sync|notebook|contributions)\.js$|LICENSE$|package\.json$|scripts\/(?:doctor|okf|mcp)\.mjs$)/)
     assert.ok(snapshot.get(path).equals(editor['folio/'+path]),'Actualización distinta en '+path)
   }
   assert.deepEqual(Object.keys(zip).filter(key=>!key.endsWith('/')).sort(),paths.map(path=>'folio/'+path))
@@ -71,8 +71,10 @@ try {
     server.stdout.once('data',chunk=>resolve(String(chunk).trim().split(' ').at(-1)))
   })
   assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/)
+  // Synchronous Git and MCP checks can outlast an idle connection between requests.
+  const headers={origin,'Content-Type':'application/json',connection:'close'}
   const api=async(route,body)=>{
-    const result=await fetch(origin+'/api/'+route,body?{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+    const result=await fetch(origin+'/api/'+route,{headers,...(body?{method:'POST',body:JSON.stringify(body)}:{})})
     assert.equal(result.status,200)
     return result.json()
   }
@@ -101,8 +103,9 @@ try {
   await fromClone('workspace.js')
   for(const path of ['workspace.js','workspace-ui.js','workspace.css','evidence.js','query-view.js',
     'decisions.js','memory-panel.js','view-panel.js','question-panel.js','connections.js','project-panel.js',
-    'projects.js','projects.css','procedures.js','procedure-panel.js','review-ui.js','run.js']){
-    const response=await fetch(origin+'/'+path)
+    'projects.js','projects.css','procedures.js','procedure-panel.js','review-ui.js','run.js',
+    'contributions.js','contributions.css','contribution-panel.js']){
+    const response=await fetch(origin+'/'+path,{headers})
     assert.equal(response.status,200,path)
     assert.ok(Buffer.from(await response.arrayBuffer()).equals(snapshot.get('web/'+path)),path)
   }
@@ -148,10 +151,30 @@ try {
   assert.ok(data.decisions.some(d=>d.title==='¿Quién presenta?'&&d.state.status==='draft'))
   const comparison=await api('project-changes?project='+encodeURIComponent(project.key)+'&since='+head+'&head='+approved.commit)
   assert.ok(comparison.changes.some(line=>line.includes('Preparar una muestra')))
+  const {contributions}=await import(pathToFileURL(join(clone,'scripts','project-fixture.mjs')).href)
+  const mcp=(name,args={},write=false)=>JSON.parse(execFileSync(process.execPath,
+    ['scripts/mcp.mjs','--once','--project','proyectos/faro',...(write?['--agent','prueba','--write']:[])],
+    {cwd:clone,env,encoding:'utf8',windowsHide:true,input:JSON.stringify({name:'folio_'+name,arguments:args})})).structuredContent
+  const contract=mcp('contract')
+  assert.equal(contract.write,false)
+  assert.equal(contract.summary.active,0)
+  for(const aporte of Object.values(contributions())){
+    const change=mcp('propose_contribution',{base:run('rev-parse','HEAD'),aporte},true)
+    assert.ok(change.stored)
+    assert.equal(run('rev-parse','HEAD'),change.commit)
+  }
+  const {items}=mcp('discrepancies')
+  assert.equal(items.length,1)
+  assert.equal(items[0].diferencia,7)
+  assert.equal(mcp('events',{cursor:contract.head}).events.length,3)
+  const entries=await api('contributions?project=proyectos/faro&head='+run('rev-parse','HEAD'))
+  assert.equal(entries.records.length,3)
+  assert.deepEqual(entries.invalid,[])
+  assert.equal(run('rev-list','--count','HEAD'),'8')
   assert.deepEqual((await api('okf')).indexes,[])
   assert.equal(run('status','--porcelain'),'')
   assert.equal(git(source,'rev-parse','HEAD'),initial)
-  console.log('Verificados',snapshot.size,'archivos en la plantilla y',editorFiles.length,'en la actualización. Diagnóstico, ejemplos, índices, historial, consultas, proyectos, procedimientos y decisiones correctos.')
+  console.log('Verificados',snapshot.size,'archivos en la plantilla y',editorFiles.length,'en la actualización. Diagnóstico, ejemplos, índices, historial, consultas, proyectos, procedimientos, decisiones y aportes MCP correctos.')
 } finally {
   if(server?.pid && server.exitCode===null && !server.signalCode){
     const closed=once(server,'close')

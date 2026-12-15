@@ -8,6 +8,12 @@ En Dot, usa una conexión de GitHub que tenga acceso al repositorio elegido. Ant
 
 Restringir una petición a una nota concreta es una instrucción de trabajo. Una conexión de escritura sobre un repositorio puede tener capacidad para modificar otros archivos. Usa datos ficticios hasta comprobar la integración. Revisa los cambios en GitHub y conserva la privacidad del repositorio. Nunca pegues una clave en una nota, un prompt ni un archivo de configuración.
 
+## Leer un aporte desde GitHub
+
+Tras sincronizar, las fichas de `notes/fuentes/` son Markdown. Pide a Dot que abra el índice de esa carpeta, localice la entidad y contraste el campo de interés en las fichas de tu proyecto. Debe distinguir borradores, revisiones y referencias pendientes de lectura. Para comprobar una cifra puede citar su ficha y el commit sin consultar la cuenta donde se originó.
+
+Los [permisos de Aportes](APORTES.md) se aplican al servidor MCP local. Un agente conectado directamente a GitHub usa los permisos de esa conexión. La plantilla no instala un servidor remoto, suscripciones ni conectores externos.
+
 ## Consultar, editar y crear una nota
 
 Sustituye `USUARIO/REPOSITORIO` por tu copia. Empieza con una consulta.

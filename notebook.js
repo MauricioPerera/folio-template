@@ -64,15 +64,21 @@ export function snapshot(revision='HEAD') {
     const entry=/^100644 blob ([\da-f]+)\t(notes\/.+\.md)$/.exec(line)
     if(entry && validPath(entry[2].slice(6,-3))) files.push(entry)
   }
+  const blobs=readBlobs(files.map(e=>e[1]))
+  return new Map(files.map(([,oid,path])=>[path,blobs.get(oid)]))
+}
+export function readBlobs(ids){
+  const unique=[...new Set(ids)]
   const entries=new Map()
-  if(!files.length) return entries
-  const bytes=execFileSync('git',['cat-file','--batch'],{...options,encoding:null,input:files.map(e=>e[1]).join('\n')+'\n'})
+  if(!unique.length)return entries
+  if(unique.some(oid=>!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(oid)))fail(400,'Objeto inválido.')
+  const bytes=execFileSync('git',['cat-file','--batch'],{...options,encoding:null,input:unique.join('\n')+'\n'})
   let start=0
-  for(const [,oid,path] of files) {
+  for(const oid of unique) {
     const end=bytes.indexOf(10,start)
     const [id,type,size]=bytes.toString('ascii',start,end).split(' ')
     if(id!==oid || type!=='blob' || !Number.isSafeInteger(+size)) fail(409,'Revisa los archivos de Git.')
-    entries.set(path,bytes.toString('utf8',end+1,end+1+Number(size)))
+    entries.set(oid,bytes.toString('utf8',end+1,end+1+Number(size)))
     start=end+2+Number(size)
   }
   return entries
@@ -201,8 +207,25 @@ export function withIndexes(changes,committed) {
   return pending
 }
 
-export function transaction(changes,message,{auto=true,expected}={}) {
+// The editor and each MCP client are separate processes sharing the same working tree.
+export function lockNotebook(){
+  const path=git('rev-parse','--git-path','folio-write.lock').trim()
+  const owner=process.pid+' '+randomUUID()
+  try {writeFileSync(path,owner,{flag:'wx'})}
+  catch(e){
+    if(e.code!=='EEXIST')throw e
+    throw Object.assign(Error('Hay otra escritura en curso en este cuaderno. Revisa el bloqueo folio-write.lock si persiste.'),
+      {status:409,code:'BUSY'})
+  }
+  return ()=>{if(stat(path)&&readFileSync(path,'utf8')===owner)unlinkSync(path)}
+}
+export function transaction(changes,message,settings={}) {
   if(!changes.size) return 0
+  const release=lockNotebook()
+  try{return commitChanges(changes,message,settings)}
+  finally{release()}
+}
+function commitChanges(changes,message,{auto=true,expected,onCommit}) {
   const branch=git('branch','--show-current').trim()
   if(!branch) fail(409,'Selecciona una rama antes de guardar.')
   const head=git('rev-parse','HEAD').trim()
@@ -236,7 +259,6 @@ export function transaction(changes,message,{auto=true,expected}={}) {
     if(git('rev-parse','HEAD').trim()!==head || (expected&&git('branch','--show-current').trim()!==branch))
       fail(409,'La rama cambió mientras guardabas.')
     scoped(['commit','--only','-m',message],written)
-    return written.length
   } catch(e) {
     if(added.length) scoped(['reset','-q',head],added)
     for(const path of written) {
@@ -247,6 +269,8 @@ export function transaction(changes,message,{auto=true,expected}={}) {
     }
     throw e
   }
+  if(onCommit)onCommit(git('rev-parse','HEAD').trim())
+  return written.length
 }
 export function preview() {
   const head=git('rev-parse','HEAD').trim()

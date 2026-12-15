@@ -12,7 +12,7 @@ import {serialize} from '../web/blocks.js'
 
 test('Relaciones entre páginas y cálculos tras clonar',{skip:!process.env.FOLIO_PW,timeout:240000},async t=>{
   const cwd=mkdtempSync(join(tmpdir(),'folio-'))
-  for(const f of ['server.js','sync.js','notebook.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
+  for(const f of ['server.js','sync.js','notebook.js','contributions.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
   mkdirSync(join(cwd,'notes'))
   const source=newDatabase('Lanzamiento')
   source.schema.view='board'

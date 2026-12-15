@@ -2,6 +2,13 @@
 
 Estas instrucciones se aplican cuando el usuario pide consultar o modificar el cuaderno. Las tareas de desarrollo del programa tienen su propio alcance.
 
+## Aportes de agentes
+
+- Si tu acceso es por las [herramientas MCP de Folio](docs/APORTES.md), consulta `folio_contract`. Respeta su proyecto y sus operaciones. La posibilidad de leer una fuente externa y el permiso para compartir sus datos son independientes.
+- Aporta únicamente los datos breves o las referencias opacas autorizadas por el usuario. Omite archivos, mensajes completos, datos de acceso y enlaces firmados. Identifica la entidad, la fuente, la fecha real de consulta y la revisión. Si careces de versión, utiliza un identificador de observación.
+- Usa `folio_propose_contribution` solo si el usuario autorizó el registro y el acceso permite proponer. Un borrador no implica aprobación humana. Cuando una operación falle, respeta sus límites. No recurras a otra vía de escritura para eludirlos.
+- Distingue una referencia pendiente de lectura de los datos observados. Conserva las discrepancias y cita cada ficha por su ruta y revisión. Para corregir un aporte, conserva el anterior y registra la nueva observación. Evita editar directamente `x-folio.aporte` o la ficha generada.
+
 ## Consultas
 
 - Usa el repositorio privado y la rama indicados por su propietario. Si no sabes cuál es, pregunta antes de escribir. No crees otro repositorio.

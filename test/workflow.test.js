@@ -67,7 +67,7 @@ test('Una regla no puede saltarse los bloqueos ni dejar escrituras parciales',()
 })
 test('Subtareas, bloqueos, automatización y deshacer en Chromium',{skip:!process.env.FOLIO_PW,timeout:240000},async t=>{
   const cwd=mkdtempSync(join(tmpdir(),'folio-workflow-'))
-  for(const f of ['server.js','sync.js','notebook.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
+  for(const f of ['server.js','sync.js','notebook.js','contributions.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(cwd,f),{recursive:true})
   mkdirSync(join(cwd,'notes'))
   const db=sample()
   writeFileSync(join(cwd,'notes/inicio.md'),'# Inicio\n\n'+serialize(db)+'\n')
