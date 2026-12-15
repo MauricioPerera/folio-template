@@ -1,0 +1,276 @@
+import http from 'node:http'
+import {sync} from './sync.js'
+import {inspectSetup,identityNotice} from './setup.js'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createReadStream } from 'node:fs'
+import { mkdtemp, unlink, rmdir, stat } from 'node:fs/promises'
+import { pipeline } from 'node:stream/promises'
+import { readFileSync, existsSync, lstatSync, mkdirSync } from 'node:fs'
+import {scan,describe,preview,maintain,refreshManaged,transaction,read,pathOf,git,hash,fail} from './notebook.js'
+import {validId,assetPrefix,parseNote,recordChange} from './web/okf.js'
+import { fileURLToPath } from 'node:url'
+
+process.chdir(fileURLToPath(new URL('.', import.meta.url)))
+function page(id, text) {
+  if (text === null) fail(404, 'Página inexistente.')
+  return {id, text, rev:hash(text)}
+}
+const assetName=/^[a-f0-9]{64}\.[a-z0-9]{1,10}$/
+const imageTypes={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',avif:'image/avif'}
+function assetFolder() {
+  if(!existsSync('assets')) mkdirSync('assets')
+  if(!lstatSync('assets').isDirectory()) fail(400,'Carpeta de adjuntos inválida.')
+}
+function checkNote(text,id) {
+  if(!validId(id) || typeof text!=='string') fail(400,'Página inválida.')
+  if(text.length>2000000) fail(413,'Página demasiado grande.')
+  let note
+  try {note=parseNote(text,id)} catch {fail(400,'Revisa el encabezado YAML de la página.')}
+  if(!note.okf && (note.yaml!==null || !note.hasTitle)) fail(400,'Falta el tipo OKF o el título de página.')
+  return note
+}
+function save({id,text,rev,asset,assisted}) {
+  const note=checkNote(text,id)
+  const path=pathOf(id)
+  const old=read(path)
+  if((old===null?null:hash(old))!==rev) fail(409,'La página cambió fuera de Folio. Copia tu texto antes de recargar.')
+  if(old===text) return page(id,text)
+  const previous=old===null?null:checkNote(old,id)
+  if(previous?.okf && !note.okf) fail(400,'No se puede quitar el encabezado OKF al guardar.')
+  if(note.okf) text=recordChange(text,id,previous,assisted===true)
+  const pending=new Map([[path,text]])
+  if(asset) {
+    if(typeof asset.name!=='string' || !assetName.test(asset.name) || typeof asset.data!=='string' ||
+      !text.includes(']('+assetPrefix(id)+asset.name+')')) fail(400,'Adjunto inválido.')
+    const bytes=Buffer.from(asset.data,'base64')
+    if(bytes.length>10*1024*1024 || hash(bytes)!==asset.name.split('.')[0]) fail(400,'Revisa el tamaño o contenido del archivo.')
+    assetFolder()
+    const file='assets/'+asset.name
+    if(existsSync(file)) {
+      if(!lstatSync(file).isFile() || hash(readFileSync(file))!==hash(bytes) || !git('ls-files','--',file).trim() ||
+        git('status','--porcelain','--',file).trim()) fail(409,'Hay cambios externos en el adjunto.')
+    } else pending.set(file,bytes)
+  }
+  const verb=old===null?'Crear ':assisted===true?'Aplicar propuesta en ':'Editar '
+  transaction(pending,verb+(note.heading||id).replace(/[\0\r\n]/g,' ').slice(0,80))
+  return page(id,text)
+}
+function importBatch({pages,assets=[]}) {
+  if(!Array.isArray(pages) || !pages.length || !Array.isArray(assets) || pages.length+assets.length>250)
+    fail(400,'Selecciona entre 1 y 250 páginas y adjuntos en total.')
+  if(!git('branch','--show-current').trim()) fail(409,'Selecciona una rama antes de importar.')
+  const pending=new Map()
+  for(const {id,text} of pages) {
+    checkNote(text,id)
+    const path=pathOf(id)
+    if(read(path)!==null || pending.has(path)) fail(409,'La importación requiere identificadores nuevos.')
+    pending.set(path,Buffer.from(text))
+  }
+  if(assets.length) assetFolder()
+  for(const {name,data} of assets) {
+    if(typeof name!=='string' || !assetName.test(name) || typeof data!=='string' ||
+       !pages.some(p=>p.text.includes(assetPrefix(p.id)+name))) fail(400,'Referencia de adjunto inválida.')
+    const bytes=Buffer.from(data,'base64')
+    if(bytes.length>10*1024*1024 || hash(bytes)!==name.split('.')[0]) fail(400,'Adjunto inválido o mayor de 10 MiB.')
+    const path='assets/'+name
+    if(!existsSync(path)) pending.set(path,bytes)
+    else if(!lstatSync(path).isFile() || !readFileSync(path).equals(bytes) || !git('ls-files','--',path).trim() ||
+      git('status','--porcelain','--',path).trim()) fail(409,'El adjunto existente tiene cambios externos.')
+  }
+  transaction(pending,'Importar '+pages.length+' páginas en Folio')
+  return pages.map(p=>page(p.id,p.text))
+}
+const files = {'/':'index.html','/app.js':'app.js','/blocks.js':'blocks.js','/style.css':'style.css','/cover.svg':'cover.svg'}
+files['/fflate.js']='vendor/fflate/umd/index.js'
+for(const name of ['okf.js','knowledge.js','knowledge.css','vendor/yaml/yaml.js','vendor/marked/marked.js','transfer.js','formats.js','transfer.css','sync-ui.js']) files['/'+name]=name
+files['/preview.js']='preview.js'
+files['/views.js']='views.js'
+files['/workflow.js']='workflow.js'
+files['/workflow-ui.js']='workflow-ui.js'
+files['/views.css']='views.css'
+for(const file of ['database.js','database-ui.js','database.css','calculations.js']) files['/'+file]=file
+for(const lib of ['katex','mermaid']) files['/'+lib+'.js']='vendor/'+lib+'/dist/'+lib+'.min.js'
+for(const name of ['mobile.css','folio.webmanifest','icon.svg']) files['/'+name]=name
+const mime = {html:'text/html',js:'text/javascript',css:'text/css',svg:'image/svg+xml',webmanifest:'application/manifest+json'}
+async function backup(res){
+  const branch=git('branch','--show-current').trim()
+  if(!branch || git('rev-parse','--is-shallow-repository').trim()!=='false')
+    fail(409,'Para crear una copia completa, abre una rama de un clon con todo el historial.')
+  const dir=await mkdtemp(join(tmpdir(),'folio-backup-'))
+  const file=join(dir,'folio.bundle')
+  try {
+    const run=promisify(execFile)
+    await run('git',['bundle','create',file,'HEAD','refs/heads/'+branch],{windowsHide:true})
+    await run('git',['bundle','verify',file],{windowsHide:true})
+    const {size}=await stat(file)
+    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':size,
+      'Content-Disposition':'attachment; filename="folio.bundle"','Cache-Control':'no-store'})
+    await pipeline(createReadStream(file),res)
+  } catch {
+    if(res.headersSent) res.destroy()
+    else fail(500,'No se pudo crear la copia. Comprueba Git y el espacio disponible.')
+  } finally {
+    await unlink(file).catch(()=>{})
+    await rmdir(dir).catch(()=>{})
+  }
+}
+files['/assistant.js']='assistant.js'
+files['/assistant.css']='assistant.css'
+function provider(){
+  const model=process.env.FOLIO_AI_MODEL?.trim()
+  if(!model) return null
+  let url
+  try {url=new URL(process.env.FOLIO_AI_URL || 'http://127.0.0.1:11434/v1/chat/completions')}
+  catch {fail(400,'Revisa FOLIO_AI_URL.')}
+  const loopback=['127.0.0.1','localhost','[::1]'].includes(url.hostname)
+  if(url.username||url.password||url.hash||url.search||
+    !(url.protocol==='https:' || (loopback && url.protocol==='http:')))
+    fail(400,'Utiliza una URL HTTPS o un servidor local, sin credenciales ni parámetros.')
+  return {model,url}
+}
+async function ask({messages,model,origin},res){
+  const config=provider()
+  if(!config || config.model!==model || config.url.origin!==origin)
+    fail(409,'La configuración del asistente cambió. Abre de nuevo el panel.')
+  if(!Array.isArray(messages)||!messages.length||messages.length>19||messages.length%2===0||
+    !messages.every((m,i)=>m?.role===(i%2?'assistant':'user')&&typeof m.content==='string'&&m.content.trim())||
+    messages.reduce((sum,m)=>sum+m.content.length,0)>48000)
+    fail(400,'Revisa el texto o reinicia la conversación. El límite es de 48 000 caracteres y 10 consultas.')
+  const headers={'Content-Type':'application/json'}
+  if(process.env.FOLIO_AI_KEY) headers.Authorization='Bearer '+process.env.FOLIO_AI_KEY
+  const controller=new AbortController()
+  res.once('close',()=>controller.abort())
+  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(120000)])
+  try {
+    const response=await fetch(config.url,{method:'POST',headers,signal,redirect:'error',
+      body:JSON.stringify({model,stream:false,messages:messages.map(({role,content})=>({role,content}))})})
+    if(!response.ok) {
+      await response.body?.cancel()
+      fail(502,'El proveedor respondió con HTTP '+response.status+'. Revisa el modelo y la configuración.')
+    }
+    const chunks=[]
+    let size=0
+    for await(const part of response.body){
+      size+=part.length
+      if(size>2000000) fail(502,'Respuesta demasiado grande.')
+      chunks.push(part)
+    }
+    const reply=JSON.parse(Buffer.concat(chunks).toString()).choices?.[0]?.message?.content
+    if(typeof reply!=='string'||!reply.trim()||reply.length>32000)
+      fail(502,'El modelo no devolvió texto utilizable. Prueba con una petición más breve.')
+    return {reply:reply.trim()}
+  } catch(e){
+    if(e.status===502) throw e
+    fail(502,signal.aborted?'Se interrumpió la consulta.':'No se pudo consultar al modelo. Revisa el servidor y la URL de Chat Completions.')
+  }
+}
+let syncing=false
+const server = http.createServer(async (req,res) => {
+  const host = '127.0.0.1:' + server.address().port
+  const json = (data,status=200) => {
+    res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'})
+    res.end(JSON.stringify(data))
+  }
+  try {
+    if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== 'http://'+host)) fail(403,'Origen inválido.')
+    const {pathname,searchParams:q} = new URL(req.url,'http://'+host)
+    if (req.method === 'POST' && ['/api/okf','/api/save','/api/import','/api/sync','/api/backup','/api/assistant'].includes(pathname)) {
+      if (req.headers.origin !== 'http://'+host || req.headers['content-type'] !== 'application/json') fail(403,'Solicitud inválida.')
+      let body = ''
+      req.setEncoding('utf8')
+      for await (const chunk of req) {
+        body += chunk
+        if (body.length > (pathname==='/api/import'?64000000:20000000)) fail(413,'Página o adjunto demasiado grande.')
+      }
+      if(pathname==='/api/assistant') return json(await ask(JSON.parse(body),res))
+      if(syncing) fail(409,'Hay una sincronización en curso. Vuelve a intentarlo al terminar.')
+      if(!setup.identity && ['/api/save','/api/import','/api/okf'].includes(pathname)) {
+        setup=inspectSetup()
+        if(!setup.identity) fail(409,identityNotice)
+      }
+      if(pathname==='/api/okf') return json(maintain(JSON.parse(body)))
+      if(pathname==='/api/backup') return await backup(res)
+      if(pathname==='/api/sync'){
+        syncing=true
+        try {
+          const result=await sync(JSON.parse(body))
+          if(result.applied) {
+            try {result.indexed=refreshManaged()} catch {result.indexWarning=true}
+          }
+          return json(result)
+        } finally {syncing=false}
+      }
+      return json(pathname==='/api/import'?importBatch(JSON.parse(body)):save(JSON.parse(body)))
+    }
+    if (req.method !== 'GET') fail(405,'Método inválido.')
+    if(pathname==='/api/setup') {
+      setup=inspectSetup()
+      return json({setup:[...setup.errors,...setup.warnings]})
+    }
+    if(pathname==='/api/assistant'){
+      const config=provider()
+      return json(config?{model:config.model,origin:config.url.origin}:{})
+    }
+    if(pathname.startsWith('/assets/') && assetName.test(pathname.slice(8))) {
+      const file=pathname.slice(1)
+      if(!existsSync(file) || !lstatSync('assets').isDirectory() || !lstatSync(file).isFile()) fail(404,'Adjunto no disponible.')
+      const type=imageTypes[file.split('.').at(-1)]
+      res.writeHead(200,{'Content-Type':type || 'application/octet-stream','Content-Disposition':type?'inline':'attachment','X-Content-Type-Options':'nosniff'})
+      return res.end(readFileSync(file))
+    }
+    if (Object.hasOwn(files,pathname)) {
+      const file = files[pathname]
+      res.writeHead(200,{'Content-Type':mime[file.split('.')[1]]+'; charset=utf-8','Cache-Control':'no-store'})
+      return res.end(readFileSync('web/'+file))
+    }
+    if(pathname==='/api/okf') return json(preview().summary)
+    if(pathname==='/api/pages') {
+      if(setup.warnings.length) setup=inspectSetup()
+      const {entries,skipped}=scan()
+      const {notes,enabled,managed,warnings}=describe(entries,skipped)
+      const pages=[...notes.keys()].map(id=>page(id,entries.get(pathOf(id))))
+      return json({pages,enabled,managed,warnings,setup:setup.warnings,branch:git('branch','--show-current').trim()})
+    }
+    const id = q.get('id')
+    if (!validId(id)) fail(400,'Página inválida.')
+    const path = pathOf(id)
+    if (pathname === '/api/history') {
+      const log = git('log','-50','--format=%H %at','--',path).trim()
+      return json(log ? log.split('\n').map(line=>line.split(' ')) : [])
+    }
+    const commit = q.get('commit')
+    if (pathname === '/api/version' && commit && /^[a-f0-9]{40,64}$/.test(commit))
+      return json(page(id,git('show',commit+':'+path)))
+    fail(404,'Ruta desconocida.')
+  } catch(e) {
+    const expected=Number.isInteger(e.status) && e.status>=400 && e.status<=599
+    if(!expected) console.error(e.message)
+    json({error:expected?e.message:'No se pudo completar la operación. Revisa Git y la terminal.'},expected?e.status:500)
+  }
+})
+let setup=inspectSetup()
+if(setup.errors.length) {
+  for(const line of setup.errors) console.error('Folio · '+line)
+  process.exit(1)
+}
+for(const line of setup.warnings) console.warn('Folio · '+line)
+const port=Number(process.env.PORT??4317)
+if(!Number.isInteger(port) || port<0 || port>65535) {
+  console.error('Folio · Elige un puerto entre 1 y 65535 o usa PORT=0 para elegir uno libre.')
+  process.exit(1)
+}
+let alternate=false
+server.on('error',e=>{
+  if(e.code==='EADDRINUSE' && process.env.PORT===undefined && !alternate) {
+    alternate=true
+    console.warn('Folio · El puerto 4317 está ocupado. Este cuaderno usará otro puerto local.')
+    return server.listen(0,'127.0.0.1')
+  }
+  console.error('Folio · No se pudo iniciar en ese puerto. Prueba con PORT=0.')
+  process.exitCode=1
+})
+server.once('listening',()=>console.log('Folio → http://127.0.0.1:'+server.address().port))
+server.listen(port,'127.0.0.1')

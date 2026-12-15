@@ -1,0 +1,103 @@
+.db{min-width:0;width:100%;margin:15px 0 22px;font:14px/1.45 system-ui;color:#393934}
+.db select,.dbDialog select{font:inherit;border:1px solid var(--line);border-radius:6px;padding:7px;background:#fffefa;max-width:100%;color:inherit}
+.dbLine,.dbTabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dbHeading{margin:0 0 15px}
+.dbHeading input{font:bold 25px Georgia,serif;flex:1;min-width:110px}
+.dbCount{color:#77756b;font-size:12px;font-variant-numeric:tabular-nums}
+.row .db button,.dbDialog button{position:static;opacity:1;padding:7px 10px;font:500 13px system-ui;justify-content:center}
+.row .db .dbPrimary,.dbDialog .dbPrimary{color:white;background:#a74a28;border:1px solid #923b21;font-weight:600}
+.row .db .dbPrimary:hover,.dbDialog .dbPrimary:hover{background:#863a20}
+.dbBar{gap:2px;padding-bottom:11px}
+.dbTabs{background:#f0efe8;gap:0;padding:3px;border-radius:8px;margin-right:auto}
+.row .dbTabs button{padding:6px 13px}
+.dbTabs [aria-pressed=true]{background:#fffefa;color:#823e24;box-shadow:0 1px 3px #2e251d20}
+.dbBar select{font-size:13px;color:#655e50;max-width:165px}
+.dbChips{padding:0 0 10px}
+.row .dbChips button{color:#714227;background:#f5ecdf;padding:4px 9px;max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.dbScroll{max-width:100%;overflow:auto;border-radius:9px}
+.dbGrid{width:100%;border:1px solid var(--line);border-collapse:separate;border-spacing:0;border-radius:9px;overflow:hidden}
+.dbGrid td,.dbGrid th{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:0;min-width:146px}
+.dbGrid tr:last-child td{border-bottom:none}
+.dbGrid tr>:last-child{border-right:none}
+.dbGrid tr>:first-child{min-width:32px;width:32px}
+.dbGrid tr>:nth-child(2){min-width:210px;width:40%}
+.dbGrid th{background:#f6f5ef;text-align:left}
+.row .dbGrid th button{width:100%;justify-content:flex-start;border-radius:0;padding:9px 12px;font-weight:600}
+.dbSymbol{color:#88887d;font:13px Georgia}
+.dbGrid input:not([type=checkbox]){display:block;padding:10px 12px;font-size:14px}
+.dbGrid input[type=checkbox]{margin:8px 12px;vertical-align:middle}
+.dbGrid td:focus-within{box-shadow:inset 0 0 0 1px #af704c}
+.dbGrid tr:hover td{background:#f8f7f2}
+.dbEmpty button{width:100%;margin-top:6px;border:1px dashed #dedacf}
+.dbHint{font-size:13px;color:#975134;margin:0 0 9px}
+[data-tone]{--tint:#efeee9;--ink:#625f56}
+[data-tone="0"]{--tint:#f1e6d8;--ink:#875326}
+[data-tone="1"]{--tint:#e4edf6;--ink:#375b84}
+[data-tone="2"]{--tint:#e2efe5;--ink:#306149}
+[data-tone="3"]{--tint:#eee5f5;--ink:#6a4b88}
+[data-tone="4"]{--tint:#f7e3df;--ink:#903e38}
+.db select[data-tone]{background:var(--tint);color:var(--ink);font-size:12px;font-weight:600;padding:4px 6px;border:none;max-width:calc(100% - 14px)}
+.dbGrid select{margin:6px 8px}
+.dbLanes{display:flex;align-items:stretch;gap:12px}
+.dbLane{flex:1 0 225px;min-height:140px;min-width:0;background:#f6f5f0;border-radius:10px;padding:10px;box-shadow:inset 0 3px var(--tint)}
+.dbLane.over{box-shadow:inset 0 0 0 2px var(--ink)}
+.dbLane .dbLine{margin-bottom:8px;gap:7px;flex-wrap:nowrap}
+.dbLane strong{font-size:12px;background:var(--tint);color:var(--ink);border-radius:6px;padding:4px 9px;overflow-wrap:anywhere}
+.row .dbLane .dbLine button{margin-left:auto;font-size:18px;padding:2px 7px}
+.dbCard{padding:12px 13px;background:#fffefa;border:1px solid #e9e6df;border-radius:8px;box-shadow:0 1px 2px #3428040a;margin:0 0 9px;cursor:grab}
+.dbCard:active{cursor:grabbing}
+.row .dbCardTitle{text-align:left;justify-content:flex-start;width:100%;font-size:15px;font-weight:600;white-space:normal;overflow-wrap:anywhere;color:#36342e;padding:0 0 5px}
+.row .dbCardTitle:hover{color:var(--accent);background:none}
+.dbDetail{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin:5px 0;overflow-wrap:anywhere}
+.dbDetail span:last-child{color:#45463f;text-align:right}
+.dbCard select{margin-top:9px}
+.row .dbQuick{width:100%;color:var(--ink);justify-content:flex-start}
+.dbDialog{width:min(430px,93vw)}
+.dbDialog form,.dbBody,.dbField{display:grid;gap:15px;min-width:0}
+.dbDialog form{grid-template-columns:100%}
+.dbField{gap:6px;font-size:13px;color:#5f5d56;overflow-wrap:anywhere}
+.dbField input:not([type=checkbox]),.dbField select{padding:10px;border:1px solid #dedbd2;border-radius:7px;background:white;color:#302f2b;font-size:14px;width:100%}
+.dbField input:focus,.dbField select:focus{outline:2px solid #bf8564;outline-offset:1px}
+.dbDialog .dbClose{margin-left:auto;font-size:22px;padding:3px 9px}
+.dbError,.dbDialog .dbDanger{font-size:13px;color:#a54426}
+.dbError:empty{display:none}
+@media(max-width:600px){.dbBar{gap:1px}.dbTabs{margin-right:10px}.row .dbBar button{padding:7px}.dbHeading input{font-size:21px}.dbLane{flex-basis:82%}.dbBar select{max-width:140px}.dbDialog{padding:16px}}
+.dbCheckList{border:1px solid var(--line);border-radius:8px;min-width:0;max-height:210px;overflow:auto;padding:8px}
+.dbCheckList legend{font-size:13px;color:#5f5d56;padding:0 5px}
+.dbCheckList label{display:flex;align-items:center;gap:9px;padding:5px 7px;cursor:pointer;font-size:14px;overflow-wrap:anywhere}
+.dbCheckList label:hover{background:#f5f1e8}
+.dbCheckList input[type=checkbox]{margin:0}
+.dbTokens{display:flex;flex-wrap:wrap;gap:6px}
+.dbTokens button,.row .db .dbLinks{background:#eef3ef;color:#366451;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.row .db .dbLinks{margin:5px 9px;max-width:235px;min-width:115px;justify-content:flex-start;font-size:12px}
+.dbDialog .dbHelp{white-space:normal;margin:0;line-height:1.6}
+.dbResult{display:block;padding:9px 12px;font-variant-numeric:tabular-nums;text-align:right;color:#385749;background:#f7f8f3}
+.db .dbInvalid,.row .db .dbLinks.dbInvalid{color:#a44229;background:#fbefe7;font-size:12px}
+.dbBody:empty{display:none}
+.taskPanel{font-size:13px;min-width:0;padding:10px 12px;background:#f8f7f2;border-radius:8px;border:1px solid var(--line)}
+.taskPanel summary{cursor:pointer;color:#60594c;font-weight:600}
+.taskPanel .dbField,.taskPanel .dbCheckList{margin-top:11px}
+.taskPanel .dbCheckList{background:#fffefa;max-height:165px}
+.taskPanel .dbCheckList small{max-width:40%;text-overflow:ellipsis;overflow:hidden}
+.taskInfo{display:block;font-size:12px;line-height:1.4;padding:0 0 6px;color:#46725f;overflow-wrap:anywhere}
+.dbGrid .taskInfo{padding:0 12px 8px}
+.taskBlocked{color:#985123}
+.dbDialog .addRule{border:1px dashed #bcb7aa;color:#7d4429;background:#fcfaf5}
+.dbDialog .addRule:hover{background:#f4eade}
+.flowDialog{width:min(495px,93vw)}
+.ruleStack{display:grid;gap:12px}
+.ruleStack:empty{display:none}
+.ruleBox{display:grid;gap:10px;padding:13px;background:#f6f5ee;border:1px solid var(--line);border-radius:9px;min-width:0}
+.ruleBox .dbLine strong{font:600 13px system-ui;color:#456a57}
+.ruleBox .dbDanger{margin-left:auto}
+.ruleBox .dbLine input{margin:0}
+.ruleBox>select{font-size:14px;padding:9px;background:white}
+.ruleBox:has(.dbLine input:not(:checked)){background:#eeede9}
+.ruleBox:has(.dbLine input:not(:checked)) .dbLine strong{color:#888}
+.dbDialog form>.dbLine:last-child{position:sticky;bottom:-22px;background:#fffefa;padding:10px 0;border-top:1px solid var(--line)}
+.flowDialog .ruleBox{grid-template-columns:1fr 1fr;align-items:end}
+.flowDialog .ruleBox>.dbLine{grid-column:1/-1}
+.flowDialog .ruleBox>select{min-width:0;width:100%}
+.flowDialog .ruleBox>select[hidden]+label{grid-column:1}
+.flowDialog .ruleValue{min-width:0}
+@media(max-width:600px){.flowDialog .ruleBox{grid-template-columns:1fr}.dbDialog form>.dbLine:last-child{bottom:-16px}}

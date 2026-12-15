@@ -1,0 +1,129 @@
+export function syncPanel(api,add){
+  const dialog=add('dialog',document.body)
+  dialog.className='transfer syncPanel'
+  dialog.onclose=()=>dialog.remove()
+  const header=add('div',dialog)
+  header.className='transferLine'
+  add('strong',header,'Sincronizar con Git')
+  const close=add('button',header,'×',()=>dialog.close())
+  close.className='transferClose'
+  close.setAttribute('aria-label','Cerrar')
+  const body=add('div',dialog)
+  body.setAttribute('aria-live','polite')
+  dialog.oncancel=e=>{if(close.disabled)e.preventDefault()}
+  const button=(label,fn)=>add('button',body,label,fn)
+  function primary(label,fn){
+    const b=button(label,fn)
+    b.className='transferMain'
+    return b
+  }
+  async function request(action,s={},choices={}){
+    if(close.disabled)return
+    close.disabled=true
+    body.replaceChildren()
+    dialog.classList.remove('wideSync')
+    add('p',body,{status:'Leyendo Git local…',compare:'Comparando con '+s.target+'…',apply:'Integrando cambios…',push:'Enviando historial…'}[action])
+    try {
+      const {head,key,branch,remote,target}=s
+      const data=await api('sync',{action,head,key,branch,remote,target,choices})
+      body.replaceChildren()
+      if(data.applied){
+        if(data.indexWarning) {
+          add('p',body,'Se recibieron las notas. Revisa los índices en Mapa y revisión antes de enviar cambios.').className='transferError'
+          primary('Abrir el cuaderno',()=>location.reload())
+          close.onclick=()=>location.reload()
+          dialog.oncancel=()=>location.reload()
+        } else location.reload()
+        return
+      }
+      if(data.sent){
+        add('h3',body,'Historial enviado a '+target+'/'+branch)
+        button('Cerrar',()=>dialog.close())
+      } else render(data)
+    } catch(e){
+      body.replaceChildren()
+      add('p',body,e.message).className='transferError'
+      button('Revisar estado local',()=>request('status'))
+    } finally {close.disabled=false}
+  }
+  function render(s){
+    const {branch,configured,dirty,destination,remote,ahead,behind,conflicts,paths,target,targets}=s
+    add('h3',body,branch+'  ·  '+(configured?destination:'Solo en este equipo'))
+    if(!configured){
+      add('p',body,'Cada edición se guarda en Git local. Si clonaste tu repositorio privado, comprueba origin. Si empezaste con un ZIP, conecta aquí ese mismo repositorio una vez inicializado Git.')
+      add('pre',body,'git remote add origin https://github.com/USUARIO/REPOSITORIO.git')
+      button('Revisar configuración',()=>request('status'))
+      return
+    }
+    if(targets.length>1){
+      const label=add('label',body,'Remoto')
+      const select=add('select',label)
+      for(const name of targets) add('option',select,name).value=name
+      select.value=target
+      select.onchange=()=>request('status',{target:select.value})
+    }
+    if(s.blocked || dirty){
+      add('p',body,s.blocked || 'Hay cambios sin confirmar o una operación de Git en curso. Revisa git status en la terminal antes de continuar.')
+      button('Revisar estado local',()=>request('status',{target}))
+      return
+    }
+    if(remote===undefined){
+      add('p',body,'Compara esta rama con '+target+'/'+branch+'. La consulta descarga el historial necesario y mantiene tus archivos intactos.')
+      primary('Comparar con '+target,()=>request('compare',s))
+      return
+    }
+    if(!ahead&&!behind){
+      add('p',body,'Ambas copias están al día.')
+      button('Volver a comparar',()=>request('compare',s))
+      return
+    }
+    add('div',body,'↑ '+ahead+' por enviar     ↓ '+behind+' por recibir').className='syncCounts'
+    if(!behind){
+      if(!remote) add('p',body,'Se creará la rama '+branch+' en '+target+'.')
+      add('p',body,'Se enviará el historial completo de la rama, incluidos archivos del proyecto, notas eliminadas y versiones anteriores. Comprueba el destino y su privacidad antes de enviar.')
+      const confirm=add('label',body)
+      const check=add('input',confirm)
+      check.type='checkbox'
+      confirm.append(' Confirmo el envío a '+target+'/'+branch)
+      const send=primary('Enviar a '+target,()=>request('push',s))
+      send.disabled=true
+      check.onchange=()=>send.disabled=!check.checked
+      return
+    }
+    add('p',body,ahead?'Hay cambios en ambos equipos. Folio creará un commit de integración local. El envío se hace por separado.':'Se actualizará la rama local y se recargará el cuaderno.')
+    if(paths.length){
+      add('p',body,'Los índices administrados que cambien se actualizarán en Git local. Puedes enviarlos después.')
+      const list=add('details',body)
+      add('summary',list,'Archivos afectados ('+paths.length+')')
+      const ul=add('ul',list)
+      paths.forEach(p=>add('li',ul,p))
+    }
+    const choices={}
+    if(conflicts.length){
+      dialog.classList.add('wideSync')
+      add('h3',body,'Elige una versión por página')
+      add('p',body,'La selección sustituye la página completa. Ambas versiones se conservan en el historial de Git.')
+      for(const c of conflicts){
+        add('h3',body,c.path)
+        const grid=add('div',body)
+        grid.className='syncGrid'
+        for(const side of ['local','remote']){
+          const label=add('label',grid)
+          const radio=add('input',label)
+          radio.type='radio'
+          radio.name=c.path
+          label.append(side==='local'?' Este equipo':' Remoto')
+          add('pre',label,c[side])
+          radio.onchange=()=>{
+            choices[c.path]=side
+            apply.disabled=Object.keys(choices).length!==conflicts.length
+          }
+        }
+      }
+    }
+    const apply=primary(ahead?'Integrar en este equipo':'Recibir cambios',()=>request('apply',s,choices))
+    apply.disabled=!!conflicts.length
+  }
+  dialog.showModal()
+  request('status')
+}

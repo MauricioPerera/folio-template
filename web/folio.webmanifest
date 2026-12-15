@@ -1,0 +1,11 @@
+{
+  "name": "Folio · Cuaderno local",
+  "short_name": "Folio",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fffefa",
+  "theme_color": "#fffefa",
+  "icons": [{"src":"/icon.svg","type":"image/svg+xml","sizes":"any","purpose":"any maskable"}]
+}

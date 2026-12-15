@@ -1,0 +1,75 @@
+# Folio
+
+Un cuaderno en español para escribir en Markdown, organizar proyectos y recuperar cualquier versión con Git. Funciona sin conexión en tu navegador. El editor, las notas y el historial viven en **un solo repositorio tuyo**.
+
+**[Crear mi cuaderno en GitHub](https://github.com/MauricioPerera/folio-template/generate)** · Elige **Private** en el formulario. Si ya tienes una copia, abre su carpeta y ejecuta `npm start`.
+
+![Folio con el tablero de lectura y tres libros de ejemplo](docs/portada.png)
+
+## Empieza
+
+1. Si es tu primer cuaderno, en [la plantilla de Folio](https://github.com/MauricioPerera/folio-template), pulsa **Use this template → Create a new repository**. Elige un nombre, marca **Private** y crea el repositorio. Si prefieres trabajar sin GitHub, puedes [empezar desde un ZIP](#solo-en-este-equipo).
+2. Instala [Node.js](https://nodejs.org/) 22 o posterior y [Git](https://git-scm.com/downloads). Recomendamos Git 2.38 o posterior. Abre la terminal y sustituye `TU_USUARIO/TU_CUADERNO` por el nombre de **tu copia privada**.
+
+```sh
+git clone https://github.com/TU_USUARIO/TU_CUADERNO.git mi-folio
+cd mi-folio
+npm run doctor
+npm start
+```
+
+Abre la dirección que imprime la terminal. Marca una tarea en **Mi primer cuaderno** y espera a ver **Guardado en Git**. Abre **Historial** para consultar la versión anterior.
+
+Folio incluye las bibliotecas que utiliza. Puedes omitir `npm install`. Si Git necesita un autor, `npm run doctor` muestra cómo configurarlo solo en esa copia. Para cerrar el servidor pulsa Ctrl+C. Para volver a abrirlo ejecuta `npm start` dentro de `mi-folio`.
+
+<details>
+<summary>Crear la copia privada con GitHub CLI</summary>
+
+Si ya tienes [GitHub CLI](https://cli.github.com/manual/gh_repo_create) conectado a tu cuenta, puedes crear y clonar tu cuaderno en un solo paso. Usa esta opción en lugar del formulario de GitHub.
+
+```sh
+gh repo create mi-folio --private --template MauricioPerera/folio-template --clone
+cd mi-folio
+npm run doctor
+npm start
+```
+
+</details>
+
+## Qué puedes hacer
+
+| Prueba | Dónde empezar |
+| --- | --- |
+| Escribir con bloques, tareas, tablas, archivos, fórmulas y diagramas | Pulsa `/` en una línea vacía. [Guía del editor](docs/GUIA.md#uso) |
+| Organizar libros, proyectos o tareas | Mueve una tarjeta en **Plan de lectura** y cambia a **Tabla**. [Vistas y relaciones](docs/GUIA.md#bases-de-datos) |
+| Reutilizar una estructura | Elige **Nueva página → Reunión**. [Páginas y plantillas](docs/GUIA.md#organiza-tu-cuaderno) |
+| Explorar enlaces, fuentes y próximas revisiones | Abre **Mapa y revisión** y selecciona **Faro de Niebla**. [Formato OKF](docs/OKF.md) |
+| Traer notas o guardar una copia con historial | Abre **Importar y exportar**. [Formatos y copias de respaldo](docs/GUIA.md#importar-y-exportar) |
+
+## GitHub y Dot
+
+**Guardado en Git** significa que la revisión está en este equipo. En **Sincronizar**, comprueba el destino, compara y confirma el envío cuando quieras. Git comparte el historial de la rama, incluidos títulos, adjuntos y versiones anteriores. Verifica que el repositorio siga siendo privado antes de enviar datos personales.
+
+Con una conexión de GitHub en la nube, Dot puede consultar los commits enviados y editar notas si tiene permiso. Empieza con el ejemplo ficticio de **Faro de Niebla**. Al volver al equipo compara y recibe los cambios en **Sincronizar**.
+
+[Guía de Dot](docs/DOT.md) · [Instrucciones para agentes](AGENTS.md) · [Sincronizar entre equipos](docs/GUIA.md#sincronización-opcional) · [Android con Termux](docs/GUIA.md#android-con-termux)
+
+## Solo en este equipo
+
+Descarga el [ZIP de la plantilla](https://github.com/MauricioPerera/folio-template/archive/refs/heads/main.zip), descomprímelo y abre una terminal en la carpeta que contiene `package.json`. Con Git y un autor configurado, ejecuta estos comandos una sola vez para iniciar el historial.
+
+```sh
+git init -b main
+git add .
+git commit -m "Iniciar mi cuaderno"
+npm run doctor
+npm start
+```
+
+Si Git solicita una identidad, configura `git config --local user.name "Autor local"` y `git config --local user.email "folio@example.invalid"` en esa carpeta antes de repetir el commit. Puedes sustituir esos datos por los tuyos. El servidor solo escucha en `127.0.0.1`. Por defecto usa el puerto 4317 y elige otro si está ocupado.
+
+## Proyecto
+
+Versión candidata **0.2.0-rc.2** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
+
+[Manual completo](docs/GUIA.md) · [Comparación con Offidia](docs/PARIDAD.md) · [Plan de desarrollo](ROADMAP.md) · [Cómo contribuir](CONTRIBUTING.md) · [Preparar una distribución limpia](docs/PUBLICAR.md)

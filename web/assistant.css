@@ -1,0 +1,35 @@
+#assistant{color:#914223}
+.assistant{width:min(620px,94vw);max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+.assistant p,.assistant summary{overflow-wrap:anywhere}
+.assistant .transferLine{position:sticky;top:-1px;z-index:1;background:#fffefa;box-shadow:0 -24px #fffefa}
+.assistant .aiInput{padding:10px;background:#f6f4ee;color:inherit}
+.assistant .aiInput summary{font-weight:600;color:#854323}
+.assistant label{display:block;margin:15px 0 6px;font-size:13px;font-weight:600}
+.assistant textarea,.assistant select{box-sizing:border-box;display:block;width:100%;padding:10px 12px;margin-top:6px;font:400 15px/1.5 system-ui;background:white;border:1px solid #dedbd1;border-radius:8px;color:inherit}
+.assistant textarea{overflow:auto;resize:vertical;min-height:72px;max-height:35dvh}
+.assistant textarea:focus,.assistant select:focus{outline:2px solid #bc7050}
+.assistant .aiButtons{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
+.assistant .aiButtons button:not(.transferMain){font-size:13px;background:#f3f1ea;white-space:normal}
+.assistant .aiHistory:not(:empty){max-height:28dvh;overflow:auto}
+.assistant .aiHistory details{background:#f4f2ec;color:#514c44;margin:4px 0}
+.assistant pre{font:14px/1.5 system-ui}
+.assistant h3+pre{background:#ebf3e9;color:#28523b;border-left:3px solid #587b59}
+.assistant .transferMain{white-space:normal}
+@media(max-width:760px),(pointer:coarse) and (max-width:960px){
+  #assistant span:last-child{display:none}
+  .assistant textarea,.assistant select{font-size:16px}
+}
+@media(max-width:370px){header button,#history{min-width:35px}#status{padding-inline:2px;gap:3px}}
+.assistant .transferTabs button{white-space:normal}
+.assistant .aiFind{background:white;border:1px solid var(--line);border-radius:8px;padding:11px;font-size:16px}
+.assistant .aiList{max-height:28dvh;overflow:auto;margin-top:8px}
+.assistant .aiList label,.assistant .aiChange label{display:flex;align-items:center;gap:10px;margin:0;padding:9px 5px;cursor:pointer;overflow-wrap:anywhere}
+.assistant .aiList label{border-bottom:1px solid var(--line)}
+.assistant .aiList span{display:block;white-space:pre-wrap;font-weight:400;min-width:0}
+.assistant .aiList strong{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.assistant .aiList label:has(:checked){background:#f5ece4}
+.assistant .aiChange{border-bottom:1px solid var(--line);padding:5px 0 15px}
+.assistant .aiBefore{padding:9px 12px;white-space:pre-wrap;overflow-wrap:anywhere;color:#754733;background:#f9f1e9;border-radius:7px}
+.assistant .aiChange textarea{min-height:48px}
+.assistant .aiChange:has(:checked) textarea{background:#f0f7ef;border-color:#729a79}
+.assistant .aiApply{margin-top:14px}

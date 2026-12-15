@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="theme-color" content="#fffefa">
+<link rel="manifest" href="/folio.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>Folio · Cuaderno local</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/database.css">
+<link rel="stylesheet" href="/views.css">
+<link rel="stylesheet" href="/transfer.css">
+<link rel="stylesheet" href="/mobile.css">
+<link rel="stylesheet" href="/assistant.css">
+<link rel="stylesheet" href="/knowledge.css">
+<body>
+<button id="shade" aria-label="Volver al editor" tabindex="-1"></button>
+<aside id="sidebar">
+  <div class="brand"><i></i>Folio<button id="hidePanel" aria-label="Cerrar panel" data-icon="close"></button></div>
+  <label class="search"><span data-icon="search"></span><input id="search" type="search" placeholder="Buscar notas" aria-label="Buscar notas"><kbd>Ctrl K</kbd></label>
+  <div class="caption">PÁGINAS <button id="new" title="Nueva página" data-icon="plus"></button></div>
+  <nav></nav>
+  <button id="create"><span data-icon="plus"></span>Nueva página</button>
+  <button id="knowledge"><span data-icon="network"></span>Mapa y revisión</button>
+  <button id="transfer"><span data-icon="transfer"></span>Importar y exportar</button>
+  <button id="sync"><span data-icon="sync"></span>Sincronizar</button>
+  <button id="trash"><span data-icon="trash"></span>Papelera <small id="count"></small></button>
+  <footer><span data-icon="branch"></span><span id="branch"></span><small>Git local</small></footer>
+</aside>
+<main>
+  <header><button id="toggle" title="Panel lateral" aria-controls="sidebar" data-icon="panel"></button><span class="crumb">Cuaderno　/</span><b id="current"></b>
+  <button id="status" title="Guardar ahora"></button>
+  <button id="assistant" title="Asistente" aria-label="Asistente"><span data-icon="assistant"></span><span>Asistente</span></button>
+  <button id="history" aria-label="Historial"><span data-icon="clock"></span><span>Historial</span></button>
+  <button id="star" title="Añadir a favoritos" data-icon="star"></button>
+  <button id="more" title="Opciones de página" data-icon="more"></button></header>
+  <div id="setupNotice" role="status" hidden></div>
+  <div id="error" role="alert" hidden></div>
+  <article hidden>
+    <img alt="" src="/cover.svg">
+    <div id="trail"></div>
+    <input id="title" aria-label="Título" placeholder="Sin título">
+    <button id="properties" aria-label="Propiedades y fuentes" hidden></button>
+    <div id="tools" role="toolbar" aria-label="Formato e inserción">
+      <button data-wrap="**" title="Negrita (Ctrl+B)"><strong>B</strong></button>
+      <button data-wrap="*" title="Cursiva (Ctrl+I)"><em>I</em></button>
+      <button data-wrap="~~" title="Tachado"><s>S</s></button>
+      <button data-wrap="==" title="Resaltar"><mark>A</mark></button>
+      <button data-wrap="`" title="Código en línea">&lt;/&gt;</button>
+      <span></span>
+      <button id="table" title="Insertar tabla"><span data-icon="grid"></span>Tabla</button>
+      <button id="fence" title="Insertar código"><span data-icon="code"></span>Código</button>
+      <button id="attach" title="Insertar imagen o archivo"><span data-icon="clip"></span>Adjuntar</button>
+      <button id="insert" title="Más bloques"><span data-icon="plus"></span>Insertar</button>
+      <input type="file" hidden id="file">
+    </div>
+    <div id="blocks"></div>
+    <div class="actions">
+      <button id="add"><span data-icon="plus"></span>Añadir bloque</button>
+      <button id="child"><span data-icon="child"></span>Subpágina</button>
+      <button id="link"><span data-icon="link"></span>Enlazar</button>
+      <button id="undo" title="Deshacer (Ctrl+Z)" aria-label="Deshacer">↶</button>
+      <button id="redo" title="Rehacer (Ctrl+Y)" aria-label="Rehacer">↷</button>
+    </div>
+    <section id="related"></section>
+  </article>
+</main>
+<dialog><form method="dialog"><strong>Historial de Git</strong><button data-icon="close" aria-label="Cerrar"></button></form><div id="versions"></div><pre></pre><button id="restore" hidden>Restaurar como nuevo commit</button></dialog>
+<dialog id="picker"><form method="dialog"><strong></strong><button data-icon="close" aria-label="Cerrar"></button></form><div></div></dialog>
+<script src="/fflate.js"></script>
+<script type="module" src="/app.js"></script>
+</body></html>

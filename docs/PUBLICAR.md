@@ -1,0 +1,46 @@
+# Preparar la plantilla de GitHub
+
+Esta guía es para quien mantiene una distribución de Folio. Quien usa la plantilla trabaja en una sola copia privada. No regeneres la plantilla para sincronizar notas. Para escribir tus notas, sigue [Empieza](../README.md#empieza).
+
+El cuaderno de trabajo puede tener notas privadas en commits antiguos, incluso si hoy su papelera está vacía. Genera un repositorio independiente y publica únicamente la carpeta **plantilla** que resulte del proceso. El botón **Descargar .bundle** del editor crea una copia personal con historial y resulta inapropiado para distribuir una plantilla.
+
+## Generación local
+
+Desde el repositorio de desarrollo con Node.js 22 o posterior y Git, confirma los cambios de código, documentación y ejemplos. Revisa los archivos y capturas de la lista de [scripts/template-files.mjs](../scripts/template-files.mjs). Cada archivo de la lista se distribuye tal como está en el último commit.
+
+```sh
+npm run template
+npm run check:template
+```
+
+La salida predeterminada es una carpeta hermana llamada `folio-0.2.0-rc.2`. Si existe, el generador se detiene. Puedes indicar otra ruta nueva fuera del repositorio con `npm run template -- ../otra-candidata` y verificarla con `npm run check:template -- ../otra-candidata`.
+
+| Salida | Uso |
+| --- | --- |
+| `plantilla/` | Repositorio independiente en main con un commit inicial, sin remoto, con cuatro notas de ejemplo y dos índices OKF. |
+| `folio-0.2.0-rc.2.bundle` | Copia clonable de esa rama limpia. Prueba con `git clone folio-0.2.0-rc.2.bundle mi-folio` y luego `cd mi-folio`. Para desvincular el archivo ejecuta `git remote remove origin` en ese clon. |
+| `folio-0.2.0-rc.2.zip` | Archivos de la plantilla sin historial. Tras descomprimir, desde la carpeta folio ejecuta `git init -b main`, `git add .` y `git commit -m "Iniciar Folio"`. |
+| `SHA256SUMS` | Huellas de las dos descargas para comprobar la integridad de esta generación. |
+
+La comprobación revisa las dos huellas, contrasta el ZIP y un clon temporal del bundle con la lista de distribución, las cuatro notas de ejemplo y sus índices. También ejecuta el diagnóstico, inicia el servidor en un puerto libre y guarda y restaura una edición. El repositorio generado queda intacto. Prueba también `npm test` en la plantilla y revisa [la cobertura funcional](PARIDAD.md).
+
+## Primera publicación
+
+1. Revisa dentro de **plantilla** los resultados de `git status`, `git log --all --oneline`, `git ls-files` y `git remote -v`. Debe haber un solo commit y ningún remoto. Comprueba también el contenido de las capturas.
+2. Crea un repositorio vacío en GitHub. Para publicarlo, ejecuta desde **plantilla** los comandos siguientes tras sustituir la URL.
+
+```sh
+git remote add origin https://github.com/USUARIO/REPOSITORIO.git
+git push -u origin main
+```
+
+3. En GitHub activa **Settings → Template repository** con una cuenta administradora. Consulta la [guía de GitHub](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-template-repository).
+4. Si distribuyes la plantilla, comprueba que **Use this template** esté disponible para los destinatarios previstos. Una copia privada de trabajo debe permanecer privada y separada de cualquier distribución posterior.
+
+## Actualizaciones posteriores
+
+En una publicación posterior, usa un clon limpio del repositorio público. Revisa las diferencias entre ese clon y la nueva distribución, confirma los cambios previstos en la rama pública y conserva su historial. Evita sobrescribir la rama con el commit inicial de una generación nueva.
+
+Las copias creadas con la plantilla son independientes. Actualiza el editor de una copia privada por separado y respalda su historial antes de cambiar archivos. Conserva sus notas, índices y adjuntos.
+
+El generador y el verificador operan localmente. Ninguno configura GitHub ni ejecuta un envío.
