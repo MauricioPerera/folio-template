@@ -23,6 +23,8 @@ test('Dos equipos con origin, integración y conflictos sin sobrescribir cambios
   }
   mkdirSync(join(a,'notes'),{recursive:true})
   for(const f of ['server.js','sync.js','notebook.js','contributions.js','setup.js','package.json','web','.gitattributes']) cpSync(f,join(a,f),{recursive:true})
+  mkdirSync(join(a,'scripts'))
+  for(const file of ['update-engine.mjs','release.mjs'])cpSync('scripts/'+file,join(a,'scripts',file))
   git(a,'init','-q','-b','main')
   config(a)
   git(a,'add','.')
@@ -37,6 +39,10 @@ test('Dos equipos con origin, integración y conflictos sin sobrescribir cambios
     assert.equal(res.status,expected,data.error)
     return data
   }
+  const update=body=>fetch(url+'/api/updates',{method:'POST',headers:{origin:url,'Content-Type':'application/json'},body:JSON.stringify(body)})
+  for(const payload of [{action:'apply'},{action:'undo',confirm:'invalid'},{action:'review',directory:root},{action:'review',source:'invalid'}])
+    assert.equal((await update(payload)).status,400)
+  assert.deepEqual(await (await update({action:'undo'})).json(),{status:'unavailable'})
   const compare=async()=>call('compare',await call('status'))
   assert.equal((await call('status')).configured,false)
   git(root,'init','-q','--bare','-b','main',origin)
@@ -82,6 +88,19 @@ test('Dos equipos con origin, integración y conflictos sin sobrescribir cambios
     const tab=await browser.newPage({locale:'es-MX'})
     tab.setDefaultTimeout(25000)
     await tab.goto(url)
+    for(const [lang,menu,undo,missing] of [
+      ['es','Actualizaciones de Folio','Revisar vuelta atrás','No hay una actualización que deshacer en este equipo.'],
+      ['pt','Atualizações do Folio','Revisar reversão','Não há atualização para desfazer neste computador.'],
+      ['en','Folio updates','Review rollback','There is no update to undo on this computer.']
+    ]){
+      await tab.goto(url+'/?lang='+lang)
+      await tab.click('#sync')
+      await tab.getByText(menu,{exact:true}).click()
+      await tab.getByText(undo,{exact:true}).click()
+      await tab.getByText(missing,{exact:true}).waitFor()
+      await tab.keyboard.press('Escape')
+    }
+    await tab.goto(url+'/?lang=es')
     const open=async()=>{
       await tab.click('#sync')
       await tab.getByText('Comparar con origin',{exact:true}).click()

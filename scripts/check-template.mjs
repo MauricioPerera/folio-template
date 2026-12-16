@@ -49,7 +49,7 @@ try {
   const editor=unzipSync(readFileSync(join(out,name+'-editor.zip')))
   assert.deepEqual(Object.keys(editor).filter(p=>!p.endsWith('/')).sort(),editorFiles.map(p=>'folio/'+p).sort())
   for(const path of editorFiles){
-    assert.match(path,/^(?:web\/|(?:setup|server|sync|notebook|contributions)\.js$|LICENSE$|package\.json$|scripts\/(?:doctor|okf|mcp|links)\.mjs$)/)
+    assert.match(path,/^(?:web\/|(?:setup|server|sync|notebook|contributions)\.js$|LICENSE$|package\.json$|scripts\/(?:doctor|okf|mcp|links|actualizar|release|update-engine)\.mjs$)/)
     assert.ok(snapshot.get(path).equals(editor['folio/'+path]),'Actualización distinta en '+path)
   }
   assert.deepEqual(Object.keys(zip).filter(key=>!key.endsWith('/')).sort(),paths.map(path=>'folio/'+path))

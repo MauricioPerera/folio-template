@@ -5,7 +5,7 @@ export function syncPanel(api,add){
   dialog.onclose=()=>dialog.remove()
   const header=add('div',dialog)
   header.className='transferLine'
-  add('strong',header,i18n('Sincronizar con Git'))
+  const title=add('strong',header,i18n('Sincronizar con Git'))
   const close=add('button',header,'×',()=>dialog.close())
   close.className='transferClose'
   close.setAttribute('aria-label',i18n('Cerrar'))
@@ -18,8 +18,53 @@ export function syncPanel(api,add){
     b.className='transferMain'
     return b
   }
+  async function updates(action){
+    if(close.disabled)return
+    close.disabled=true
+    title.textContent=i18n('Actualizaciones de Folio')
+    body.replaceChildren()
+    dialog.classList.remove('wideSync')
+    if(action){
+      add('p',body,i18n('Comprobando el programa…'))
+      const data=await api('updates',{action}).catch(()=>({status:'error'}))
+      body.replaceChildren()
+      const {status,from,to,changes,preserve,blocked,plan}=data
+      if(from)add('h3',body,from+' → '+to)
+      const labels={error:i18n('No se pudo verificar la versión. Revisa la conexión y la firma del paquete.'),
+        unavailable:i18n('No hay una actualización que deshacer en este equipo.'),
+        current:i18n('El programa está al día.'),
+        ready:i18n('Plan listo. Tus notas y el historial se conservan.'),
+        blocked:i18n('Hay cambios que requieren revisión. Tus archivos siguen intactos.')}
+      const line=add('p',body,labels[status])
+      if(status==='error'||status==='blocked')line.className='transferError'
+      if(changes){
+        const rows=[...blocked.map(b=>i18n('Revisar')+' · '+(b.path||b.reason)),
+          ...preserve.map(p=>i18n('Conservar')+' · '+p),
+          ...changes.map(c=>({replace:i18n('Sustituir'),add:i18n('Añadir'),remove:i18n('Retirar')})[c.action]+' · '+c.path)]
+        if(rows.length)add('pre',body,rows.join('\n'))
+      }
+      if(status==='ready'&&/^[a-f0-9]{64}$/.test(plan)){
+        add('p',body,i18n('Guarda el trabajo, detén el servidor y ejecuta este comando en el cuaderno. Folio vuelve a comprobar el plan y verifica la copia antes de cambiar el programa.'))
+        const command='npm run actualizar -- '+(action==='undo'?'volver':'aplicar')+' '+plan
+        add('pre',body,command)
+        if(navigator.clipboard){
+          const copy=primary(i18n('Copiar comando'),async()=>{
+            try{await navigator.clipboard.writeText(command);copy.textContent=i18n('Copiado')}
+            catch{copy.textContent=i18n('Selecciona el comando para copiarlo.')}
+          })
+        }
+      }
+    }else{
+      add('p',body,i18n('Revisa el programa o recupera la versión anterior sin perder las fichas posteriores. La consulta de versiones descarga un catálogo firmado desde folio.automators.work.'))
+    }
+    close.disabled=false
+    button(i18n('Revisar actualización'),()=>updates('review'))
+    button(i18n('Revisar vuelta atrás'),()=>updates('undo'))
+    button(i18n('Volver a Git'),()=>request('status'))
+  }
   async function request(action,s={},choices={}){
     if(close.disabled)return
+    title.textContent=i18n('Sincronizar con Git')
     close.disabled=true
     body.replaceChildren()
     dialog.classList.remove('wideSync')
@@ -50,6 +95,7 @@ export function syncPanel(api,add){
   function render(s){
     const {branch,configured,dirty,destination,remote,ahead,behind,conflicts,paths,target,targets}=s
     add('h3',body,branch+'  ·  '+(configured?i18n(destination):i18n('Solo en este equipo')))
+    if(remote===undefined)button(i18n('Actualizaciones de Folio'),()=>updates())
     if(!configured){
       add('p',body,i18n('Cada edición se guarda en Git local. Si clonaste tu repositorio privado, comprueba origin. Si empezaste con un ZIP, conecta aquí ese mismo repositorio una vez inicializado Git.'))
       add('pre',body,i18n('git remote add origin https://github.com/USUARIO/REPOSITORIO.git'))

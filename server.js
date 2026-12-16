@@ -312,7 +312,7 @@ const server = http.createServer(async (req,res) => {
       res.writeHead(409,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'})
       return res.end('Este enlace pertenece a otro cuaderno. Abre el editor correcto y vuelve a consultar la ficha en Folio.')
     }
-    if (req.method === 'POST' && ['/api/work','/api/decision','/api/okf','/api/save','/api/import','/api/sync','/api/backup','/api/assistant'].includes(pathname)) {
+    if (req.method === 'POST' && ['/api/work','/api/decision','/api/okf','/api/save','/api/import','/api/sync','/api/backup','/api/assistant','/api/updates'].includes(pathname)) {
       if (req.headers.origin !== 'http://'+host || req.headers['content-type'] !== 'application/json') fail(403,'Solicitud inválida.')
       let body = ''
       req.setEncoding('utf8')
@@ -322,6 +322,23 @@ const server = http.createServer(async (req,res) => {
       }
       if(pathname==='/api/assistant') return json(await ask(JSON.parse(body),res))
       if(syncing) fail(409,'Hay una sincronización en curso. Vuelve a intentarlo al terminar.')
+      if(pathname==='/api/updates'){
+        // The notebook can show a plan. It cannot install code, select a URL,
+        // change the destination or reuse a confirmation from the browser.
+        const query=JSON.parse(body)
+        if(!query||Object.keys(query).length!==1||!['review','undo'].includes(query.action))
+          fail(400,'Solicitud inválida.')
+        try{
+          const {maintenance}=await import('./scripts/update-engine.mjs')
+          const {from,to,status,changes,preserve,blocked,plan}=await maintenance({
+            directory:fileURLToPath(new URL('.',import.meta.url)),action:query.action
+          })
+          return json({from,to,status,plan,changes:changes.map(({path,action})=>({path,action})),
+            preserve:preserve.map(({path})=>path),blocked})
+        }catch(e){
+          return json({status:e.reason==='NO_UNDO'?'unavailable':'error'})
+        }
+      }
       if(!setup.identity && ['/api/work','/api/save','/api/import','/api/okf','/api/decision'].includes(pathname)) {
         setup=inspectSetup()
         if(!setup.identity) fail(409,identityNotice)

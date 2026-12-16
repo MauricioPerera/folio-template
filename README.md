@@ -44,7 +44,11 @@ npm start
 
 </details>
 
-## Prueba Folio 0.9
+## Actualizaciones de Folio 0.10
+
+Desde **Sincronizar con Git → Actualizaciones de Folio** puedes comprobar una versión firmada, detectar personalizaciones y preparar la vuelta atrás. Antes de instalar, Folio ensaya la recuperación del historial y limita el commit a los archivos del programa. [Actualizar una copia de 0.8 o 0.9](docs/ACTUALIZAR.md) · [Descargar solo el editor](https://folio.automators.work/descargas/folio-0.10.0-rc.1-editor.zip)
+
+## Prueba Folio 0.10
 
 Entra en **Proyectos** y elige **Faro de Niebla**. Puedes seguir estos pasos con las cuatro notas de ejemplo de tu copia. Si ya tienes un cuaderno, consulta [cómo actualizar el editor](docs/ACTUALIZAR.md).
 
@@ -116,6 +120,6 @@ Si Git solicita una identidad, configura `git config --local user.name "Autor lo
 
 ## Proyecto
 
-Versión candidata **0.9.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
+Versión candidata **0.10.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
 
 [Manual completo](docs/GUIA.md) · [Comparación con Offidia](docs/PARIDAD.md) · [Plan de desarrollo](ROADMAP.md) · [Cómo contribuir](CONTRIBUTING.md) · [Preparar una distribución limpia](docs/PUBLICAR.md)
