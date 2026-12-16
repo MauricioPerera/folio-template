@@ -49,7 +49,7 @@ Después de la instalación y el clonado puedes editar sin Internet. El teléfon
 - **Ctrl+K** busca títulos y contenido. **Ctrl+S** guarda al instante. En Mac también puedes usar Cmd.
 - **Ctrl+Mayús+K** abre **Preguntar a Folio**. Busca fragmentos con fuentes, reúne pendientes, consulta una base en lenguaje natural o guarda una decisión. [Recorrido con los ejemplos](CONSULTAS.md)
 - **Proyectos** reúne tareas, resultados, dependencias, documentos y cambios de Git. Desde una [página de proyecto](PROYECTOS.md) puedes preparar el informe semanal, procesar una reunión o revisar la vigencia de las fuentes. [Procedimientos y versiones](PROCEDIMIENTOS.md)
-- **Proyectos → Aportes** permite registrar datos o referencias, relacionar entidades, contrastar fuentes y revisar borradores. Abre **Conectar agente** para configurar el acceso local de solo lectura o permitir propuestas. [Aportes y herramientas MCP](APORTES.md)
+- **Proyectos → Aportes** permite registrar datos o referencias, relacionar entidades, contrastar fuentes y revisar borradores. Usa **Editar borrador** para corregir un dato y **Nueva observación** para registrar un cambio en la fuente. **Historial de la ficha** enlaza las revisiones. Abre **Conectar agente** para configurar el acceso local de solo lectura o permitir propuestas. [Aportes y herramientas MCP](APORTES.md)
 - Tras 1,8 segundos sin escribir, Folio intenta crear un commit local solo para la página modificada. El título forma parte del mensaje. Cada cambio de página espera al guardado.
 - **Historial** muestra hasta 50 revisiones por archivo. Restaurar crea otro commit sobre la rama actual. Puedes revisar el historial completo con `git log -p -- notes/inicio.md`.
 

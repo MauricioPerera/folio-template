@@ -8,6 +8,8 @@ En 0.6 el MCP añade [enlaces a las fichas](docs/APORTES.md#abrir-una-ficha-desd
 
 En 0.7 el [lector web privado](docs/APORTES.md#lector-privado-de-folio) del adaptador de Cloudflare abre la revisión citada, permite comparar los datos en esa revisión y muestra las versiones anteriores de la ficha. La revisión humana sigue en el editor.
 
+En 0.9 puedes [corregir borradores o registrar otra observación](docs/APORTES.md#corregir-una-ficha-o-registrar-otra-observación), comparar los datos antes de guardar y abrir revisiones de una ficha desde el editor local. El lector privado de Cloudflare admite edición desde el teléfono con permiso independiente. El MCP mantiene su alcance de lectura y propuestas de fichas nuevas.
+
 En 0.8 el [editor y el lector privado](docs/GUIA.md#idioma) funcionan en español, portugués de Brasil e inglés. Las consultas locales y los procedimientos de reunión aceptan los tres idiomas. Los identificadores, la estructura OKF y las revisiones de Git se conservan.
 
 | Etapa | Alcance | Criterio de entrega |
@@ -38,6 +40,7 @@ En 0.8 el [editor y el lector privado](docs/GUIA.md#idioma) funcionan en españo
 | 12a · Disponible | [Aportes de distintas fuentes](docs/APORTES.md) | Registrar datos, referencias y relaciones como borradores trazables de un proyecto en Git |
 | 12b · Disponible | Límites y permisos locales | Ofrecer solo lectura por defecto, exigir el alcance de proyecto y rechazar originales, excesos y cambios no autorizados |
 | 12c · Disponible | Herramientas MCP y revisión humana | Consultar observaciones, contrastar valores, citar fuentes y retomar cambios con un cursor de Git |
+| 12d · Disponible | Correcciones e historial por ficha | Comparar el antes y el después, revisar cambios concurrentes y enlazar versiones de Git |
 | 13 · Propuesta | Páginas de registro, búsqueda avanzada, migración de bases y vistas adicionales | Ver criterios de la auditoría |
 
 El formato OKF guarda el contenido y la procedencia en Markdown con YAML. El formato v1 guarda metadatos de página en un comentario Markdown opcional. Los bloques sincronizados se identifican por página y UUID. Queda por decidir cómo agrupar commits en sesiones largas. Antes de cada ampliación se añadirán ejemplos de migración y pruebas de lectura de cuadernos anteriores.

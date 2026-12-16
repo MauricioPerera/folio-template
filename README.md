@@ -44,19 +44,21 @@ npm start
 
 </details>
 
-## Prueba Folio 0.8
+## Prueba Folio 0.9
 
 Entra en **Proyectos** y elige **Faro de Niebla**. Puedes seguir estos pasos con las cuatro notas de ejemplo de tu copia. Si ya tienes un cuaderno, consulta [cómo actualizar el editor](docs/ACTUALIZAR.md).
 
 1. **Registra dos observaciones.** En **Aportes → Nuevo aporte**, elige **Pegar JSON → Correo**. Revisa los cambios y guarda el borrador en Git. Vuelve desde la ficha con **Ver aportes del proyecto** y repite con **Taller**.
 2. **Compara los plazos.** Una fuente indica 28 días y la otra 35 para la misma oferta. Pulsa **Preparar pregunta con fuentes** para revisar ambas citas. El ejemplo **Documento** permite registrar únicamente una referencia. Mientras no se lea, queda fuera de la comparación.
-3. **Conecta un agente si quieres.** En **Aportes → Conectar agente**, copia la configuración MCP local. El acceso inicial permite consultar los aportes y sus cambios. Puedes habilitar propuestas de borrador y exigir una referencia. [Herramientas, permisos y ejemplos](docs/APORTES.md)
+3. **Corrige una cifra.** En el borrador del correo pulsa **Editar borrador**. Cambia el plazo de 28 a 30. En **Revisar cambios** comprueba el valor actual y tu propuesta. Al pulsar **Guardar en Git** la diferencia con el taller baja de siete a cinco días.
+4. **Abre las dos versiones.** Vuelve a **Aportes → Historial de la ficha** para ver los dos plazos y abrir cada revisión. Si llegó otro correo o cambió la oferta, elige **Nueva observación** y conserva la anterior. [Cuándo corregir y cuándo añadir otra ficha](docs/APORTES.md#corregir-una-ficha-o-registrar-otra-observación)
+5. **Conecta un agente si quieres.** En **Aportes → Conectar agente**, copia la configuración MCP local. El acceso inicial permite consultar los aportes y sus cambios. Puedes habilitar propuestas de borrador y exigir una referencia. [Herramientas, permisos y ejemplos](docs/APORTES.md)
 
-![Dos fuentes discrepan sobre el plazo de una oferta y la tercera aporta una referencia](docs/aportes.png)
+![Revisión de una corrección en Folio. El plazo pasa de 28 a 30 días antes de guardarse en Git](docs/correccion.png)
 
 El MCP devuelve un [enlace para abrir cada ficha](docs/APORTES.md#abrir-una-ficha-desde-una-respuesta) en el editor local, en GitHub o en Cloudflare Artifacts. Cuando una ficha está pendiente de envío lo indica en la respuesta.
 
-Si tu instalación de Artifacts tiene activo el **lector privado de Folio**, toca el nombre de la fuente en la respuesta del agente. Puedes abrir la versión citada, comparar las fuentes y consultar el historial desde el teléfono. El lector solicita su propia sesión y funciona con la computadora apagada.
+Si tu instalación de Artifacts tiene activo el **lector privado de Folio**, toca el nombre de la fuente en la respuesta del agente. Puedes abrir la versión citada, comparar las fuentes y consultar el historial desde el teléfono. Con permiso de edición también puedes crear y corregir borradores desde el teléfono. El lector solicita su propia sesión y funciona con la computadora apagada. [Configurar Cloudflare](https://folio.automators.work/es/#movil)
 
 Folio desconoce qué otros servicios usa el agente. Acepta datos breves, referencias opacas y relaciones entre entidades. La interfaz de aportes rechaza los originales. El editor conserva sus funciones habituales de archivos. Los permisos directos de GitHub se administran por separado.
 
@@ -114,6 +116,6 @@ Si Git solicita una identidad, configura `git config --local user.name "Autor lo
 
 ## Proyecto
 
-Versión candidata **0.8.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
+Versión candidata **0.9.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
 
 [Manual completo](docs/GUIA.md) · [Comparación con Offidia](docs/PARIDAD.md) · [Plan de desarrollo](ROADMAP.md) · [Cómo contribuir](CONTRIBUTING.md) · [Preparar una distribución limpia](docs/PUBLICAR.md)

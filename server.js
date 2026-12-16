@@ -1,7 +1,7 @@
 import {selectLanguage} from './web/i18n.js'
 import http from 'node:http'
 import {sync} from './sync.js'
-import {activity,catalog,editorialChange} from './contributions.js'
+import {activity,catalog,editableDraft,editorialChange} from './contributions.js'
 import {lockNotebook} from './notebook.js'
 import {decisionText} from './web/decisions.js'
 import {notebookIndex} from './web/evidence.js'
@@ -122,7 +122,7 @@ function changesSince(index,key,since,lang){
   return {revisions,since:base,...projectChanges(index,key,previous,lang)}
 }
 function work(input){
-  const contribution=['contribution','review'].includes(input?.kind)
+  const contribution=['contribution','correction','review'].includes(input?.kind)
   if(!input||!['preview','save'].includes(input.action)||
     (contribution?!validId(input.project):!['project','procedure','run'].includes(input.kind)||!validId(input.id)))
     fail(400,'Propuesta inválida.')
@@ -138,7 +138,8 @@ function work(input){
   if(contribution){
     const change=editorialChange(committed,input,at)
     input.id=change.id
-    input.title=input.kind==='review'?(input.review==='verify'?'Verificar aporte':'Retirar aporte'):'Registrar aporte'
+    input.title=input.kind==='review'?(input.review==='verify'?'Verificar aporte':'Retirar aporte'):
+      input.kind==='correction'?'Corregir borrador':'Registrar aporte'
     if(input.kind==='contribution')input.rev=null
     updates.set(input.id,change.text)
     inputs.add({id:input.project})
@@ -165,7 +166,8 @@ function work(input){
     inputs=projectInputs(data)
     for(const t of data.project.config.tasks)inputs.add(indexAfter.graph.bases.get(t.base).doc)
   }
-  const pending=withIndexes(changes,committed)
+  // Corrections leave the title, status and path intact. Do not refresh unrelated indexes.
+  const pending=input.kind==='correction'?changes:withIndexes(changes,committed)
   for(const [path,value] of pending)if(committed.get(path)===value)pending.delete(path)
   const checked=new Set([...pending.keys(),...[...inputs].map(doc=>pathOf(doc.id))])
   for(const path of checked){
@@ -245,7 +247,7 @@ for(const name of ['evidence.js','query-view.js','decisions.js','workspace.js','
 files['/assistant.js']='assistant.js'
 files['/assistant.css']='assistant.css'
 for(const name of ['connections.js','projects.js','procedures.js','run.js','project-panel.js','procedure-panel.js','review-ui.js','projects.css'])files['/'+name]=name
-for(const name of ['contributions.js','contribution-panel.js','contributions.css','fact-display.js'])files['/'+name]=name
+for(const name of ['contributions.js','contribution-panel.js','draft-ui.js','contributions.css','fact-display.js'])files['/'+name]=name
 function provider(){
   const model=process.env.FOLIO_AI_MODEL?.trim()
   if(!model) return null
@@ -368,10 +370,27 @@ const server = http.createServer(async (req,res) => {
     if(pathname==='/api/okf') return json(preview().summary)
     if(pathname==='/api/contributions'){
       const head=git('rev-parse','HEAD').trim()
-      if(q.get('head')!==head)fail(409,'La revisión cambió. Vuelve a abrir el proyecto.')
-      const state=catalog(snapshot(head),q.get('project'))
-      if(q.has('activity'))return json(activity(state,head,{cursor:q.get('cursor')??undefined,limit:30}))
-      return json({records:[...state.records.values()],invalid:state.invalid,
+      const project=q.get('project')
+      if(!q.has('latest')&&q.get('head')!==head)fail(409,'La revisión cambió. Vuelve a abrir el proyecto.')
+      const state=catalog(snapshot(head),project)
+      const details=item=>({...item,editable:editableDraft(state,item)})
+      if(q.has('latest')){
+        const item=state.records.get(q.get('latest'))
+        if(!item)fail(404,'La ficha ya no está disponible.')
+        return json({head,branch:git('branch','--show-current').trim(),item:details(item)})
+      }
+      const cursor=q.get('cursor')??undefined
+      if(q.has('record')){
+        const single=q.get('record'),item=state.records.get(single)
+        if(!item)fail(404,'La ficha ya no está disponible.')
+        const data=activity(state,head,{single,cursor,limit:10,entidad:item.entidad,history:true})
+        const {notebookLinks}=await import('./scripts/links.mjs')
+        const links=notebookLinks(git('branch','--show-current').trim(),head,project)
+        for(const event of data.events)if(event.rev)Object.assign(event,links.resolve(event,event.commit))
+        return json(data)
+      }
+      if(q.has('activity'))return json(activity(state,head,{cursor,limit:30}))
+      return json({records:[...state.records.values()].map(details),invalid:state.invalid,
         script:fileURLToPath(new URL('./scripts/mcp.mjs',import.meta.url))})
     }
     if(pathname==='/api/project-changes'){

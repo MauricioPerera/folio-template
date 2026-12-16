@@ -39,8 +39,8 @@
 .apStatus.stable{background:#e8f2e8;color:#336142}
 .apStatus.deprecated{color:#7e462f}
 .apRecord .apRef{font:13px/1.5 ui-monospace,monospace;color:#385644;display:block;margin:5px 0}
-.apRecord>.wkLine:last-child{margin:5px 0 0;gap:4px 14px}
-.apRecord>.wkLine:last-child .pjLink,.workspace .apEdge,.apEvent .pjLink{font-size:13px}
+.apRecord .apActions{margin:5px 0 0;gap:4px 14px}
+.apRecord .apActions .pjLink,.workspace .apEdge,.apEvent .pjLink{font-size:13px}
 .workspace .apEdge{display:block;margin:5px 0 0;color:var(--leaf)}
 .apHistory{padding-top:8px}
 .apEvent{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 16px;align-items:center;border-bottom:1px solid var(--edge);padding:11px 0}
@@ -50,7 +50,48 @@
 .apEvent pre{grid-column:1/-1}
 .apEmpty{background:var(--sand);border-radius:12px;padding:21px;margin:18px 0}
 .apEmpty p:last-child{margin-bottom:0}
+.workspace .apEdit{font-weight:700}
+.workspace .apOrigin{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:3px 18px;margin:15px 0;padding:13px 16px;border-left:3px solid #9da892;background:var(--sand);border-radius:0 9px 9px 0}
+.apOrigin strong{font:600 20px/1.25 Georgia,serif}
+.apOrigin span,.apOrigin code{font-size:13px}
+.apOrigin span{justify-self:end;max-width:36ch;color:var(--leaf)}
+.apOrigin .apRef{grid-column:1/-1}
+.apConflict{margin:14px 0;padding:14px 16px;background:#fff6e9;color:#7c371b;border:1px solid #e9d1ae;border-radius:10px}
+.apConflict .wkSecondary{display:block;margin-top:12px}
+.apChanges{margin:16px 0;color:var(--ink)}
+.apChange+.apChange{margin-top:18px}
+.workspace .apChange h3{display:flex;align-items:baseline;gap:6px 12px;flex-wrap:wrap;margin:0 0 7px;font-size:16px}
+.apChange h3 code,.apChange h3 span{color:var(--sub);font-size:12px;font-weight:500}
+.apChange h3 span{margin-left:auto}
+.apPair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:12px}
+.apWas,.apNext{display:flex;gap:2px 6px;align-items:baseline;align-content:start;flex-wrap:wrap;min-width:0;border:1px solid var(--edge);border-radius:9px;padding:12px 16px;background:#fffefa}
+.apNext{background:#eff5ed;border-color:#cbdac9;color:#274e38}
+.apNext:only-child{grid-column:1/-1}
+.apArrow{font-size:22px;align-self:center;color:var(--sub)}
+.apValue{font:600 25px/1.3 Georgia,serif;font-variant-numeric:tabular-nums}
+.apUnit,.apLinkValue{font-size:15px}
+.apPair .wkHint,.apCondition{flex-basis:100%;font-size:13px}
+.apPair .wkMeta{font-size:11px;margin-left:auto;color:var(--sub)}
+.workspace .apTimeline{margin:2px 0 0}
+.apTimeline>summary{width:fit-content;font-size:13px;color:var(--leaf);padding:5px 0}
+.apVersion{margin:8px 0 10px;padding:12px 16px;background:var(--sand);border-radius:9px}
+.apVersion:first-child{background:#eff5ed}
+.apVersion code{font-size:12px;color:var(--sub)}
+.apVersion .apStatus{margin-left:auto;background:#fffefa}
+.apVersion .apData{font-size:14px}
+.apCitation{display:inline-block;margin:8px 12px 0 0;color:var(--leaf);font-size:13px;font-weight:600;text-underline-offset:3px}
+.apCitation:hover{color:#88401e}
 @media(max-width:650px){
+  .workspace .apOrigin{grid-template-columns:1fr;padding:11px 12px}
+  .apOrigin span{justify-self:start}
+  .apPair{gap:7px}
+  .apWas,.apNext,.apConflict,.apVersion{padding:10px}
+  .apPair .wkMeta{flex-basis:100%}
+  .apArrow{font-size:17px}
+  .apValue{font-size:21px}
+  .apUnit,.apLinkValue{font-size:14px}
+  .apRecord .apActions .pjLink,.apTimeline>summary,.apCitation{padding-block:9px}
+  .apForm input[type=datetime-local]{min-width:0;max-width:100%}
   .apSummary{grid-template-columns:repeat(2,minmax(0,1fr))}
   .apSummary>div{padding:10px;gap:5px}
   .apSummary strong{font-size:21px}
@@ -65,4 +106,13 @@
   .workspace .apFilters .wkField:first-child{flex-basis:100%}
   .apForm .apFields>.wkLine>.wkField{flex-basis:165px}
   .apForm .apFields>.wkLine>.wkField:has([type=datetime-local]){flex-basis:220px}
+}
+
+@media(max-width:410px){
+  .apPair{grid-template-columns:minmax(0,1fr)}
+  .apPair .apArrow{display:none}
+  .apPair .wkMeta{flex-basis:auto}
+  .apData{grid-template-columns:minmax(0,1fr)}
+  .apData>span{font-size:12px}
+  .apForm .apRow .wkField{flex-basis:100%}
 }

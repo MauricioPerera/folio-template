@@ -38,10 +38,12 @@ export function versions(parent,history,current){
 export function revisionLabel(history){
   return history.since.slice(0,8)+' · '+count(history.total,i18n('cambio'))+(history.total>history.changes.length?i18n(' · Primeros ')+history.changes.length:'')
 }
-function renderFile(parent,{path,text,before},expanded){
+function renderFile(parent,{path,text,before},expanded,record=false){
   const item=make(parent,'details','pjFile')
   item.open=expanded
-  make(item,'summary','',(before===null?i18n('Crear · '):i18n('Actualizar · '))+path)
+  const title=(before===null?i18n('Crear · '):i18n('Actualizar · '))+path
+  make(item,'summary','',record?i18n('Ver ficha en Markdown'):title)
+  if(record)make(item,'code','wkPath',title)
   if(before!==null){
     const old=make(item,'details','pjBefore')
     make(old,'summary','',i18n('Ver versión anterior'))
@@ -50,7 +52,17 @@ function renderFile(parent,{path,text,before},expanded){
   make(item,'pre','wkMarkdown',text).tabIndex=0
 }
 // Build an immutable request for both phases. An edit always requires another preview.
-export function reviewControls(panel,form,ctx,build,discard){
+export function reviewControls(panel,form,ctx,build,discard,hooks={}){
+  async function recover(e,input){
+    if(e.status!==409||!input||!hooks.conflict)return false
+    try{
+      if(!await hooks.conflict(input))return false
+      form.hidden=false
+      ctx.dirty(true)
+      panel.scrollTop=0
+      return true
+    }catch(cause){e.message=cause.message;return false}
+  }
   const error=alertBox(form)
   const actions=make(form,'div','wkLine pjButtons')
   form.addEventListener('input',()=>ctx.dirty(true))
@@ -62,9 +74,9 @@ export function reviewControls(panel,form,ctx,build,discard){
     preview.textContent=i18n('Preparando…')
     let input,proposal
     try{
-      input=structuredClone({...build(),head:ctx.head,branch:ctx.branch})
+      input=structuredClone({...build(),head:ctx.head,branch:ctx.branch,...hooks.snapshot?.()})
       proposal=await ctx.api('work',{...input,action:'preview'})
-    }catch(e){error.textContent=e.message;return}
+    }catch(e){if(!await recover(e,input))error.textContent=e.message;return}
     finally{
       ctx.busy(false)
       form.inert=false
@@ -76,8 +88,9 @@ export function reviewControls(panel,form,ctx,build,discard){
     make(box,'h2','',i18n('Revisar antes de guardar'))
     make(box,'p','wkHint',count(proposal.changes.length,i18n('archivo'))+i18n(' · Un commit local en ')+proposal.branch+' · '+proposal.head.slice(0,8))
     for(const msg of proposal.messages)make(box,'p','pjNotice',uiMessage(msg))
+    hooks.summary?.(box,input)
     const pages=proposal.changes.filter(f=>!f.path.endsWith('/index.md'))
-    for(const file of pages)renderFile(box,file,input.kind==='contribution'||file.path==='notes/'+input.id+'.md')
+    for(const file of pages)renderFile(box,file,!hooks.summary&&file.path==='notes/'+input.id+'.md',!!hooks.summary)
     for(const file of proposal.changes)if(!pages.includes(file))renderFile(box,file,false)
     const status=alertBox(box)
     const buttons=make(box,'div','wkLine pjButtons')
@@ -95,7 +108,8 @@ export function reviewControls(panel,form,ctx,build,discard){
         const {at,key}=proposal
         ctx.saved(await ctx.api('work',{...input,action:'save',at,key}))
       }catch(e){
-        status.textContent=e.message
+        if(await recover(e,input))box.remove()
+        else status.textContent=e.message
         save.textContent=i18n('Guardar en Git')
         box.inert=false
         ctx.busy(false)

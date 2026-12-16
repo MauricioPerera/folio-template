@@ -57,7 +57,30 @@ export function draft(state,input,by,at,requireReference=false){
   return {id,text}
 }
 
-// Only the human editor can preview and confirm a review. It never rewrites facts.
+// Editing a generated draft must preserve annotations, extra metadata and reviews.
+// Only a byte-for-byte reproducible draft can be safely replaced.
+export function editableDraft(state,item){
+  if(!item||item.status!=='draft'||item.trust!=='unverified'||!item.actor||!item.at)return false
+  return state.entries.get(pathOf(item.id))===contributionText(item,item.id,item.actor,item.at)
+}
+
+function correctDraft(state,item,aporte,at){
+  if(!editableDraft(state,item))error('REVIEW_REQUIRED',409)
+  const problem=validateContribution(aporte)
+  if(problem)error(problem)
+  const next=canonical(aporte)
+  if(noteId(next)!==item.id||JSON.stringify(next.origen)!==JSON.stringify(item.origen))
+    error('OUT_OF_SCOPE',403)
+  if(fingerprint(item)===fingerprint(next))
+    throw Object.assign(Error('No hay cambios para guardar.'),{status:400})
+  const text=contributionText(next,item.id,'human:local',at)
+  const saved=record(parseNote(text,item.id),item.id,text,state.project)
+  if(!saved||saved.status!=='draft'||saved.trust!=='unverified'||fingerprint(saved)!==fingerprint(next))
+    error('INVALID_CONTRIBUTION')
+  return {id:item.id,text}
+}
+
+// Corrections and reviews belong to the human editor. The MCP only calls draft().
 export function editorialChange(entries,input,at){
   const state=catalog(entries,input.project)
   if(input.kind==='contribution'){
@@ -68,6 +91,8 @@ export function editorialChange(entries,input,at){
   const {id,rev,review}=input
   const item=state.records.get(id)
   if(!item||item.rev!==rev||item.status==='deprecated')error('STALE_BASE',409)
+  if(input.kind==='correction')return correctDraft(state,item,input.aporte,at)
+  if(input.kind!=='review')error('INVALID_QUERY')
   const note=state.notes.get(id)
   if(review==='retire')return {id,text:patchNote(note,{status:'deprecated'})}
   if(review!=='verify'||item.status==='stable'&&item.trust==='human')error('INVALID_QUERY')
@@ -101,9 +126,9 @@ const cursorRE=/^([a-f0-9]{40}|[a-f0-9]{64})(?::([1-9][0-9]{0,8}))?$/
 const historyPath=/^:(\d+) (\d+) ([a-f0-9]+) ([a-f0-9]+) [AMDT]\tnotes\/(fuentes\/aporte-[a-f0-9]{64})\.md$/
 // --sparse keeps commits that did not touch any contribution, so a quiet project
 // can advance its cursor to HEAD. Each merge is compared with its first parent.
-function revisions(head){
+function revisions(head,single){
   const lines=git('log','--format=%H %ct','--first-parent','--full-history','--sparse','--diff-merges=first-parent',
-    '--raw','--no-abbrev','--no-renames',head,'--','notes/fuentes/aporte-*.md').split('\n')
+    '--raw','--no-abbrev','--no-renames',head,'--',single?pathOf(single):'notes/fuentes/aporte-*.md').split('\n')
   const commits=[]
   for(const line of lines){
     if(!line)continue
@@ -116,7 +141,7 @@ function revisions(head){
       commits.push({commit,at:new Date(+time*1000).toISOString(),changes:[]})
     }
   }
-  return commits.reverse()
+  return single?commits:commits.reverse()
 }
 function cursorStart(commits,cursor){
   if(cursor===undefined)return [0,0]
@@ -141,8 +166,10 @@ function eventKind(a,b){
 }
 // Events carry handles. History also returns structured versions still accessible now.
 // No author email, commit subject, arbitrary Markdown or unrelated path is exposed.
-export function activity(state,head,{cursor,limit=20,entidad,history=false}={}){
-  const commits=revisions(head)
+export function activity(state,head,{cursor,limit=20,entidad,history=false,single}={}){
+  // The editor pages a single file newest first. MCP history stays chronological.
+  if(single!==undefined&&!state.records.has(single))error('NOT_AVAILABLE',404)
+  const commits=revisions(head,single)
   const [start,skip]=cursorStart(commits,cursor)
   const events=[]
   for(let i=start;i<commits.length;i+=64){
@@ -157,6 +184,7 @@ export function activity(state,head,{cursor,limit=20,entidad,history=false}={}){
     for(const {commit,at,changes} of batch){
       let offset=0
       for(const {id,before,after} of changes){
+        if(single&&id!==single)continue
         const a=get(id,before),b=get(id,after),kind=eventKind(a,b)
         if(!kind)continue
         const active=state.records.has(id)

@@ -4,6 +4,7 @@ import {normalize} from './connections.js'
 import {messages,limits,validateContribution,sourceLabel,factLabel,discrepancies,bytes,isCode} from './contributions.js'
 import {make,button,field,select,alertBox,count} from './workspace-ui.js'
 import {reviewControls,checkbox} from './review-ui.js'
+import {parseValue,provenance,draftReview,recordHistory} from './draft-ui.js'
 
 const display=factDisplay(language)
 const date=value=>new Date(value).toLocaleString(localeTag,{dateStyle:'medium',timeStyle:'short'})
@@ -67,20 +68,33 @@ function sample(project,type){
   }
   return a
 }
-function entry(panel,ctx,p,back){
+function entry(panel,ctx,p,back,{edit,entity}={}){
   panel.replaceChildren()
   panel.scrollTop=0
   const form=make(panel,'div','apForm')
-  make(form,'h2','',i18n('Nuevo aporte'))
-  make(form,'p','wkHint',p.title+i18n(' · Hasta seis datos breves y seis relaciones por ficha. La referencia es opcional si hay datos. El original permanece fuera de Folio.'))
+  make(form,'h2','',edit?i18n('Editar borrador'):entity?i18n('Nueva observación'):i18n('Nuevo aporte'))
+  const notice=make(form,'div','apConflict')
+  notice.setAttribute('role','alert')
+  notice.hidden=true
+  const hooks=draftReview(ctx,notice,edit)
+  if(edit){
+    provenance(form,edit)
+    make(form,'p','wkHint',i18n('Corrige los datos y relaciones de esta ficha. Si cambió la fuente, registra una nueva observación.'))
+  }
+  if(!edit)make(form,'p','wkHint',p.title+i18n(' · Hasta seis datos breves y seis relaciones por ficha. La referencia es opcional si hay datos. El original permanece fuera de Folio.'))
   const mode=select(form,i18n('Entrada'),[['fields',i18n('Completar campos')],['json',i18n('Pegar JSON')]])
   const project=p.doc.id,boxes=make(form,'div','apFields')
-  const row=actions(boxes)
+  const metadata=make(boxes,'div')
+  metadata.hidden=mode.parentNode.hidden=!!edit
+  const row=actions(metadata)
   const entidad=codeField(row,i18n('Entidad'),'oferta-f42')
+  entidad.value=entity||''
+  entidad.readOnly=!!entity
   const tipo=codeField(row,i18n('Tipo de origen'),'taller')
   const clave=codeField(row,i18n('Clave del origen'),'orden42')
-  make(boxes,'p','wkHint',i18n('Usa identificadores breves con letras minúsculas sin acentos, números, puntos o guiones.'))
-  const origin=actions(boxes)
+  make(metadata,'p','wkHint',i18n('Para una anotación personal deja vacíos el tipo, la clave y la revisión del origen.'))
+  make(metadata,'p','wkHint',i18n('Usa identificadores breves con letras minúsculas sin acentos, números, puntos o guiones.'))
+  const origin=actions(metadata)
   const revision=codeField(origin,i18n('Revisión del origen'),i18n('Opcional'))
   const when=field(origin,i18n('Fecha de consulta local'))
   when.type='datetime-local'
@@ -89,8 +103,9 @@ function entry(panel,ctx,p,back){
   const ref=field(origin,i18n('Referencia opaca'))
   ref.placeholder='ref:archivo:obj42'
   ref.maxLength=85
-  make(boxes,'p','wkHint',i18n('Si la fuente carece de versión, deja la revisión vacía. Esta ficha tendrá su propio identificador de observación.'))
+  make(metadata,'p','wkHint',i18n('Si la fuente carece de versión, deja la revisión vacía. Esta ficha tendrá su propio identificador de observación.'))
   const observation=crypto.randomUUID()
+  const seed=observation.replaceAll('-','').slice(0,16)
   const facts=make(boxes,'div'),links=make(boxes,'div')
   const values=new Map(),edges=new Map()
   const more=actions(boxes)
@@ -102,37 +117,46 @@ function entry(panel,ctx,p,back){
     add.disabled=map.size>=5
     return item
   }
-  const addFact=button(more,i18n('+ Dato'),()=>{
+  const addFact=button(more,i18n('+ Dato'),()=>factRow(),'wkSecondary')
+  function factRow(data){
     const item=line(facts,values,addFact,i18n('Dato'))
     const top=actions(item)
     const campo=codeField(top,i18n('Campo'),'plazo')
     const type=select(top,i18n('Tipo de valor'),[['number',i18n('Número')],['text',i18n('Texto')]])
     const valor=field(top,i18n('Valor'))
-    valor.type='number'
-    valor.step='any'
     valor.maxLength=120
-    type.onchange=()=>{valor.type=type.value}
+    type.value=typeof data?.valor==='string'?'text':'number'
+    type.onchange=()=>{valor.inputMode=type.value==='number'?'decimal':'text'}
+    type.onchange()
     const bottom=actions(item)
     const unidad=field(bottom,i18n('Unidad'))
-    unidad.placeholder='días naturales'
+    unidad.placeholder=display.unit('días naturales',2)
     unidad.maxLength=32
     const condicion=field(bottom,i18n('Condición'))
-    condicion.placeholder='desde la aprobación'
+    condicion.placeholder=display.condition('desde la aprobación')
     condicion.maxLength=96
-    values.set(item,()=>({campo:campo.value,valor:type.value==='number'?valor.valueAsNumber:valor.value.trim(),
+    if(data){
+      campo.value=data.campo
+      valor.value=String(data.valor)
+      unidad.value=data.unidad||''
+      condicion.value=data.condicion||''
+    }
+    values.set(item,()=>({campo:campo.value,valor:parseValue(valor.value,type.value),
       ...(unidad.value.trim()?{unidad:unidad.value.trim()}:{}),...(condicion.value.trim()?{condicion:condicion.value.trim()}:{})}))
-    campo.focus()
-    ctx.dirty(true)
-  },'wkSecondary')
-  const addLink=button(more,i18n('+ Relación'),()=>{
+    if(!data){campo.focus();ctx.dirty(true)}
+  }
+  const addLink=button(more,i18n('+ Relación'),()=>edgeRow(),'wkSecondary')
+  function edgeRow(data){
     const item=line(links,edges,addLink,i18n('Relación'))
     const top=actions(item)
     const kind=codeField(top,i18n('Tipo de relación'),'producida-por')
     const dst=codeField(top,i18n('Otra entidad'),'taller-sur')
+    if(data){kind.value=data.tipo;dst.value=data.entidad}
     edges.set(item,()=>({tipo:kind.value,entidad:dst.value}))
-    kind.focus()
-    ctx.dirty(true)
-  },'wkSecondary')
+    if(!data){kind.focus();ctx.dirty(true)}
+  }
+  for(const data of edit?.datos||[])factRow(data)
+  for(const data of edit?.relaciones||[])edgeRow(data)
   const raw=make(form,'div')
   const json=field(raw,i18n('JSON del aporte'),'textarea')
   json.rows=11
@@ -141,7 +165,7 @@ function entry(panel,ctx,p,back){
   const size=make(raw,'div','wkHint')
   json.oninput=()=>{size.textContent=bytes(json.value)+' / 4096 bytes'}
   json.oninput()
-  if(p.doc.note.meta.fictional===true){
+  if(!edit&&!entity&&p.doc.note.meta.fictional===true){
     const examples=actions(raw)
     make(examples,'span','wkMeta',i18n('Ejemplos ficticios'))
     for(const [k,label] of [['correo',i18n('Correo')],['documento',i18n('Documento')],['taller',i18n('Taller')]]){
@@ -152,7 +176,7 @@ function entry(panel,ctx,p,back){
       },'wkSecondary')
     }
   }
-  mode.onchange=()=>{raw.hidden=mode.value==='fields';boxes.hidden=!raw.hidden}
+  mode.onchange=()=>{raw.hidden=!!edit||mode.value==='fields';boxes.hidden=!raw.hidden}
   mode.onchange()
   reviewControls(panel,form,ctx,()=>{
     let aporte
@@ -160,18 +184,25 @@ function entry(panel,ctx,p,back){
       if(bytes(json.value)>limits().maxBytes)throw Error(i18n(messages.TOO_LARGE))
       try{aporte=JSON.parse(json.value)}catch{throw Error(i18n('El JSON está incompleto o tiene errores.'))}
     }else{
-      if(!when.value)throw Error(i18n('Falta la fecha de consulta.'))
-      aporte={proyecto:project,entidad:entidad.value,origen:{tipo:tipo.value,clave:clave.value,
-        ...(revision.value?{revision:revision.value}:{observacion:observation}),observado:new Date(when.value).toISOString(),
-        ...(ref.value?{referencia:ref.value}:{})},datos:[...values.values()].map(fn=>fn())}
+      let source=edit?.origen
+      if(!edit){
+        if(!when.value)throw Error(i18n('Falta la fecha de consulta.'))
+        const personal=!tipo.value&&!clave.value&&!revision.value
+        source={tipo:personal?'manual':tipo.value,clave:personal?'nota-'+seed:clave.value,
+          ...(revision.value?{revision:revision.value}:{observacion:personal?'obs-'+seed:observation}),
+          observado:new Date(when.value).toISOString(),...(ref.value?{referencia:ref.value}:{})}
+      }
+      aporte={proyecto:project,entidad:edit?.entidad||entidad.value,origen:source,datos:[...values.values()].map(fn=>fn())}
       if(edges.size)aporte.relaciones=[...edges.values()].map(fn=>fn())
     }
     const issue=validateContribution(aporte)
     if(issue)throw Error(i18n(messages[issue]))
     if(aporte.proyecto!==project)throw Error(i18n('El proyecto debe coincidir con ')+project+'.')
-    return {kind:'contribution',project,aporte}
-  },back)
-  entidad.focus()
+    if(entity&&aporte.entidad!==entity)throw Error(i18n('La nueva observación debe conservar la entidad.'))
+    return edit?{kind:'correction',project,id:edit.id,rev:edit.rev,aporte}:{kind:'contribution',project,aporte}
+  },back,hooks)
+  if(edit)form.querySelector('.apRow input')?.focus({preventScroll:true})
+  else (entity?tipo:entidad).focus({preventScroll:true})
 }
 
 export async function contributionPanel(panel,ctx,p,back){
@@ -368,9 +399,14 @@ function drawCatalog(root,panel,ctx,p,back,{records,invalid,script},params){
         make(end,'span','wkMeta',date(a.origen.observado)+' · '+(a.actor||i18n('Autor sin identificar')))
         if(current&&a.status!=='deprecated'){
           const choices=actions(end)
+          choices.classList.add('apActions')
+          if(a.editable)button(choices,i18n('Editar borrador'),()=>entry(panel,ctx,p,again,{edit:a}),'pjLink apEdit')
+          button(choices,i18n('Nueva observación'),()=>entry(panel,ctx,p,again,{entity:a.entidad}),'pjLink')
           if(a.status!=='stable'||a.trust!=='human')button(choices,i18n('Verificar'),()=>review(panel,ctx,a,'verify',again),'pjLink')
           button(choices,i18n('Retirar'),()=>review(panel,ctx,a,'retire',again),'pjLink')
+          if(!a.editable&&a.status==='draft')make(row,'p','wkHint',i18n('Ficha protegida. Registra cualquier cambio como una nueva observación.'))
         }
+        recordHistory(row,ctx,params,a)
       }
     }
   }

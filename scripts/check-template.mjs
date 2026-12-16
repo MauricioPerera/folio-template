@@ -104,7 +104,7 @@ try {
   for(const path of ['workspace.js','workspace-ui.js','workspace.css','evidence.js','query-view.js',
     'decisions.js','memory-panel.js','view-panel.js','question-panel.js','connections.js','project-panel.js',
     'projects.js','projects.css','procedures.js','procedure-panel.js','review-ui.js','run.js',
-    'contributions.js','contributions.css','contribution-panel.js']){
+    'contributions.js','contributions.css','contribution-panel.js','draft-ui.js']){
     const response=await fetch(origin+'/'+path,{headers})
     assert.equal(response.status,200,path)
     assert.ok(Buffer.from(await response.arrayBuffer()).equals(snapshot.get('web/'+path)),path)
@@ -180,10 +180,30 @@ try {
   assert.equal(entries.records.length,3)
   assert.deepEqual(entries.invalid,[])
   assert.equal(run('rev-list','--count','HEAD'),'8')
+  // One source proposed via MCP, corrected by a human, then read through both clients.
+  const {email}=contributions()
+  const original=entries.records.find(r=>r.origen.tipo==='correo')
+  assert.equal(original.editable,true)
+  const correction={kind:'correction',project:email.proyecto,id:original.id,rev:original.rev,
+    head:run('rev-parse','HEAD'),branch,aporte:{...email,datos:[{...email.datos[0],valor:30}]}}
+  const previewEdit=await api('work',{...correction,action:'preview'})
+  assert.deepEqual(previewEdit.changes.map(f=>f.path),['notes/'+original.id+'.md'])
+  assert.equal(run('rev-parse','HEAD'),correction.head)
+  const changed=await api('work',{...correction,action:'save',at:previewEdit.at,key:previewEdit.key})
+  assert.equal(run('rev-list','--count','HEAD'),'9')
+  const versions=await api('contributions?project=proyectos/faro&head='+changed.commit+'&record='+original.id)
+  assert.deepEqual(versions.events.map(e=>e.aporte.datos[0].valor),[30,28])
+  const log=mcp('history',{entidad:email.entidad}).events.filter(e=>e.id===original.id)
+  assert.deepEqual(log.map(e=>e.aporte.datos[0].valor),[28,30])
+  assert.deepEqual(log.map(e=>e.url).reverse(),versions.events.map(e=>e.url))
+  assert.equal(log[1].type,'folio.contribution.changed')
+  assert.equal(log[1].aporte.actor,'human:local')
+  assert.equal(log[1].aporte.status,'draft')
+  assert.equal(mcp('discrepancies').items[0].diferencia,5)
   assert.deepEqual((await api('okf')).indexes,[])
   assert.equal(run('status','--porcelain'),'')
   assert.equal(git(source,'rev-parse','HEAD'),initial)
-  console.log('Verificados',snapshot.size,'archivos en la plantilla y',editorFiles.length,'en la actualización. Diagnóstico, ejemplos, índices, historial, consultas, proyectos, procedimientos, decisiones y aportes MCP correctos.')
+  console.log('Verificados',snapshot.size,'archivos en la plantilla y',editorFiles.length,'en la actualización. Diagnóstico, ejemplos, índices, historial, consultas, proyectos, procedimientos, decisiones, correcciones y citas MCP correctos.')
 } finally {
   if(server?.pid && server.exitCode===null && !server.signalCode){
     const closed=once(server,'close')

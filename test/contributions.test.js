@@ -2,12 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {contributions,at} from '../scripts/project-fixture.mjs'
-import {catalog,draft,editorialChange,noteId} from '../contributions.js'
+import {catalog,draft,editableDraft,editorialChange,noteId} from '../contributions.js'
 import {hash,pathOf,generateIndexes,describe} from '../notebook.js'
 import {parseNote,patchNote,recordChange} from '../web/okf.js'
 import {findEvidence,notebookIndex} from '../web/evidence.js'
 import {projectData,projects} from '../web/connections.js'
 import {validateContribution,contributionSchema,contributionRecord,canonical,limits,discrepancies,bytes} from '../web/contributions.js'
+import {parseValue,differences} from '../web/draft-ui.js'
 
 const project='proyectos/faro'
 function notebook(){
@@ -144,4 +145,83 @@ test('La revisión humana conserva el autor y la observación. Una ficha alterad
     const other=patchNote(note,{'x-folio':{...note.meta,...flags}})
     assert.equal(contributionRecord(parseNote(other),id,hash(other)),null)
   }
+})
+
+test('La corrección humana conserva la identidad, la fuente exacta y la clase de borrador',()=>{
+  const {entries,state,add}=notebook()
+  const {shop,ref}=contributions()
+  const {id,text}=add(shop)
+  const item=state().records.get(id)
+  assert(editableDraft(state(),item))
+  const next=structuredClone(shop)
+  next.datos[0].valor=30
+  next.datos.push({campo:'codigo',valor:'0021'})
+  next.relaciones=[{tipo:'para',entidad:'taller-norte'}]
+  const request={kind:'correction',project,id,rev:item.rev,aporte:next}
+  const update=(patch={})=>editorialChange(entries,{...request,...patch},'2026-12-16T01:00:00.000Z')
+  for(const change of [{tipo:'otro'},{clave:'c2'},{revision:'r2'},{observado:'2026-12-10T10:00:00.000Z'},{referencia:'ref:test:doc'}]){
+    assert.throws(()=>update({aporte:{...next,origen:{...next.origen,...change}}}),{status:403})
+  }
+  for(const change of [{proyecto:'otro'},{entidad:'otra'}])
+    assert.throws(()=>update({aporte:{...next,...change}}),{status:403})
+  for(const change of [{archivo:'foto.pdf'},{datos:[]},{status:'stable'},{actor:'human:otra'}])
+    assert.throws(()=>update({aporte:{...next,...change}}),{status:400})
+  assert.throws(()=>update({aporte:shop}),/No hay cambios/)
+  assert.throws(()=>update({rev:'otra'}),{status:409})
+  assert.equal(entries.get(pathOf(id)),text)
+  const change=update()
+  assert.equal(change.id,id)
+  entries.set(pathOf(id),change.text)
+  const saved=state().records.get(id)
+  assert.equal(saved.status,'draft')
+  assert.equal(saved.trust,'unverified')
+  assert.equal(saved.actor,'human:local')
+  assert.deepEqual(saved.origen,shop.origen)
+  assert.deepEqual(saved.datos,canonical(next).datos)
+  assert.deepEqual(saved.relaciones,next.relaciones)
+  assert.equal(saved.rev,hash(change.text))
+  assert(editableDraft(state(),saved))
+  assert.throws(()=>add(shop),{code:'REVIEW_REQUIRED'})
+  assert.equal(add(next).existing.id,id)
+  const refItem=add(ref)
+  const filled=update({id:refItem.id,rev:hash(refItem.text),aporte:{...ref,datos:[{campo:'plazo',valor:25}]}})
+  assert.equal(parseNote(filled.text).meta.aporte.origen.referencia,ref.origen.referencia)
+})
+test('Una corrección no borra revisiones humanas ni metadatos ajenos a Folio',()=>{
+  const {entries,state,add}=notebook()
+  const {email}=contributions()
+  const {id,text}=add(email)
+  const request={kind:'review',project,id,rev:hash(text)}
+  const verified=editorialChange(entries,{...request,review:'verify'},at).text
+  const retired=editorialChange(entries,{...request,review:'retire'},at).text
+  const annotated=text.replace(/^---\n/,'---\n# Anotación privada\n')
+  const custom=patchNote(parseNote(text,id),{description:'Conservar esta descripción'})
+  for(const original of [verified,retired,annotated,custom]){
+    entries.set(pathOf(id),original)
+    const item=state().records.get(id)
+    assert(item)
+    assert.equal(editableDraft(state(),item),false)
+    assert.throws(()=>editorialChange(entries,{kind:'correction',id,project,rev:hash(original),
+      aporte:{...email,datos:[{campo:'plazo',valor:60}]}},at),{status:409})
+    assert.equal(entries.get(pathOf(id)),original)
+  }
+})
+
+test('La comparación respeta el tipo, los identificadores y las relaciones, sin depender del orden',()=>{
+  assert.equal(parseValue('0021','text'),'0021')
+  assert.equal(parseValue(' -0,5 ','number'),-0.5)
+  assert.equal(parseValue('0.0','number'),0)
+  for(const literal of ['','00','0021','NaN','9e9999','5e-9999','9007199254740992','1,000.5','1 000','0xff'])
+    assert.throws(()=>parseValue(literal,'number'),/Escribe un número/)
+  const {email}=contributions()
+  const before={...email,datos:[{campo:'plazo',valor:20},{campo:'codigo',valor:'05'}],
+    relaciones:[{tipo:'con',entidad:'sur'},{tipo:'de',entidad:'norte'}]}
+  assert.deepEqual(differences(before,{...before,datos:[...before.datos].reverse(),relaciones:[...before.relaciones].reverse()}),[])
+  const after={...before,datos:[{campo:'plazo',valor:'20'},{campo:'color',valor:'azul'}],relaciones:[before.relaciones[1]]}
+  assert.deepEqual(differences(before,after),[
+    {field:'codigo',from:before.datos[1],to:undefined},
+    {field:'plazo',from:before.datos[0],to:after.datos[0]},
+    {field:'color',from:undefined,to:after.datos[1]},
+    {from:'con → sur'}
+  ])
 })

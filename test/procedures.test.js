@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {hash} from '../notebook.js'
 import {sample,today,at,makeNote} from '../scripts/project-fixture.mjs'
@@ -7,6 +8,11 @@ import {projectData,projects} from '../web/connections.js'
 import {builtins,localDraft,readDraft,procedurePrompt,projectSources,sourceRefs,parseMeeting,procedureNote} from '../web/procedures.js'
 import {parseNote} from '../web/okf.js'
 import {runNotes} from '../web/run.js'
+
+test('Los procedimientos incluidos se identifican con la versión publicada del editor',()=>{
+  const {version}=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'))
+  for(const procedure of builtins)assert.equal(procedure.version,version,procedure.id)
+})
 
 const [report,meeting,review]=builtins
 const stamps={at,head:'a'.repeat(40),hash}

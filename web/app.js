@@ -61,7 +61,7 @@ async function api(route,data,signal) {
   if(route.startsWith('project-changes?'))route+='&lang='+language
   const response = await fetch('/api/'+route,data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal} : {})
   const result = await response.json()
-  if (!response.ok) throw Error(uiMessage(result.error))
+  if (!response.ok) throw Object.assign(Error(uiMessage(result.error)),{status:response.status})
   return result
 }
 const title = $('#title'), container = $('#blocks'), status = $('#status'), dialog = $('dialog')

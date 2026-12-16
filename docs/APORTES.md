@@ -1,4 +1,4 @@
-# Aportes y agentes en Folio 0.8
+# Aportes y agentes en Folio 0.9
 
 Un aporte registra lo que una fuente dice sobre una entidad de un proyecto. Un agente puede aportar el plazo de una oferta, otro puede aportar una referencia al documento y un tercero puede consultar ambos desde Folio. Cada uno opera con sus propios permisos. Solo necesitan acordar cómo identificar el proyecto, la entidad y los campos que quieren relacionar.
 
@@ -15,6 +15,22 @@ En una copia nueva abre **Proyectos → Faro de Niebla → Aportes**. Puedes hac
 ![Faro con la diferencia de siete días y tres fuentes ficticias](aportes.png)
 
 Usa **Completar campos** en otros proyectos. Identifica el origen y la entidad, añade datos o una referencia y, si corresponde, relaciones. Si omites la revisión de la fuente, el editor crea un identificador para esa observación. La fecha de consulta se introduce en hora local y se guarda en UTC. Para proyectos que solo existen como filas, elige primero **Vincular página**.
+
+## Corregir una ficha o registrar otra observación
+
+**Si leíste mal el dato**, corrige el borrador. En el ejemplo de Faro, deja el correo sin verificar y pulsa **Editar borrador**. Cambia el plazo de 28 a 30 días y conserva la unidad y la condición. Pulsa **Revisar cambios**. Verás el valor actual y tu propuesta por campo, además de las relaciones añadidas o eliminadas. Puedes abrir el archivo Markdown completo, volver a editar o descartar.
+
+![Cambio del plazo de entrega de 28 a 30 días en el correo de ejemplo](correccion.png)
+
+Al confirmar **Guardar en Git**, la ficha conserva su identificador, entidad, origen, fecha de consulta y referencia. El cambio tiene autor `human:local` y se guarda en un solo commit. La ficha sigue en borrador hasta que decidas verificarla. En el ejemplo, la diferencia con los 35 días del taller pasa a cinco días.
+
+En **Historial de la ficha** verás las revisiones desde la más reciente, con fecha, autor, valores y un enlace. **Enlace a esta versión** identifica un commit concreto. Si el destino solo ofrece el archivo vigente, el botón indica **Abrir archivo actual**. El MCP conserva el orden cronológico de `folio_history` y puede citar ambas revisiones.
+
+**Si cambió la fuente**, pulsa **Nueva observación**. La entidad ya está elegida. Introduce el nuevo origen o una revisión distinta y registra sus datos. Las dos fichas se conservan y pueden compararse. Usa también esta opción si la ficha está verificada o tiene anotaciones que la edición estructurada podría borrar. Los borradores retirados se consultan en el historial. El agente conectado por MCP solo puede proponer fichas nuevas cuando le concedes escritura.
+
+**Si es una anotación personal**, pulsa **+ Nuevo aporte**, escribe una entidad como `pedido-09` y deja vacíos el tipo, la clave y la revisión del origen. El editor asignará un origen manual único. Pulsa **+ Dato** y completa campo y valor. Para un decimal escribe `2,5` o `2.5`, sin separador de miles. Para conservar un código como `0021`, elige **Texto**. Las referencias externas siguen siendo opcionales cuando hay datos.
+
+**Si alguien guarda mientras editas**, Folio detiene la confirmación. En un borrador que sigue admitiendo cambios, conserva tu propuesta en pantalla y muestra las diferencias frente a la revisión reciente. Puedes conservar la versión actual o ajustar y revisar de nuevo tu propuesta completa. Comprueba también los campos y relaciones que haya añadido la otra persona. Si cambió la rama o se protegió la ficha, copia tu propuesta antes de salir y vuelve a abrir el proyecto.
 
 ## Delimitar el acceso
 
@@ -90,6 +106,8 @@ Desde Folio 0.8, el lector elige español, portugués o inglés según el navega
 1. Toca el enlace de una fuente en Dot. La primera vez, identifícate en el navegador con una cuenta permitida por el propietario. La sesión del agente es independiente.
 2. **Comparar fuentes** contrasta valores de distintas fuentes con el mismo campo, unidad y condición en el commit citado. Una referencia pendiente de lectura carece de datos para comparar.
 3. **Historial de la ficha** muestra las revisiones disponibles hasta la cita. Si hay cambios posteriores puedes ir a la versión actual. El lector respeta las retiradas y los permisos actuales incluso para enlaces anteriores.
+
+Desde 0.9, con edición móvil habilitada y una sesión con permiso de escritura, puedes crear un borrador, corregir sus datos o registrar otra observación desde el teléfono. Revisa el cambio y confirma el guardado en el lector. Para verlo en el editor local, sincroniza tu copia de Artifacts. La edición en el navegador y los permisos de propuesta por MCP se administran por separado.
 
 La ruta del lector procede de la instalación. Al conectar el adaptador, la copia de Artifacts guarda la asociación con el proyecto y el repositorio en la configuración Git local `folio.reader`. Se aplica al seguimiento de `main` de ese remoto. El resto de las copias conservan sus enlaces habituales. La plantilla por sí sola no despliega un servicio ni habilita acceso a tu contenido.
 
