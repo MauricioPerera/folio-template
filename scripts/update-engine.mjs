@@ -76,9 +76,10 @@ function finish(info){
   info.plan=digest(info)
   return info
 }
-export function planUpdate(directory,release){
+export function planUpdate(directory,release,token){
   const install=identify(directory)
   const {dir,component,version}=install
+  if(token!==internal){const blocked=pending(install);if(blocked)return blocked}
   check(release.component===component,'DESTINATION')
   const state=snapshot(install)
   const info={format:1,action:'update',component,from:version,to:release.version,installation:gid(dir),
@@ -146,8 +147,9 @@ function lastReceipt(install){
   }
   return null
 }
-export function planUndo(dir){
+export function planUndo(dir,token){
   const install=identify(dir),{component,version}=install
+  if(token!==internal){const blocked=pending(install);if(blocked)return blocked}
   const prior=lastReceipt(install)
   check(prior?.plan.action==='update'&&prior.plan.to===version,'NO_UNDO')
   const state=snapshot(install)
@@ -194,7 +196,7 @@ function gitBackup(dir,out,head){
 }
 function write(path,value){
   mkdirSync(dirname(path),{recursive:true,mode:0o700})
-  writeFileSync(path,value,{mode:0o600,flag:'wx'})
+  writeFileSync(path,value,{mode:0o600,flag:'wx',flush:true})
 }
 function patch(root,path,expected,content){
   const before=fileAt(root,path)
@@ -224,9 +226,234 @@ function onlyProgram(dir,paths,revision){
   const changed=git(dir,'diff','--name-only','--no-renames',...revision).split('\n').sort()
   check(JSON.stringify(changed)===JSON.stringify(paths.slice().sort()),'UNEXPECTED')
 }
+// Both RC1 and RC2 prepare before.json outside the notebook before the first
+// replacement. Never infer completion from package.json or a dead PID alone.
+const internal=Symbol('installation in progress')
+const sha256=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x)
+const receiptName=name=>/^\d{17}-[a-zA-Z0-9]{6}$/.test(name)
+function assertStopped(pid){
+  check(Number.isSafeInteger(pid)&&pid>0&&pid<=2147483647,'RECOVERY_RECORD')
+  try{process.kill(pid,0)}catch(e){if(e.code==='ESRCH')return}
+  check(false,'INSTALLER_RUNNING')
+}
+function recordAt(root,name){
+  const data=fileAt(root,name)
+  if(!data)return null
+  try{return {value:JSON.parse(data),stamp:hash(data)}}catch{check(false,'RECOVERY_RECORD')}
+}
+function operation(install){
+  const root=location(install)
+  if(!stat(root))return null
+  check(stat(root).isDirectory()&&realpathSync.native(root)===root,'LINK')
+  const lock=recordAt(root,'maintenance.lock')
+  if(!lock)return null
+  const {pid,plan,folder}=lock.value
+  assertStopped(pid)
+  check(sha256(plan)&&(!folder||receiptName(folder)),'RECOVERY_RECORD')
+  const names=folder?[folder]:readdirSync(root).filter(receiptName).sort().reverse()
+  for(const name of names){
+    const before=recordAt(root,name+'/before.json')
+    if(!before)continue
+    if(!folder&&before.value.plan?.plan!==plan)continue
+    const {plan:p,base}=before.value
+    check(p&&p.plan===plan&&p.installation===gid(install.dir)&&p.component===install.component&&
+      p.format===1&&['update','undo'].includes(p.action)&&p.status==='ready'&&p.state&&
+      Array.isArray(p.changes)&&p.changes.length>0&&p.changes.length<=2048,'RECOVERY_RECORD')
+    const {plan:proof,...fields}=p
+    check(digest(fields)===proof,'RECOVERY_RECORD')
+    const names=new Set()
+    for(const c of p.changes){
+      check(c&&managed(p.component,c.path)&&!names.has(c.path.toLowerCase())&&
+        (c.before===null||sha256(c.before))&&(c.after===null||sha256(c.after))&&
+        c.before!==c.after,'RECOVERY_RECORD')
+      names.add(c.path.toLowerCase())
+    }
+    const done=recordAt(root,name+'/receipt.json')
+    if(done)check(digest(done.value.plan)===digest(p)&&done.value.base===base,'RECOVERY_RECORD')
+    return {root,lock,folder:join(root,name),p,base,done,stamp:before.stamp}
+  }
+  // An interruption while preparing the backup has no program changes.
+  // With no verified journal the only permissible action is to release the lock.
+  return {root,lock}
+}
+function backupCheck(install,op){
+  const {dir,component}=install,{p,base,folder}=op
+  if(component==='editor'){
+    const bundle=join(folder,'historial.bundle')
+    const data=fileAt(folder,'historial.bundle')
+    check(sha256(base)&&data&&hash(data)===base,'BACKUP')
+    git(dir,'bundle','verify',bundle)
+    const refs=git(dir,'bundle','list-heads',bundle).split('\n')
+    check(refs.includes(p.state.head+' HEAD')&&refs.includes(p.state.head+' refs/heads/'+p.state.branch),'BACKUP')
+  }
+  for(const c of p.changes)if(c.before!==null){
+    const original=fileAt(folder,'original/'+c.path)
+    check(original&&hash(original)===c.before,'BACKUP')
+  }
+}
+function blob(dir,object){
+  return execFileSync('git',['cat-file','blob',object],{cwd:dir,env:gitEnv,stdio:'pipe',
+    windowsHide:true,timeout:30000,maxBuffer:64*1024*1024})
+}
+function expectedBlob(dir,object,c){
+  const data=blob(dir,object)
+  if(fileHash(data,[c.after])===c.after)return true
+  // Git can store LF while the exact original restored by an undo uses CRLF.
+  const installed=fileAt(dir,c.path)
+  return installed&&hash(installed)===c.after&&!installed.includes(0)&&
+    hash(Buffer.from(installed.toString('utf8').replaceAll('\r\n','\n')))===hash(data)
+}
+function confirmedCommit(dir,p,state){
+  check(state.branch===p.state.branch&&state.remotes===p.state.remotes&&
+    !state.busy&&!state.shallow&&/^[a-f0-9]{40,64}$/.test(p.state.head),'GIT_STATE')
+  if(state.head===p.state.head)return null
+  // A later notes-only commit is fine, but never accept a merge or a foreign
+  // change as the commit created by this installation.
+  const first=git(dir,'rev-list','--first-parent','--reverse',p.state.head+'..'+state.head).split('\n')[0]
+  check(/^[a-f0-9]{40,64}$/.test(first)&&git(dir,'show','-s','--format=%P',first)===p.state.head&&
+    git(dir,'show','-s','--format=%s',first)===(p.action==='undo'?'Volver a Folio ':'Actualizar Folio ')+p.to,'GIT_STATE')
+  const paths=p.changes.map(c=>c.path)
+  onlyProgram(dir,paths,[p.state.head,first])
+  check(!git(dir,'diff','--name-only',first,state.head,'--',...paths),'GIT_STATE')
+  for(const c of p.changes){
+    const entry=git(dir,'ls-tree',first,'--',c.path)
+    if(c.after===null)check(!entry,'GIT_STATE')
+    else check(/^100644 blob /.test(entry)&&expectedBlob(dir,first+':'+c.path,c),'GIT_STATE')
+  }
+  return first
+}
+function verifyIndex(dir,p,commit){
+  const stage=git(dir,'diff','--cached','--name-only','--no-renames').split('\n').filter(Boolean)
+  const changes=new Map(p.changes.map(c=>[c.path,c]))
+  check(!commit||!stage.some(file=>changes.has(file)),'GIT_STATE')
+  const owned=stage.filter(file=>changes.has(file))
+  for(const path of owned){
+    const c=changes.get(path)
+    const row=git(dir,'ls-files','--stage','--',path)
+    if(c.after===null)check(!row,'GIT_STATE')
+    else check(/^100644 [a-f0-9]+ 0\t/.test(row)&&expectedBlob(dir,':'+path,c),'GIT_STATE')
+  }
+  return owned
+}
+function inspectRecovery(install){
+  const {dir,component,version}=install
+  const op=operation(install)
+  if(!op)return null
+  const {lock,p,folder,done}=op,state=snapshot(install)
+  const info={format:1,action:'recover',component,installation:gid(dir),from:version,to:version,
+    mode:'unlock',state,lock:lock.stamp,previous:lock.value.plan,changes:[],blocked:[],preserve:[],staged:[]}
+  if(p){
+    check(p.from===version||p.to===version,'RECOVERY_RECORD')
+    info.journal=op.stamp
+    if(done)info.receipt=done.stamp
+    backupCheck(install,op)
+    if(component==='editor'){
+      info.commit=confirmedCommit(dir,p,state)
+      info.staged=verifyIndex(dir,p,info.commit)
+    }else check(p.state.configuration===state.configuration,'CONFIG_CHANGED')
+    const observed=[]
+    for(const c of p.changes){
+      let current
+      try{const b=fileAt(dir,c.path);current=b===null?null:hash(b)}
+      catch(e){info.blocked.push({path:c.path,reason:e.reason||'UNREADABLE'});continue}
+      observed.push([c.path,current])
+      if(current!==c.before&&current!==c.after)info.blocked.push({path:c.path,reason:'CONFLICT'})
+      if(current===c.after)info.changes.push({path:c.path,action:c.before===null?'remove':c.after===null?'add':'replace'})
+    }
+    info.observed=digest(observed)
+    const complete=info.changes.length===p.changes.length
+    if(!info.blocked.length&&(done||info.commit))check(complete&&(!done||component!=='editor'||info.commit===done.value.commit),'CONFLICT')
+    if(complete&&(component==='cloudflare'||info.commit)){
+      check(version===p.to,'RECOVERY_RECORD')
+      info.mode=done?'unlock':'finish'
+      info.changes=[]
+    }else if(info.changes.length||info.staged.length){
+      info.mode='restore'
+      info.to=p.from
+    }
+  }
+  info.status=info.blocked.length?'blocked':'ready'
+  info.plan=digest(info)
+  return {op,info}
+}
+
+function pending(install){
+  const result=inspectRecovery(install)
+  if(!result)return null
+  return {...result.info,status:'blocked',blocked:[{reason:'RECOVERY_PENDING'},...result.info.blocked]}
+}
+export function planRecovery(directory){
+  const install=identify(directory)
+  return inspectRecovery(install)?.info||{action:'recover',status:'current',mode:'none',component:install.component,
+    changes:[],preserve:[],blocked:[]}
+}
+// Claim a dead attempt without deleting or reusing another process's lock.
+// A second interruption appends one owner to the chain. Claims are scoped to
+// the hash of the lock, not to the notebook or a future operation.
+function claimRecovery(op){
+  let id=op.lock.stamp
+  for(let i=0;i<64;i++){
+    const name='recover-'+id+'.lock'
+    const prev=recordAt(op.root,name)
+    if(prev){assertStopped(prev.value.pid);id=prev.stamp;continue}
+    const token=JSON.stringify({pid:process.pid,nonce:randomBytes(16).toString('hex')})
+    try{write(join(op.root,name),token)}catch(e){if(e.code==='EEXIST')check(false,'INSTALLER_RUNNING');throw e}
+    return ()=>{if(recordAt(op.root,name)?.stamp===hash(token))unlinkSync(join(op.root,name))}
+  }
+  check(false,'RECOVERY_RECORD')
+}
+function durable(dir,name,record){
+  const dest=join(dir,name)
+  check(!stat(dest),'RECEIPT')
+  const temp=dest+'.'+randomBytes(10).toString('hex')+'.tmp'
+  write(temp,JSON.stringify(record,null,2)+'\n')
+  try{check(!stat(dest),'RECEIPT');renameSync(temp,dest)}
+  finally{if(stat(temp)?.isFile())unlinkSync(temp)}
+}
+export function recover(directory,confirm){
+  const install=identify(directory),{dir,component}=install
+  const result=inspectRecovery(install)
+  if(!result)return planRecovery(directory)
+  const {op,info}=result,{root,p,folder,base}=op
+  check(info.status==='ready'&&info.plan===confirm,'STALE')
+  verifyClosed(install)
+  const releaseClaim=claimRecovery(op)
+  try{
+    check(inspectRecovery(install)?.info.plan===confirm,'STALE')
+    verifyClosed(install)
+    if(info.mode==='restore'){
+      if(info.staged.length){
+        check(digest(verifyIndex(dir,p,null))===digest(info.staged),'GIT_STATE')
+        git(dir,'restore','--staged','--',...info.staged)
+      }
+      const changes=new Set(info.changes.map(c=>c.path))
+      for(const c of p.changes.slice().reverse())if(changes.has(c.path)){
+        const data=c.before===null?null:fileAt(folder,'original/'+c.path)
+        check(c.before===null||data&&hash(data)===c.before,'BACKUP')
+        patch(dir,c.path,c.after,data)
+      }
+      for(const c of p.changes){
+        const b=fileAt(dir,c.path)
+        check((b===null?null:hash(b))===c.before,'RACE')
+      }
+      check(identify(dir).version===p.from,'VERSION')
+      if(component==='editor')check(git(dir,'rev-parse','HEAD')===p.state.head,'RACE')
+    }else if(info.mode==='finish'){
+      for(const c of p.changes)if(c.after&&/\.m?js$/.test(c.path)&&!c.path.includes('/vendor/'))
+        run(dir,process.execPath,['--check',c.path])
+      check(inspectRecovery(install)?.info.plan===confirm,'STALE')
+      durable(folder,'receipt.json',{plan:p,commit:info.commit||null,base})
+    }
+    const end=inspectRecovery(identify(dir))
+    check(end?.info.mode==='unlock'&&end.info.status==='ready'&&end.info.lock===op.lock.stamp,'RACE')
+    unlinkSync(join(root,'maintenance.lock'))
+    return {action:'recover',status:'recovered',mode:info.mode,version:info.to,verified:true,files:info.changes.length}
+  }finally{releaseClaim()}
+}
+
 export function installPlan(directory,plan,release,files){
   const install=identify(directory),{dir,component}=install
-  const recompute=()=>plan.action==='undo'?planUndo(dir):planUpdate(dir,release)
+  const recompute=token=>plan.action==='undo'?planUndo(dir,token):planUpdate(dir,release,token)
   const expectedPlan=plan.plan
   // Never use a caller-supplied change list as authority.
   plan=recompute()
@@ -234,12 +461,13 @@ export function installPlan(directory,plan,release,files){
   verifyClosed(install)
   const out=archiveFolder(install)
   const lock=join(out,'maintenance.lock')
-  write(lock,JSON.stringify({pid:process.pid,plan:plan.plan}))
+  const folder=mkdtempSync(join(out,new Date().toISOString().replace(/[^\d]/g,'')+'-'))
+  const owner=JSON.stringify({pid:process.pid,plan:plan.plan,folder:basename(folder)})
+  write(lock,owner)
   const touched=[],paths=plan.changes.map(c=>c.path)
   let committed=false,staged=false
-  let folder
+  let settled=false
   try{
-    folder=mkdtempSync(join(out,new Date().toISOString().replace(/[^\d]/g,'')+'-'))
     const content=candidates(install,plan,files)
     const base=component==='editor'?gitBackup(dir,folder,plan.state.head):null
     for(const c of plan.changes){
@@ -250,9 +478,9 @@ export function installPlan(directory,plan,release,files){
         check(hash(fileAt(folder,'original/'+c.path))===c.before,'BACKUP')
       }
     }
-    write(join(folder,'before.json'),JSON.stringify({plan,base},null,2))
+    durable(folder,'before.json',{plan,base})
     verifyClosed(install)
-    check(plan.plan===recompute().plan,'STALE')
+    check(plan.plan===recompute(internal).plan,'STALE')
     for(const c of plan.changes){
       patch(dir,c.path,c.before,content.get(c.path))
       touched.push(c)
@@ -281,19 +509,25 @@ export function installPlan(directory,plan,release,files){
       check(!git(dir,'diff','--name-only','HEAD','--',...paths),'RACE')
     }
     const result={plan,commit,base}
-    write(join(folder,'receipt.json'),JSON.stringify(result,null,2)+'\n')
+    durable(folder,'receipt.json',result)
+    settled=true
     return {status:'applied',action:plan.action,version:plan.to,files:paths.length,backup:folder,commit,
       verified:true,checks:{history:!!base,program:true,protectedTree:!!commit}}
   }catch(e){
     if(!committed&&(!plan.state.head||git(dir,'rev-parse','HEAD')===plan.state.head)){
       if(staged)git(dir,'restore','--staged','--',...paths)
+      let clean=true
       for(const c of touched.reverse()){
         const b=fileAt(dir,c.path)
-        if((b===null?null:hash(b))===c.after)patch(dir,c.path,c.after,c.before===null?null:fileAt(folder,'original/'+c.path))
+        if((b===null?null:hash(b))!==c.after){clean=false;continue}
+        const original=c.before===null?null:fileAt(folder,'original/'+c.path)
+        if(c.before!==null&&(!original||hash(original)!==c.before)){clean=false;continue}
+        patch(dir,c.path,c.after,original)
       }
+      settled=clean
     }
     throw e
-  }finally{unlinkSync(lock)}
+  }finally{if(settled&&hash(readFileSync(lock))===hash(owner))unlinkSync(lock)}
 }
 async function comparison(directory,plan,release,source){
   const items=plan.blocked.filter(b=>['CONFLICT','MISSING','OCCUPIED','REMOVED'].includes(b.reason))
@@ -314,8 +548,14 @@ async function comparison(directory,plan,release,source){
   return {status:'comparison',folder,items,plan:plan.plan}
 }
 export async function maintenance({directory,action='review',confirm,source}){
-  const {component}=identify(directory)
-  check(['review','apply','undo','compare'].includes(action),'USAGE')
+  const installation=identify(directory),{component}=installation
+  check(['review','apply','undo','compare','recover'].includes(action),'USAGE')
+  if(action==='recover')return confirm?recover(directory,confirm):planRecovery(directory)
+  const blocked=pending(installation)
+  if(blocked){
+    check(!confirm&&action!=='compare','RECOVERY_PENDING')
+    return blocked
+  }
   const release=action==='undo'?null:await latest(component,source)
   const plan=action==='undo'?planUndo(directory):planUpdate(directory,release)
   if(action==='compare')return comparison(directory,plan,release,source)

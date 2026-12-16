@@ -28,14 +28,16 @@ export function syncPanel(api,add){
       add('p',body,i18n('Comprobando el programa…'))
       const data=await api('updates',{action}).catch(()=>({status:'error'}))
       body.replaceChildren()
-      const {status,from,to,changes,preserve,blocked,plan}=data
+      const {status,from,to,changes,preserve,blocked,plan,mode}=data
       if(from)add('h3',body,from+' → '+to)
-      const labels={error:i18n('No se pudo verificar la versión. Revisa la conexión y la firma del paquete.'),
+      const labels={busy:i18n("Otro proceso está actualizando Folio. Espera a que termine."),manual:i18n("La recuperación requiere revisar el respaldo y los cambios locales. Conserva tus archivos."),error:i18n('No se pudo verificar la versión. Revisa la conexión y la firma del paquete.'),
         unavailable:i18n('No hay una actualización que deshacer en este equipo.'),
         current:i18n('El programa está al día.'),
         ready:i18n('Plan listo. Tus notas y el historial se conservan.'),
         blocked:i18n('Hay cambios que requieren revisión. Tus archivos siguen intactos.')}
-      const line=add('p',body,labels[status])
+      const recovery={restore:i18n("Reponer los archivos del programa. Las fichas se conservan."),finish:i18n("Completar el comprobante del programa instalado."),unlock:i18n("Retirar el bloqueo de la instalación detenida."),none:i18n("No hay instalaciones pendientes de recuperación.")}
+      const notice=mode?(status==='blocked'?(action==='recover'?labels.manual:i18n("Hay una instalación incompleta. Revisa la recuperación antes de continuar.")):recovery[mode]):labels[status]
+      const line=add('p',body,notice)
       if(status==='error'||status==='blocked')line.className='transferError'
       if(changes){
         const rows=[...blocked.map(b=>i18n('Revisar')+' · '+(b.path||b.reason)),
@@ -45,7 +47,7 @@ export function syncPanel(api,add){
       }
       if(status==='ready'&&/^[a-f0-9]{64}$/.test(plan)){
         add('p',body,i18n('Guarda el trabajo, detén el servidor y ejecuta este comando en el cuaderno. Folio vuelve a comprobar el plan y verifica la copia antes de cambiar el programa.'))
-        const command='npm run actualizar -- '+(action==='undo'?'volver':'aplicar')+' '+plan
+        const command='npm run actualizar -- '+(action==='recover'?'recuperar':action==='undo'?'volver':'aplicar')+' '+plan
         add('pre',body,command)
         if(navigator.clipboard){
           const copy=primary(i18n('Copiar comando'),async()=>{
@@ -60,6 +62,7 @@ export function syncPanel(api,add){
     close.disabled=false
     button(i18n('Revisar actualización'),()=>updates('review'))
     button(i18n('Revisar vuelta atrás'),()=>updates('undo'))
+    button(i18n("Revisar recuperación"),()=>updates('recover'))
     button(i18n('Volver a Git'),()=>request('status'))
   }
   async function request(action,s={},choices={}){

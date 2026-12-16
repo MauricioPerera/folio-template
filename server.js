@@ -326,17 +326,17 @@ const server = http.createServer(async (req,res) => {
         // The notebook can show a plan. It cannot install code, select a URL,
         // change the destination or reuse a confirmation from the browser.
         const query=JSON.parse(body)
-        if(!query||Object.keys(query).length!==1||!['review','undo'].includes(query.action))
+        if(!query||Object.keys(query).length!==1||!['review','undo','recover'].includes(query.action))
           fail(400,'Solicitud inválida.')
         try{
           const {maintenance}=await import('./scripts/update-engine.mjs')
-          const {from,to,status,changes,preserve,blocked,plan}=await maintenance({
+          const {from,to,status,changes,preserve,blocked,plan,mode}=await maintenance({
             directory:fileURLToPath(new URL('.',import.meta.url)),action:query.action
           })
-          return json({from,to,status,plan,changes:changes.map(({path,action})=>({path,action})),
+          return json({from,to,status,plan,mode,changes:changes.map(({path,action})=>({path,action})),
             preserve:preserve.map(({path})=>path),blocked})
         }catch(e){
-          return json({status:e.reason==='NO_UNDO'?'unavailable':'error'})
+          return json({status:e.reason==='NO_UNDO'?'unavailable':e.reason==='INSTALLER_RUNNING'?'busy':['BACKUP','RECOVERY_RECORD','CONFIG_CHANGED','GIT_STATE','CONFLICT','LINK'].includes(e.reason)?'manual':'error'})
         }
       }
       if(!setup.identity && ['/api/work','/api/save','/api/import','/api/okf','/api/decision'].includes(pathname)) {

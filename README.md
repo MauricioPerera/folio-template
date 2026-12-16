@@ -46,7 +46,7 @@ npm start
 
 ## Actualizaciones de Folio 0.10
 
-Desde **Sincronizar con Git → Actualizaciones de Folio** puedes comprobar una versión firmada, detectar personalizaciones y preparar la vuelta atrás. Antes de instalar, Folio ensaya la recuperación del historial y limita el commit a los archivos del programa. [Actualizar una copia de 0.8 o 0.9](docs/ACTUALIZAR.md) · [Descargar solo el editor](https://folio.automators.work/descargas/folio-0.10.0-rc.1-editor.zip)
+Desde **Sincronizar con Git → Actualizaciones de Folio** puedes comprobar una versión firmada, detectar personalizaciones y preparar la vuelta atrás. Antes de instalar, Folio ensaya la recuperación del historial y limita el commit a los archivos del programa. [Actualizar o recuperar una instalación](docs/ACTUALIZAR.md).
 
 ## Prueba Folio 0.10
 
@@ -120,6 +120,6 @@ Si Git solicita una identidad, configura `git config --local user.name "Autor lo
 
 ## Proyecto
 
-Versión candidata **0.10.0-rc.1** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
+Versión estable **0.10.0** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
 
 [Manual completo](docs/GUIA.md) · [Comparación con Offidia](docs/PARIDAD.md) · [Plan de desarrollo](ROADMAP.md) · [Cómo contribuir](CONTRIBUTING.md) · [Preparar una distribución limpia](docs/PUBLICAR.md)

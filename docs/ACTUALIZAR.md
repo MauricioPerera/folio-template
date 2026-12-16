@@ -2,10 +2,10 @@
 
 La plantilla sirve para empezar. Cada cuaderno conserva su propio repositorio. Desde Folio 0.10 puedes revisar una nueva versión en **Sincronizar con Git → Actualizaciones de Folio**. Al pedir la revisión se descarga un catálogo firmado. Las notas y los datos de Git se comprueban en el equipo. Dot y el MCP de consulta carecen de operaciones de administración.
 
-## Primera actualización desde 0.8 o 0.9
+## Primera actualización desde 0.8, 0.9 o las candidatas de 0.10
 
 1. Guarda tu trabajo y revisa `git status --short` en el cuaderno. Conserva también una copia privada de los archivos ignorados y de la configuración de tu equipo.
-2. Descarga el [paquete del editor](https://folio.automators.work/descargas/folio-0.10.0-rc.1-editor.zip) y compara su SHA-256 con la [lista de distribución](https://folio.automators.work/descargas/SHA256SUMS.txt). Para verificar la primera instalación por un canal independiente, compara los tres scripts de actualización con los de la [plantilla oficial](https://github.com/MauricioPerera/folio-template/tree/main/scripts). Descomprime en otra carpeta, por ejemplo `../dist/folio/`. Necesitas Git y Node.js 22 o posterior.
+2. Localiza `folio-0.10.0-editor.zip` y comprueba su SHA-256 con la lista de distribución. Verifica el paquete con una clave pública que ya conozcas. Descomprime en otra carpeta, por ejemplo `../dist/folio/`. Necesitas Git y Node.js 22 o posterior. Por defecto el programa consulta el catálogo publicado. Para trabajar sin conexión, conserva el catálogo firmado y sus ZIP en la misma carpeta y añade `--fuente RUTA_DE_LA_CARPETA` al revisar, comparar y aplicar.
 3. Desde la raíz de tu cuaderno ejecuta el actualizador de esa copia externa. En Windows PowerShell usa las mismas rutas relativas.
 
 ```sh
@@ -61,10 +61,27 @@ El historial incorpora un commit inverso que conserva las notas y los commits po
 
 En GitHub, comprueba el destino con `git remote -v` y revisa los cambios antes de sincronizar normalmente con tu repositorio privado. Si el remoto avanzó, compara e integra primero. Puedes usar la pantalla de Git de Folio. No fuerces el envío ni mezcles el historial de la plantilla.
 
+## Recuperar una instalación interrumpida
+
+Si desapareció la terminal o el equipo se apagó mientras se instalaba una versión, conserva el respaldo y el archivo de bloqueo. El editor ofrece **Sincronizar con Git → Actualizaciones de Folio → Revisar recuperación**. La revisión funciona sin Internet. Se puede hacer también desde la carpeta del editor o del adaptador.
+
+```sh
+npm run actualizar -- recuperar
+npm run actualizar -- recuperar HUELLA
+```
+
+El primer comando solo revisa. Detén el editor antes de ejecutar el segundo con los 64 caracteres de la huella que acabas de comprobar. Si el programa instalado es anterior a RC2 o está incompleto, usa `node RUTA_AL_PAQUETE/scripts/actualizar.mjs recuperar --destino .` desde la carpeta afectada. Para confirmar, añade la huella después de `recuperar`.
+
+- Si el proceso sigue activo, espera. Si se detuvo antes de modificar archivos, se puede retirar su bloqueo.
+- Si el cambio fue parcial, se comprueban los originales y se reponen solo los archivos de programa que coinciden con los escritos por Folio. Las notas, los adjuntos, las personalizaciones y los permisos se conservan.
+- Si el programa se instaló completo y en el editor ya existe el commit correcto, se reconstruye el comprobante. Así vuelve a estar disponible la opción de deshacer el cambio sin repetirlo.
+
+Una diferencia ajena en una ruta afectada, una copia dañada o una rama inesperada detienen la recuperación. Conserva las dos versiones y revisa la ruta indicada. Repite `recuperar` para confirmar que ya no hay operaciones pendientes. Después revisa la instalación. Si usas un catálogo local, añade `--fuente RUTA_AL_CATALOGO` a la revisión y a la aplicación. El argumento es el directorio que contiene los archivos JSON y ZIP.
+
 ## Uso con un agente o sin conexión
 
 Añade `--json` al script de Node para recibir el plan legible por una herramienta. El estado será `ready`, `current` o `blocked`. El código de salida 2 indica revisión pendiente y 1 indica error. Pide al agente que te explique las diferencias y solicite autorización antes de aplicar la huella exacta. Con `--fuente DIRECTORIO` puedes usar el catálogo firmado y los ZIP locales. Para comparar se necesitan ambos ZIP del editor, el de partida y el nuevo.
 
 ## Cloudflare
 
-El [adaptador de Cloudflare](https://folio.automators.work/descargas/folio-cloudflare-0.10.0-rc.1.zip) incluye su propio actualizador para el programa local y una guía en `docs/ACTUALIZAR.md`. El cambio de tráfico del Worker requiere un plan independiente con `npm run mantenimiento -- revisar`. Las extensiones privadas se registran fuera del paquete. Artifacts conserva su propio Git. La actualización del Worker no cambia el editor guardado en ese repositorio.
+El adaptador de Cloudflare (Node.js 22.19.0 o posterior) incluye su propio actualizador para el programa local y una guía en `docs/ACTUALIZAR.md`. El cambio de tráfico del Worker requiere un plan independiente con `npm run mantenimiento -- revisar`. Las extensiones privadas se registran fuera del paquete. Artifacts conserva su propio Git. La actualización del Worker no cambia el editor guardado en ese repositorio.

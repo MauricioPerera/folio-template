@@ -5,7 +5,7 @@ import {describe,generateIndexes} from '../notebook.js'
 // Explicit list: neither the notebook nor other tracked files are release inputs.
 export const root=fileURLToPath(new URL('../',import.meta.url))
 const files=[
-  'scripts/actualizar.mjs','scripts/release.mjs','scripts/update-engine.mjs','test/update.test.js',
+  'scripts/actualizar.mjs','scripts/release.mjs','scripts/update-engine.mjs','test/update.test.js','test/recovery.test.js',
   '.gitattributes','.gitignore','LICENSE','README.md','ROADMAP.md','CONTRIBUTING.md','package.json','setup.js','server.js','sync.js','notebook.js','AGENTS.md',
   'scripts/template.mjs','scripts/template-files.mjs','scripts/doctor.mjs','docs/GUIA.md','docs/portada.png','scripts/check-template.mjs','scripts/okf.mjs','docs/OKF.md','docs/DOT.md','docs/mapa.png','docs/fuentes.png','docs/PARIDAD.md','docs/PUBLICAR.md',
   ...'asistente cronograma ediciones importar movil reglas remotos sincronizar'.split(' ').map(x=>'docs/'+x+'.png'),

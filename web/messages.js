@@ -1,5 +1,13 @@
 // Spanish keys are UI literals, never notebook content. Columns are Portuguese (Brazil) and English.
 export const messages = Object.freeze({
+  "Revisar recuperación": ["Verificar recuperação","Review recovery"],
+  "Hay una instalación incompleta. Revisa la recuperación antes de continuar.": ["Há uma instalação incompleta. Verifique a recuperação antes de continuar.","An installation was interrupted. Review recovery before continuing."],
+  "Otro proceso está actualizando Folio. Espera a que termine.": ["Outro processo está atualizando o Folio. Aguarde o término.","Another process is updating Folio. Wait for it to finish."],
+  "La recuperación requiere revisar el respaldo y los cambios locales. Conserva tus archivos.": ["A recuperação exige revisar o backup e as alterações locais. Preserve seus arquivos.","Recovery requires reviewing the backup and local changes. Keep your files."],
+  "No hay instalaciones pendientes de recuperación.": ["Não há instalações pendentes de recuperação.","There are no installations to recover."],
+  "Reponer los archivos del programa. Las fichas se conservan.": ["Restaurar os arquivos do programa. As fichas serão preservadas.","Restore the application files. Records are preserved."],
+  "Completar el comprobante del programa instalado.": ["Completar o comprovante do programa instalado.","Complete the receipt for the installed application."],
+  "Retirar el bloqueo de la instalación detenida.": ["Remover o bloqueio da instalação interrompida.","Release the lock left by the interrupted installation."],
   "Actualizaciones de Folio": ["Atualizações do Folio","Folio updates"],
   "Comprobando el programa…": ["Verificando o programa…","Checking the application…"],
   "No se pudo verificar la versión. Revisa la conexión y la firma del paquete.": ["Não foi possível verificar a versão. Confira a conexão e a assinatura do pacote.","Could not verify the release. Check your connection and the package signature."],

@@ -16,7 +16,7 @@ function defaults(code){
     {kind:'review',title:t('Revisar conocimiento'),
       instructions:t('Identifica fuentes por revisar, desacuerdos y dudas sin resolver. Sugiere qué verificar. Evita dar por confirmada una propuesta o una fuente vencida.'),
       checks:[t('Comprobé el estado de las fuentes.'),t('Separé las dudas de los hechos confirmados.')]}
-  ].map(r=>({...r,id:'builtin:'+r.kind,version:'0.10.0-rc.1'}))
+  ].map(r=>({...r,id:'builtin:'+r.kind,version:'0.10.0'}))
 }
 export const builtins=defaults(language)
 export function procedures(index,code=language){

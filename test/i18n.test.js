@@ -179,6 +179,11 @@ test('Cambio de idioma en móvil y escritorio sin perder cambios ni confirmar un
 test('La comparación presenta las unidades conocidas y respeta los valores y las condiciones propias',()=>{
   const en=factDisplay('en'),pt=factDisplay('pt')
   assert.equal(en.unit('días naturales',7),'calendar days')
+  assert.equal(en.unit('días',9),'days')
+  assert.equal(pt.unit('days',1),'dia')
+  assert.equal(factDisplay('es').unit('dias',15),'días')
+  assert.equal(pt.calendarDays('días'),false)
+  assert.equal(en.unit('días por lote',2),'días por lote')
   assert.equal(en.unit('dias corridos',1),'calendar day')
   assert.equal(pt.unit('días naturales',7),'dias corridos')
   assert.equal(pt.condition('desde la aprobación'),'a partir da aprovação')

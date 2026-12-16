@@ -8,7 +8,7 @@ import {generateKeyPairSync,sign} from 'node:crypto'
 import {hash,managed,compareVersions,verifyCatalog,archiveName,extract} from '../scripts/release.mjs'
 import {classify,planUpdate,planUndo,installPlan} from '../scripts/update-engine.mjs'
 
-const version='0.10.0-rc.1',base='0.9.0-rc.1'
+const version='0.10.0',base='0.9.0-rc.1'
 const pkg=v=>JSON.stringify({name:'folio-local',type:'module',version:v})+'\n'
 const initial={'package.json':pkg(base),'server.js':'export const original=true\n','web/style.css':'html{}\n'}
 const update={...initial,'package.json':pkg(version),'server.js':'export const improved=true\n','web/new.js':'export const notice=true\n'}
@@ -50,8 +50,11 @@ test('Clasifica cada diferencia y rechaza rutas de datos, firma falsa, archivo a
   assert.equal(classify('a',null,'a'),'review')
   assert.equal(classify('a','a',undefined),'review')
   assert.equal(classify(undefined,'a','b'),'review')
-  assert.equal(compareVersions('0.10.0-rc.2','0.9.0'),1)
-  assert.equal(compareVersions('0.10.0','0.10.0-rc.20'),1)
+  assert.equal(compareVersions('0.10.0','0.9.0'),1)
+  assert.equal(compareVersions('0.10.0','0.10.0-rc.1'),1)
+  assert.equal(compareVersions('0.10.0-rc.2','0.10.0-rc.1'),1)
+  assert.equal(compareVersions('0.10.0','0.10.0-rc.2'),1)
+  assert.equal(compareVersions('0.10.0','0.10.0-rc.10'),1)
   for(const path of ['notes/a.md','assets/t','AGENTS.md','LICENSE','web/../notes/z','web/CON.txt','web/a.js:zone','.git/config',
     'scripts/otro.mjs','/web/file','web/a\\b','web/a./b','web/.gitignore','.local/a'])assert.equal(managed('editor',path),false,path)
   for(const path of ['wrangler.local.json','wrangler.json','cuaderno/file','.local/extensions.json','core/LICENSE'])assert.equal(managed('cloudflare',path),false,path)
