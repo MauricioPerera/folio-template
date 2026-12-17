@@ -1,7 +1,8 @@
 import {i18n,localeTag,language} from './i18n.js'
+import {comparisonSettings,stateFilter,describeIssue,representatives,reviewButton,frequency} from './comparison-panel.js'
 import {factDisplay} from './fact-display.js'
 import {normalize} from './connections.js'
-import {messages,limits,validateContribution,sourceLabel,factLabel,discrepancies,bytes,isCode} from './contributions.js'
+import {messages,limits,validateContribution,sourceLabel,factLabel,bytes,isCode} from './contributions.js'
 import {make,button,field,select,alertBox,count} from './workspace-ui.js'
 import {reviewControls,checkbox} from './review-ui.js'
 import {parseValue,provenance,draftReview,recordHistory} from './draft-ui.js'
@@ -30,6 +31,8 @@ function connection(panel,ctx,p,script,back){
   make(form,'strong','',p.title+' · '+ctx.branch)
   const options=make(form,'div','apOptions')
   const write=checkbox(options,i18n('Permitir que el agente proponga borradores'),false)
+  const suggest=checkbox(options,i18n('Permitir también sugerencias para resolver avisos'),false)
+  make(options,'span','wkHint',i18n('Las sugerencias requieren permiso adicional. Solo tú puedes confirmar una decisión.'))
   const actor=codeField(options,i18n('Nombre del agente en el historial'),'asistente')
   actor.value='asistente'
   const ref=checkbox(options,i18n('Exigir referencia en todos sus aportes'),false)
@@ -44,15 +47,18 @@ function connection(panel,ctx,p,script,back){
   function render(){
     copy.textContent=i18n('Copiar configuración')
     actor.parentNode.hidden=ref.parentNode.hidden=!write.checked
+    suggest.disabled=!write.checked
+    if(!write.checked)suggest.checked=false
     const args=[script,'--project',p.doc.id,'--branch',ctx.branch]
     if(write.checked)args.push('--write','--agent',actor.value)
+    if(write.checked&&suggest.checked)args.push('--suggest')
     if(write.checked&&ref.checked)args.push('--require-reference')
     const invalid=write.checked&&!isCode(actor.value)
     error.textContent=invalid?i18n('Usa letras minúsculas sin acentos, números, puntos o guiones. Empieza por una letra o número.'):''
     copy.disabled=invalid
     code.textContent=invalid?'':JSON.stringify({command:'node',args},null,2)
   }
-  actor.oninput=write.onchange=ref.onchange=render
+  actor.oninput=write.onchange=suggest.onchange=ref.onchange=render
   render()
   make(form,'p','wkHint',i18n('Solo se comparten los aportes del proyecto, sus discrepancias y su historial. El editor conserva la revisión humana y la sincronización. Otros accesos al disco, al editor o a Git tienen sus propios permisos.'))
   make(form,'p','wkHint',i18n('Copiar este texto no inicia ningún proceso. El equipo debe estar encendido. La ruta contiene la ubicación local del cuaderno.'))
@@ -245,21 +251,22 @@ function question(ctx,p,g){
   const refs=[{id:p.doc.id,rev:p.doc.rev},...g.evidencias.map(({id,rev})=>({id,rev}))]
   ctx.remember({stage:'draft',title:title+' '+scope,body:lines.join('\n'),refs})
 }
-function issue(box,ctx,p,g,show,canWrite){
+function issue(box,ctx,p,g,show,canWrite,panel,again,canDecide){
   const aside=make(box,'section','apIssue')
   const row=make(aside,'div','wkLine apBetween')
   make(row,'strong','apEyebrow',g.motivo==='vigencia'?i18n('Revisar vigencia'):i18n('Discrepancia'))
   if(g.diferencia!==undefined)make(row,'span','apDelta',i18n('Diferencia de ')+display.number(g.diferencia)+' '+display.unit(g.unidad,g.diferencia))
   make(aside,'h3','',[display.field(g.campo),g.entidad,display.condition(g.condicion)].filter(Boolean).join(' · '))
-  const columns=make(aside,'div','apCompare')
-  for(const e of g.evidencias){
+  describeIssue(aside,g)
+  representatives(aside,g,(columns,e)=>{
     const evidence=make(columns,'div')
     const value=(typeof e.valor==='string'?'“'+e.valor+'”':display.number(e.valor))+(g.unidad?' '+display.unit(g.unidad,e.valor):'')
     make(evidence,'strong','',value)
+    if(e.repeticiones>1)make(evidence,'small','wkMeta',frequency(e))
     button(evidence,sourceLabel(e.origen),()=>show(e.id),'pjLink')
     make(evidence,'span','wkMeta',status(e)+' · '+date(e.origen.observado))
-  }
-  if(g.motivo==='vigencia')make(aside,'p','wkHint',i18n('Hay varias revisiones activas de un mismo origen. La fecha de consulta no establece cuál sigue vigente.'))
+  })
+  if(canDecide)reviewButton(aside,panel,ctx,p,g,again)
   if(g.evidencias.length<=23){
     const q=button(aside,i18n('Preparar pregunta con fuentes'),()=>question(ctx,p,g),'apQuestion')
     make(q,'span','',' ↗').setAttribute('aria-hidden','true')
@@ -311,7 +318,7 @@ function activity(parent,ctx,params,records){
   }
   details.ontoggle=()=>{if(details.open&&!started){started=true;read()}}
 }
-function drawCatalog(root,panel,ctx,p,back,{records,invalid,script},params){
+function drawCatalog(root,panel,ctx,p,back,{records,invalid,script,comparison},params){
   const again=()=>contributionPanel(panel,ctx,p,back)
   const heading=make(root,'div','wkLine apBetween')
   make(heading,'h2','',i18n('Aportes'))
@@ -319,10 +326,10 @@ function drawCatalog(root,panel,ctx,p,back,{records,invalid,script},params){
   button(controls,i18n('Conectar agente'),()=>connection(panel,ctx,p,script,again),'wkSecondary')
   const add=button(controls,i18n('+ Nuevo aporte'),()=>entry(panel,ctx,p,again),'wkPrimary')
   const active=records.filter(a=>a.status!=='deprecated')
-  const issues=discrepancies(active)
+  const issues=comparison.groups
   const summary=make(root,'div','apSummary')
   const values=[[active.length,active.length===1?i18n('activo'):i18n('activos')],[active.filter(a=>a.status==='draft').length,i18n('borradores')],
-    [active.filter(a=>!a.datos.length).length,i18n('solo referencia')],[issues.length,i18n('por aclarar')]]
+    [active.filter(a=>!a.datos.length).length,i18n('solo referencia')],[comparison.summary.estados.pendiente,i18n('por aclarar')]]
   for(const [n,label] of values){
     const item=make(summary,'div')
     make(item,'strong','',String(n))
@@ -350,6 +357,7 @@ function drawCatalog(root,panel,ctx,p,back,{records,invalid,script},params){
     activity(root,ctx,params,records)
     return
   }
+  const valid=comparisonSettings(root,panel,ctx,p,records,comparison,current,again)
   const filters=make(root,'div','wkLine apFilters')
   const text=field(filters,i18n('Buscar en aportes'))
   text.placeholder=i18n('Entidad, dato, origen o referencia')
@@ -357,6 +365,7 @@ function drawCatalog(root,panel,ctx,p,back,{records,invalid,script},params){
   const types=select(filters,i18n('Mostrar'),[['active',i18n('Activos')],['draft',i18n('Borradores')],['stable',i18n('Estables')],['ref',i18n('Solo referencias')],['deprecated',i18n('Retirados')],['all',i18n('Todos')]])
   const options=[...new Set(records.flatMap(a=>[a.entidad,...(a.relaciones||[]).map(r=>r.entidad)]))].sort()
   const entity=select(filters,i18n('Entidad'),[['',i18n('Todas')],...options.map(k=>[k,k])])
+  const state=stateFilter(filters,comparison.summary)
   const out=make(root,'div')
   function draw(){
     out.replaceChildren()
@@ -364,7 +373,9 @@ function drawCatalog(root,panel,ctx,p,back,{records,invalid,script},params){
     const filtered=records.filter(a=>match(a)&&normalize([a.entidad,...Object.values(a.origen),...a.datos.flatMap(Object.values),
       ...(a.relaciones||[]).flatMap(Object.values)].join(' ')).includes(normalize(text.value))&&
       (types.value==='all'||(types.value==='active'?a.status!=='deprecated':types.value==='ref'?!a.datos.length&&a.status!=='deprecated':a.status===types.value)))
-    for(const g of issues)if(g.evidencias.some(e=>filtered.some(a=>a.id===e.id)))issue(out,ctx,p,g,show,current)
+    const ids=new Set(filtered.map(a=>a.id))
+    for(const g of issues)if((state.value==='todos'||state.value===g.estado)&&g.evidencias.some(e=>ids.has(e.id)))
+      issue(out,ctx,p,g,show,current,panel,again,current&&valid)
     if(!filtered.length)make(out,'p','wkHint',i18n('Ningún aporte coincide con estos filtros.'))
     for(const key of [...new Set(filtered.map(a=>a.entidad))].sort()){
       const group=make(out,'section','apGroup')
@@ -410,7 +421,7 @@ function drawCatalog(root,panel,ctx,p,back,{records,invalid,script},params){
       }
     }
   }
-  text.oninput=types.onchange=entity.onchange=draw
+  text.oninput=types.onchange=entity.onchange=state.onchange=draw
   draw()
   activity(root,ctx,params,records)
 }

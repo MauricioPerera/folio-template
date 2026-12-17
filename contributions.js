@@ -3,7 +3,9 @@ import {parseNote,patchNote,listOf,validId} from './web/okf.js'
 import {visibility} from './web/evidence.js'
 import {normalize} from './web/connections.js'
 import {canonical,closed,contributionPath,contributionRecord,contributionText,discrepancies,
-  fingerprint,identity,isCode,limits,messages,validateContribution,compareText} from './web/contributions.js'
+  fingerprint,identity,isCode,limits,messages,validateContribution,compareText,isUtc} from './web/contributions.js'
+import {comparisonFile,readComparison,serializeComparison,assess,issuePage,validIssueQuery,proposal,proposalResult,
+  changeRules,decide,fileLimit} from './web/comparison.js'
 
 export const sha=/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/
 const oid=value=>typeof value==='string'&&sha.test(value)
@@ -122,6 +124,74 @@ function propose(access,input,base){
   return {estado:'borrador',stored:true,id,rev:hash(text),status:'draft',head:commit,commit}
 }
 
+// Comparison state lives in Git alongside the sources, outside the page index.
+export function comparisonState(project,head){
+  const paths=[false,true].map(draft=>'notes/fuentes/'+comparisonFile(project,hash,draft))
+  const raw=git('ls-tree','-z',head,'--',...paths).split('\0').filter(Boolean)
+  const blobs=new Map()
+  for(const row of raw){
+    const [meta,path]=row.split('\t')
+    const oid=/^100644 blob ([a-f0-9]{40,64})$/.exec(meta)?.[1]
+    if(!paths.includes(path)||!oid||Number(git('cat-file','-s',oid))>fileLimit)blobs.set(path,false)
+    else blobs.set(path,readBlobs([oid]).get(oid))
+  }
+  const ctx=readComparison(project,...paths.map(p=>blobs.get(p)))
+  return {...ctx,paths,blobs}
+}
+export function comparisonData(state,head){
+  const context=comparisonState(state.project,head)
+  const analysis=assess([...state.records.values()],context,hash)
+  return {rules:context.policy.rules,mobile:context.policy.mobile,...analysis}
+}
+function checkContext(state,context){
+  checkFiles(state,[])
+  for(const path of context.paths)if((read(path)??undefined)!==context.blobs.get(path))error('DIRTY',409)
+  if(git('status','--porcelain=v1','-z','--no-renames','-uall','--',...context.paths,
+    'notes/fuentes/aporte-*.md'))error('DIRTY',409)
+}
+function suggest(access,input){
+  if(!access.write||access.suggest!==true)error('OUT_OF_SCOPE',403)
+  const {branch,head}=current()
+  if(branch!==access.branch)error('STALE_BASE',409)
+  const state=catalog(snapshot(head),access.project),ctx=comparisonState(access.project,head)
+  const text=proposal([...state.records.values()],ctx,input,access,head,hash,new Date().toISOString())
+  if(!text)return proposalResult(input,head,false)
+  checkContext(state,ctx)
+  let commit
+  transaction(new Map([[ctx.paths[1],text]]),'Proponer una resolución · '+state.project,
+    {auto:false,expected:{head,branch},onCommit:v=>{commit=v}})
+  return proposalResult(input,commit,true)
+}
+
+// This action is only available through the local, same-origin editor. The
+// preview includes all sources, the exact branch and the intended new policy.
+export function reviewComparison(input){
+  if(!closed(input,['action','project','head','branch','kind','data','at','key'])||!validId(input.project)||
+    !['preview','save'].includes(input.action)||!['rules','decision'].includes(input.kind))error('INVALID_QUERY')
+  const {branch,head}=current()
+  if(branch!==input.branch||head!==input.head)error('STALE_BASE',409)
+  const at=input.action==='preview'?new Date().toISOString():input.at
+  if(!isUtc(at))error('INVALID_QUERY')
+  const state=catalog(snapshot(head),input.project),ctx=comparisonState(input.project,head)
+  if(ctx.invalid)error('INVALID_POLICY',409)
+  checkContext(state,ctx)
+  const records=[...state.records.values()]
+  const analysis=assess(records,ctx,hash)
+  const policy=input.kind==='rules'?changeRules(ctx,input.data):
+    decide(ctx,analysis,input.data,{hash,head,at,by:'human:local'})
+  if(JSON.stringify(policy)===JSON.stringify(ctx.policy))error('INVALID_QUERY')
+  const after=assess(records,{...ctx,policy},hash)
+  const text=serializeComparison(policy)
+  const key=hash(JSON.stringify([head,branch,at,text]))
+  if(input.action==='preview')return {key,at,head,branch,before:analysis.summary,after:after.summary}
+  if(key!==input.key)error('STALE_BASE',409)
+  let commit
+  transaction(new Map([[ctx.paths[0],text]]),
+    (input.kind==='rules'?'Configurar comparación':'Revisar discrepancia')+' · '+state.project,
+    {auto:false,expected:{head,branch},onCommit:v=>{commit=v}})
+  return {commit,head:commit,branch,summary:after.summary}
+}
+
 const cursorRE=/^([a-f0-9]{40}|[a-f0-9]{64})(?::([1-9][0-9]{0,8}))?$/
 const historyPath=/^:(\d+) (\d+) ([a-f0-9]+) ([a-f0-9]+) [AMDT]\tnotes\/(fuentes\/aporte-[a-f0-9]{64})\.md$/
 // --sparse keeps commits that did not touch any contribution, so a quiet project
@@ -206,10 +276,11 @@ export function activity(state,head,{cursor,limit=20,entidad,history=false,singl
 
 const queryKeys=['entidad','campo','q','relacionada','retirados','at','offset','limit']
 function validateRead(name,q){
-  const keys={folio_contract:[],folio_search:queryKeys,folio_discrepancies:['entidad','campo','offset','limit'],
+  const keys={folio_contract:[],folio_search:queryKeys,folio_discrepancies:['entidad','campo','offset','limit','estado','grupo','huella','desdeEvidencia'],
     folio_history:['entidad','cursor','limit'],folio_events:['cursor','limit']}[name]
   if(!Array.isArray(keys)||!closed(q,keys))error('INVALID_QUERY')
   for(const key of ['entidad','campo','relacionada'])if(key in q&&!isCode(q[key]))error('INVALID_QUERY')
+  if(name==='folio_discrepancies'&&!validIssueQuery(q))error('INVALID_QUERY')
   if(name==='folio_history'&&!q.entidad||'retirados' in q&&typeof q.retirados!=='boolean'||
     'at' in q&&!oid(q.at)||'q' in q&&(typeof q.q!=='string'||!normalize(q.q)||q.q.length>120)||
     'limit' in q&&(!Number.isInteger(q.limit)||q.limit<1||q.limit>50)||
@@ -233,6 +304,7 @@ function search(records,q){
 
 export function callFolio(access,name,input={}){
   if(!validId(access.project)||!isCode(access.actor)||!access.branch)error('OUT_OF_SCOPE',403)
+  if(name==='folio_propose_resolution')return suggest(access,input)
   if(name==='folio_propose_contribution'){
     if(!access.write)error('OUT_OF_SCOPE',403)
     if(!closed(input,['base','aporte']))error('INVALID_CONTRIBUTION')
@@ -248,17 +320,19 @@ export function callFolio(access,name,input={}){
     if(!git('rev-list','--first-parent',head).split('\n').includes(input.at))error('INVALID_CURSOR')
     records=[...catalog(snapshot(input.at),access.project).records.values()].filter(a=>state.records.has(a.id))
   }
+  const context=['folio_contract','folio_discrepancies'].includes(name)?comparisonState(access.project,head):null
   records.sort((a,b)=>compareText(b.origen.observado,a.origen.observado)||compareText(a.id,b.id))
   const project=access.project
+  const analysis=context?assess(records,context,hash):null
   if(name==='folio_contract'){
     const active=records.filter(a=>a.status!=='deprecated')
-    return {project,head,write:access.write,limits:limits(access.requireReference),scope:'contributions',
+    return {project,head,write:access.write,suggest:access.write===true&&access.suggest===true,limits:limits(access.requireReference),scope:'contributions',
       summary:{active:active.length,drafts:active.filter(a=>a.status==='draft').length,
-        referencesOnly:active.filter(a=>!a.datos.length).length,issues:discrepancies(active).length}}
+        referencesOnly:active.filter(a=>!a.datos.length).length,issues:analysis.summary.estados.pendiente},
+      comparacion:{...analysis.summary,reglasActivas:context.policy.rules,version:1}}
   }
   if(name==='folio_discrepancies'){
-    const issues=discrepancies(records).filter(g=>(!input.entidad||g.entidad===input.entidad)&&(!input.campo||g.campo===input.campo))
-    return {project,head,...paged(issues.map(g=>({...g,total:g.evidencias.length,evidencias:g.evidencias.slice(0,20)})),input)}
+    return {project,head,...issuePage(analysis,input)}
   }
   return {project,head,at:input.at||head,...paged(search(records,input),input)}
 }

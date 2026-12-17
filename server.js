@@ -1,7 +1,7 @@
 import {selectLanguage} from './web/i18n.js'
 import http from 'node:http'
 import {sync} from './sync.js'
-import {activity,catalog,editableDraft,editorialChange} from './contributions.js'
+import {activity,catalog,editableDraft,editorialChange,comparisonData,reviewComparison} from './contributions.js'
 import {lockNotebook} from './notebook.js'
 import {decisionText} from './web/decisions.js'
 import {notebookIndex} from './web/evidence.js'
@@ -247,7 +247,7 @@ for(const name of ['evidence.js','query-view.js','decisions.js','workspace.js','
 files['/assistant.js']='assistant.js'
 files['/assistant.css']='assistant.css'
 for(const name of ['connections.js','projects.js','procedures.js','run.js','project-panel.js','procedure-panel.js','review-ui.js','projects.css'])files['/'+name]=name
-for(const name of ['contributions.js','contribution-panel.js','draft-ui.js','contributions.css','fact-display.js'])files['/'+name]=name
+for(const name of ['contributions.js','comparison-panel.js','comparison-text.js','comparison.js','contribution-panel.js','draft-ui.js','contributions.css','fact-display.js'])files['/'+name]=name
 function provider(){
   const model=process.env.FOLIO_AI_MODEL?.trim()
   if(!model) return null
@@ -312,7 +312,7 @@ const server = http.createServer(async (req,res) => {
       res.writeHead(409,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'})
       return res.end('Este enlace pertenece a otro cuaderno. Abre el editor correcto y vuelve a consultar la ficha en Folio.')
     }
-    if (req.method === 'POST' && ['/api/work','/api/decision','/api/okf','/api/save','/api/import','/api/sync','/api/backup','/api/assistant','/api/updates'].includes(pathname)) {
+    if (req.method === 'POST' && ['/api/comparison','/api/work','/api/decision','/api/okf','/api/save','/api/import','/api/sync','/api/backup','/api/assistant','/api/updates'].includes(pathname)) {
       if (req.headers.origin !== 'http://'+host || req.headers['content-type'] !== 'application/json') fail(403,'Solicitud inválida.')
       let body = ''
       req.setEncoding('utf8')
@@ -339,11 +339,12 @@ const server = http.createServer(async (req,res) => {
           return json({status:e.reason==='NO_UNDO'?'unavailable':e.reason==='INSTALLER_RUNNING'?'busy':['BACKUP','RECOVERY_RECORD','CONFIG_CHANGED','GIT_STATE','CONFLICT','LINK'].includes(e.reason)?'manual':'error'})
         }
       }
-      if(!setup.identity && ['/api/work','/api/save','/api/import','/api/okf','/api/decision'].includes(pathname)) {
+      if(!setup.identity && ['/api/comparison','/api/work','/api/save','/api/import','/api/okf','/api/decision'].includes(pathname)) {
         setup=inspectSetup()
         if(!setup.identity) fail(409,identityNotice)
       }
       if(pathname==='/api/decision') return json(decision(JSON.parse(body)))
+      if(pathname==='/api/comparison')return json(reviewComparison(JSON.parse(body)))
       if(pathname==='/api/work') return json(work(JSON.parse(body)))
       if(pathname==='/api/okf') return json(maintain(JSON.parse(body)))
       if(pathname==='/api/backup') return await backup(res)
@@ -407,7 +408,7 @@ const server = http.createServer(async (req,res) => {
         return json(data)
       }
       if(q.has('activity'))return json(activity(state,head,{cursor,limit:30}))
-      return json({records:[...state.records.values()].map(details),invalid:state.invalid,
+      return json({records:[...state.records.values()].map(details),invalid:state.invalid,comparison:comparisonData(state,head),
         script:fileURLToPath(new URL('./scripts/mcp.mjs',import.meta.url))})
     }
     if(pathname==='/api/project-changes'){

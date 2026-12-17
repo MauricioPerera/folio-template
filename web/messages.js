@@ -1,5 +1,9 @@
 // Spanish keys are UI literals, never notebook content. Columns are Portuguese (Brazil) and English.
 export const messages = Object.freeze({
+  "Hay reglas o decisiones ilegibles. Revisa el archivo de comparación en Git.": ["Há regras ou decisões ilegíveis. Confira o arquivo de comparação no Git.","Some rules or decisions are unreadable. Check the comparison file in Git."],
+  "Indica un aviso vigente y un motivo breve. Para resolverlo elige una de sus fuentes.": ["Indique um aviso atual e um motivo breve. Para resolver, escolha uma fonte do aviso.","Choose a current issue and give a brief reason. To resolve it, select one of its sources."],
+  "Permitir también sugerencias para resolver avisos": ["Permitir também sugestões para resolver avisos","Also allow suggestions for resolving issues"],
+  "Las sugerencias requieren permiso adicional. Solo tú puedes confirmar una decisión.": ["Sugestões exigem permissão adicional. Só você pode confirmar uma decisão.","Suggestions require separate permission. Only you can confirm a decision."],
   "Revisar recuperación": ["Verificar recuperação","Review recovery"],
   "Hay una instalación incompleta. Revisa la recuperación antes de continuar.": ["Há uma instalação incompleta. Verifique a recuperação antes de continuar.","An installation was interrupted. Review recovery before continuing."],
   "Otro proceso está actualizando Folio. Espera a que termine.": ["Outro processo está atualizando o Folio. Aguarde o término.","Another process is updating Folio. Wait for it to finish."],

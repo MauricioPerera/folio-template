@@ -1,3 +1,5 @@
+import {comparisonFile} from '../web/comparison.js'
+import {hash} from '../notebook.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdirSync,mkdtempSync,cpSync,writeFileSync,readFileSync} from 'node:fs'
@@ -52,6 +54,29 @@ test('Dos equipos con origin, integración y conflictos sin sobrescribir cambios
   await call('push',initial)
   git(root,'clone','-q',origin,b)
   config(b)
+  const project='proyectos/faro',folder='notes/fuentes'
+  const rule=folder+'/'+comparisonFile(project,hash)
+  const proposal=folder+'/'+comparisonFile(project,hash,true)
+  const settings={format:1,project,rules:[],mobile:false,decisions:[]}
+  const commitCriteria=(cwd,path,value)=>{
+    mkdirSync(join(cwd,folder),{recursive:true})
+    writeFileSync(join(cwd,path),JSON.stringify(value,null,2)+'\n')
+    git(cwd,'add',path)
+    git(cwd,'commit','-qm','Criterios')
+  }
+  commitCriteria(b,rule,settings)
+  git(b,'push','-q')
+  const criteria=await compare()
+  assert.deepEqual(criteria.paths,[rule])
+  await call('apply',criteria)
+  commitCriteria(a,proposal,{format:1,project,proposals:[]})
+  const changed={...settings,mobile:true}
+  commitCriteria(b,rule,changed)
+  git(b,'push','-q')
+  await call('apply',await compare())
+  assert.equal(JSON.parse(readFileSync(join(a,rule))).mobile,true)
+  await call('push',await compare())
+  git(b,'pull','-q','--ff-only')
   edit(b,'inicio','Otro')
   git(b,'push','-q')
   const stale=await compare()
@@ -167,6 +192,19 @@ test('Dos equipos con origin, integración y conflictos sin sobrescribir cambios
   await call('push',await compare())
   assert.equal(git(origin,'rev-parse','HEAD'),original)
   assert.equal(git(backup,'rev-parse','HEAD'),git(a,'rev-parse','HEAD'))
+  // Two valid, different edits to one policy must never be merged by line.
+  const home=git(a,'rev-parse','HEAD')
+  const c=join(root,'tercero')
+  git(root,'clone','-q',backup,c)
+  config(c)
+  commitCriteria(a,rule,{...changed,rules:[{entidad:'pedido',tipo:'origen',campo:'tipo',clase:'evento'}]})
+  commitCriteria(c,rule,settings)
+  git(c,'push','-q')
+  const localRules=git(a,'rev-parse','HEAD')
+  const error=await call('compare',await call('status'),409)
+  assert.match(error.error,/integración manual en Git/)
+  assert.equal(git(a,'rev-parse','HEAD'),localRules)
+  assert.equal(git(a,'rev-parse','HEAD^'),home)
   writeFileSync(join(a,'pendiente.txt'),'pendiente')
   git(a,'add','pendiente.txt')
   await call('compare',await call('status'),409)

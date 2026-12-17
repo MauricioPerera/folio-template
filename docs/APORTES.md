@@ -26,7 +26,7 @@ Al confirmar **Guardar en Git**, la ficha conserva su identificador, entidad, or
 
 En **Historial de la ficha** verás las revisiones desde la más reciente, con fecha, autor, valores y un enlace. **Enlace a esta versión** identifica un commit concreto. Si el destino solo ofrece el archivo vigente, el botón indica **Abrir archivo actual**. El MCP conserva el orden cronológico de `folio_history` y puede citar ambas revisiones.
 
-**Si cambió la fuente**, pulsa **Nueva observación**. La entidad ya está elegida. Introduce el nuevo origen o una revisión distinta y registra sus datos. Las dos fichas se conservan y pueden compararse. Usa también esta opción si la ficha está verificada o tiene anotaciones que la edición estructurada podría borrar. Los borradores retirados se consultan en el historial. El agente conectado por MCP solo puede proponer fichas nuevas cuando le concedes escritura.
+**Si cambió la fuente**, pulsa **Nueva observación**. La entidad ya está elegida. Introduce el nuevo origen o una revisión distinta y registra sus datos. Las dos fichas se conservan y pueden compararse. Usa también esta opción si la ficha está verificada o tiene anotaciones que la edición estructurada podría borrar. Los borradores retirados se consultan en el historial. Con escritura, el agente conectado por MCP puede crear borradores y sugerir cómo resolver los avisos. La confirmación corresponde al propietario.
 
 **Si es una anotación personal**, pulsa **+ Nuevo aporte**, escribe una entidad como `pedido-09` y deja vacíos el tipo, la clave y la revisión del origen. El editor asignará un origen manual único. Pulsa **+ Dato** y completa campo y valor. Para un decimal escribe `2,5` o `2.5`, sin separador de miles. Para conservar un código como `0021`, elige **Texto**. Las referencias externas siguen siendo opcionales cuando hay datos.
 
@@ -39,7 +39,8 @@ El usuario decide qué información puede compartir y qué operaciones autoriza.
 | Acceso | Qué permite |
 | --- | --- |
 | MCP local por defecto | Leer los aportes confirmados en Git de una página de proyecto, sus revisiones, diferencias y eventos. Incluye borradores. |
-| MCP local con `--write --agent lector-a` | Además, crear fichas en estado de borrador y actualizar sus índices gestionados. `--require-reference` exige una referencia al proponer. |
+| MCP local con `--write --agent lector-a` | Además, crear borradores y actualizar sus índices. `--require-reference` exige una referencia al proponer. |
+| MCP local con `--write --agent lector-a --suggest` | También sugerir una resolución pendiente de confirmación humana. |
 | Editor humano | Revisar, retirar, gestionar páginas, trabajar con adjuntos y sincronizar. |
 | Disco, Git, GitHub u otras interfaces | Rigen los permisos de cada canal. Conceder escritura directa sobre el repositorio permite cambios fuera de este contrato. |
 
@@ -58,7 +59,7 @@ En **Aportes → Conectar agente**, copia la configuración de servidor en tu cl
 }
 ```
 
-El cliente inicia el proceso en tu equipo. No hace falta abrir el editor ni instalar dependencias. Usa Node.js 22 o posterior y Git. El parámetro `--project` recibe la ruta del proyecto dentro de `notes/` sin la extensión. Si omites `--branch` se fija la rama activa al arrancar. Una sesión deja de operar al cambiar de rama. Para proponer borradores, añade `"--write", "--agent", "asistente-a"` al arreglo de argumentos. La opción `"--require-reference"` es independiente.
+El cliente inicia el proceso en tu equipo. No hace falta abrir el editor ni instalar dependencias. Usa Node.js 22 o posterior y Git. El parámetro `--project` recibe la ruta del proyecto dentro de `notes/` sin la extensión. Si omites `--branch` se fija la rama activa al arrancar. Una sesión deja de operar al cambiar de rama. Para proponer borradores, añade `"--write", "--agent", "asistente-a"` al arreglo de argumentos. Para permitir también sugerencias de resolución añade `"--suggest"` o marca **Permitir también sugerencias para resolver avisos** y vuelve a copiar la configuración del servidor. `--suggest` requiere `--write`. Reinicia el proceso MCP al modificar sus permisos. La opción `"--require-reference"` es independiente.
 
 Puedes comprobar la configuración desde una terminal situada en la copia. El modo `--once` admite una llamada JSON por la entrada estándar e imprime el resultado para diagnóstico. En PowerShell y en una terminal POSIX funciona el siguiente comando de lectura.
 
@@ -74,9 +75,10 @@ El servidor ofrece herramientas por [stdio](https://modelcontextprotocol.io/spec
 | --- | --- |
 | `folio_contract` | `{}` devuelve `project`, `head`, `write`, `limits` y un resumen de aportes y asuntos por aclarar. La lista de herramientas refleja el permiso concedido. |
 | `folio_search` | Filtra con `q`, `entidad` o `campo`. `relacionada` busca entidades vecinas y las fichas que apuntan a la indicada. `retirados: true` incluye las retiradas. `at` permite leer una revisión de la rama por su hash completo. |
-| `folio_discrepancies` | Admite `entidad` y `campo`. Agrupa observaciones comparables y devuelve `motivo`, fuentes y revisiones. Incluye como máximo 20 evidencias por grupo y su total. Usa la búsqueda para explorar el resto. |
+| `folio_discrepancies` | Muestra pendientes por defecto. Admite `entidad`, `campo`, `estado`, `grupo`, `huella` y `desdeEvidencia`. Devuelve recuentos y muestras de hasta 20 evidencias. [Paginación y decisiones](COMPARACIONES.md#contrato-mcp). |
 | `folio_history` | Requiere `entidad`. Devuelve las versiones estructuradas de las fichas disponibles, con commit, fecha y tipo de cambio. |
 | `folio_events` | Entrega identificadores y revisiones desde un `cursor` local. Admite como punto de partida el `head` obtenido en el contrato. |
+| `folio_propose_resolution` | Requiere `write` y `suggest` en `folio_contract`. Sugiere `explicada`, `resuelta` o `ejemplo` con `base`, `grupo`, `huella`, `estado` y `nota`. Para `resuelta` exige `elegida`. La sugerencia permanece pendiente de revisión humana. |
 | `folio_propose_contribution` | Solo aparece con escritura. Requiere `base` con el `head` leído y `aporte` con el objeto descrito abajo. Crea un borrador en Git local. |
 
 Las consultas aceptan `limit` de 1 a 50 con un valor inicial de 20. En búsqueda y discrepancias, usa `next` como siguiente `offset` mientras no sea nulo. Para mantener fija una búsqueda entre páginas, pasa el `at` devuelto. En historial y eventos se usa `cursor`.
@@ -162,7 +164,7 @@ El editor y los procesos MCP coordinan las escrituras con `folio-write.lock` en 
 
 ## Cambios, discrepancias e historial
 
-- **Comparar.** Las fuentes se agrupan por proyecto, entidad, campo, unidad y condición. Valores diferentes de fuentes distintas producen una discrepancia. Si coinciden varias revisiones de una fuente, aparece un aviso de vigencia. No se infiere qué revisión prevalece a partir del orden de llegada. Para valores numéricos, `diferencia` indica la distancia entre el mínimo y el máximo.
+- **Comparar.** Por defecto las fuentes se agrupan por proyecto, entidad, campo, unidad y condición. Los [criterios del proyecto](COMPARACIONES.md) permiten separar eventos y metadatos. Valores diferentes de fuentes distintas producen una discrepancia. Si coinciden varias revisiones de una fuente, aparece un aviso de vigencia. No se infiere qué revisión prevalece a partir del orden de llegada. Para valores numéricos, `diferencia` indica la distancia entre el mínimo y el máximo.
 - **Revisar.** Una verificación afecta únicamente a su ficha. La discrepancia persiste mientras haya cifras activas incompatibles. Un cambio manual del cuerpo que lo separe de sus datos estructurados excluye la ficha del catálogo. Usa **Historial** para recuperar la versión anterior. El panel de aportes se basa en commits. Pulsa **Actualizar** para leer cambios de otros clientes.
 - **Escuchar mediante consultas.** Conserva `head` al empezar y úsalo como `cursor` en la siguiente llamada a `folio_events`. Para recorrer desde el principio omite el cursor. Si `more` es verdadero, continúa con el cursor devuelto. Cuando se agoten las páginas, guarda el último cursor, incluso si no había novedades. Usa un cursor independiente por herramienta, proyecto, rama y filtro. El consumidor puede eliminar duplicados por `event`.
 - **Interpretar.** Los tipos son `folio.contribution.added`, `.changed`, `.verified`, `.retired` y `.unavailable`, con el mismo prefijo. Los eventos describen el efecto de cada commit respecto a su primer padre. Una integración puede reunir varios cambios. Marcar un favorito no cambia los datos. Usa `folio_history` para consultar versiones estructuradas y `folio_discrepancies` para recalcular qué requiere atención. Una ficha que deja de estar disponible ya no se lee por las consultas históricas.

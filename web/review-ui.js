@@ -75,7 +75,7 @@ export function reviewControls(panel,form,ctx,build,discard,hooks={}){
     let input,proposal
     try{
       input=structuredClone({...build(),head:ctx.head,branch:ctx.branch,...hooks.snapshot?.()})
-      proposal=await ctx.api('work',{...input,action:'preview'})
+      proposal=await ctx.api(hooks.endpoint||'work',{...input,action:'preview'})
     }catch(e){if(!await recover(e,input))error.textContent=e.message;return}
     finally{
       ctx.busy(false)
@@ -86,12 +86,12 @@ export function reviewControls(panel,form,ctx,build,discard,hooks={}){
     form.hidden=true
     const box=make(panel,'div','pjReview')
     make(box,'h2','',i18n('Revisar antes de guardar'))
-    make(box,'p','wkHint',count(proposal.changes.length,i18n('archivo'))+i18n(' · Un commit local en ')+proposal.branch+' · '+proposal.head.slice(0,8))
-    for(const msg of proposal.messages)make(box,'p','pjNotice',uiMessage(msg))
-    hooks.summary?.(box,input)
-    const pages=proposal.changes.filter(f=>!f.path.endsWith('/index.md'))
+    make(box,'p','wkHint',count(proposal.changes?.length??1,i18n('archivo'))+i18n(' · Un commit local en ')+proposal.branch+' · '+proposal.head.slice(0,8))
+    for(const msg of proposal.messages||[])make(box,'p','pjNotice',uiMessage(msg))
+    hooks.summary?.(box,input,proposal)
+    const pages=(proposal.changes||[]).filter(f=>!f.path.endsWith('/index.md'))
     for(const file of pages)renderFile(box,file,!hooks.summary&&file.path==='notes/'+input.id+'.md',!!hooks.summary)
-    for(const file of proposal.changes)if(!pages.includes(file))renderFile(box,file,false)
+    for(const file of proposal.changes||[])if(!pages.includes(file))renderFile(box,file,false)
     const status=alertBox(box)
     const buttons=make(box,'div','wkLine pjButtons')
     button(buttons,i18n('Volver a editar'),()=>{
@@ -106,7 +106,7 @@ export function reviewControls(panel,form,ctx,build,discard,hooks={}){
       ctx.busy(true)
       try{
         const {at,key}=proposal
-        ctx.saved(await ctx.api('work',{...input,action:'save',at,key}))
+        ctx.saved(await ctx.api(hooks.endpoint||'work',{...input,action:'save',at,key}))
       }catch(e){
         if(await recover(e,input))box.remove()
         else status.textContent=e.message

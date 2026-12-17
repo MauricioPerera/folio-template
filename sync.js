@@ -3,8 +3,9 @@ import {promisify} from 'node:util'
 import {createHash,randomUUID} from 'node:crypto'
 import {existsSync,rmSync} from 'node:fs'
 import {resolve} from 'node:path'
-import {validPath} from './web/okf.js'
-import {managedHeader,git} from './notebook.js'
+import {validPath,validId} from './web/okf.js'
+import {readComparison,comparisonFile,fileLimit} from './web/comparison.js'
+import {managedHeader,git,hash} from './notebook.js'
 import {templateNotice,templateRemote} from './setup.js'
 
 const run=promisify(execFile)
@@ -54,9 +55,32 @@ function assertSame(before,now){
     stop('El repositorio cambió. Revisa los cambios locales y vuelve a comparar.')
 }
 const note=path=>path?.startsWith('notes/') && path.endsWith('.md') && validPath(path.slice(6,-3))
+const policy=/^notes\/fuentes\/(?:criterios|propuestas)-[a-f0-9]{64}\.json$/
 const asset=/^assets\/[a-f0-9]{64}\.[a-z0-9]{1,10}$/
+// For JSON the result of a textual merge may look valid while combining parts
+// of two independent decisions. Require an explicit Git integration instead.
+function guardComparison(head,remote){
+  const base=local('merge-base',head,remote)
+  const touched=ref=>local('diff','--no-renames','--name-only','-z',base,ref,'--','notes/fuentes').split('\0').filter(p=>policy.test(p))
+  const left=new Set(touched(head))
+  for(const path of touched(remote)){
+    if(left.has(path)&&local('ls-tree',head,'--',path)!==local('ls-tree',remote,'--',path))
+      stop('Este conflicto requiere una integración manual en Git.')
+  }
+}
+function validateCriteria(tree,path){
+  try{
+    if(Number(local('cat-file','-s',tree+':'+path))>fileLimit)throw Error()
+    const text=git('show',tree+':'+path)
+    const project=JSON.parse(text).project
+    const draft=path.startsWith('notes/fuentes/propuestas-')
+    const ctx=draft?readComparison(project,null,text):readComparison(project,text)
+    if(ctx.invalid||!validId(project)||'notes/fuentes/'+comparisonFile(project,hash,draft)!==path)throw Error()
+  }catch{stop('Hay reglas o decisiones ilegibles. Revisa el archivo de comparación en Git.')}
+}
 function plan(head,remote,ahead){
   if(!ahead) return {tree:remote,conflicts:[]}
+  guardComparison(head,remote)
   try {return {tree:local('merge-tree','--write-tree','--name-only','-z',head,remote).split('\0')[0],conflicts:[]}}
   catch(e){
     if(e.status!==1) throw e
@@ -96,8 +120,9 @@ function changes(head,tree){
   const fields=raw.split('\0'),paths=[]
   for(let i=0;i<fields.length-1;i+=2){
     const mode=fields[i].split(' ')[1],path=fields[i+1]
-    if((!note(path)&&!asset.test(path)) || !['100644','000000'].includes(mode))
+    if((!note(path)&&!asset.test(path)&&!policy.test(path)) || !['100644','000000'].includes(mode))
       stop('Hay cambios fuera de las notas y adjuntos compatibles. Revisa e integra la actualización desde Git.')
+    if(policy.test(path)&&mode==='100644')validateCriteria(tree,path)
     paths.push(path)
   }
   return paths

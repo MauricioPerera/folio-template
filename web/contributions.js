@@ -7,6 +7,7 @@ const utc=/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/
 const allowed=/^[\p{L}\p{N}\p{M} ,.:;()$%º°ª¿?¡!€+/-]+$/u
 const attachment=/^(?:archivos?|adjuntos?|files?|assets?|attachments?|raw|payload|data|blob|body|content|bytes|base64|mime|html|mensaje|cuerpo|eml)$/i
 const fileString=/(?:^data:|base64,|^%PDF-|^JVBERi0|^iVBORw0KGgo|^UEsDB)/i
+export const attachmentText=value=>typeof value==='string'&&fileString.test(value)
 export const isCode=value=>typeof value==='string'&&id.test(value)
 export const isUtc=value=>typeof value==='string'&&utc.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value
 export const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&Object.getPrototypeOf(value)===Object.prototype
@@ -49,6 +50,8 @@ export const messages={
   EMPTY_CONTRIBUTION:'Faltan datos o una referencia.',
   ATTACHMENT_NOT_ACCEPTED:'Esta operación no admite archivos ni mensajes completos.',
   OUT_OF_SCOPE:'La operación o el proyecto están fuera del alcance de este acceso.',
+  INVALID_POLICY:'Hay reglas o decisiones ilegibles. Revisa el archivo de comparación en Git.',
+  INVALID_RESOLUTION:'Indica un aviso vigente y un motivo breve. Para resolverlo elige una de sus fuentes.',
   INVALID_QUERY:'Revisa los parámetros de consulta.',
   REVIEW_REQUIRED:'La misma fuente y revisión ya tienen un aporte diferente o modificado.',
   STALE_BASE:'La rama o la revisión cambió. Consulta la revisión actual de Folio.',
@@ -66,7 +69,7 @@ export function validateContribution(input,requireReference=false){
   const {maxFacts,maxRelations,maxBytes}=limits()
   for(const part of [input,origen,...[datos,relaciones].flatMap(x=>Array.isArray(x)?x.slice(0,6):[])]){
     if(object(part)&&Object.entries(part).some(([key,v])=>attachment.test(key)||ArrayBuffer.isView(v)||
-      (typeof v==='string'&&fileString.test(v))))return 'ATTACHMENT_NOT_ACCEPTED'
+      attachmentText(v)))return 'ATTACHMENT_NOT_ACCEPTED'
   }
   if(!closed(input,['proyecto','entidad','origen','datos','relaciones'])||!validId(proyecto)||!isCode(entidad)||
     !Array.isArray(datos))return 'INVALID_CONTRIBUTION'
@@ -140,14 +143,18 @@ export function contributionRecord(note,path,rev){
     actor,at:isUtc(state.generated?.at)?state.generated.at:null}
 }
 
-export function discrepancies(records){
+export function discrepancies(records,classify=()=> 'hecho'){
   const groups=new Map()
   for(const a of records){
     if(a.status==='deprecated')continue
     for(const d of a.datos){
       const {campo,unidad='',condicion=''}=d
-      const key=JSON.stringify([a.proyecto,a.entidad,campo,unidad,condicion])
-      if(!groups.has(key))groups.set(key,{entidad:a.entidad,campo,unidad,condicion,evidencias:[]})
+      const nature=classify(a,d)
+      if(nature==='metadato')continue
+      // A source key identifies an event. Its revisions must stay comparable.
+      const event=nature==='evento'?[a.origen.tipo,a.origen.clave]:null
+      const key=JSON.stringify([a.proyecto,a.entidad,campo,unidad,condicion,event])
+      if(!groups.has(key))groups.set(key,{entidad:a.entidad,campo,unidad,condicion,...(event?{evento:event}:{}),evidencias:[]})
       groups.get(key).evidencias.push({id:a.id,rev:a.rev,valor:d.valor,origen:a.origen,status:a.status,trust:a.trust})
     }
   }

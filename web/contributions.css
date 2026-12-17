@@ -116,3 +116,22 @@
   .apData>span{font-size:12px}
   .apForm .apRow .wkField{flex-basis:100%}
 }
+
+.apCriterion{padding:12px 0 15px;border-bottom:1px solid var(--edge)}
+.apCriterion .wkMeta{margin-top:5px}
+.apIssue[data-state]:not([data-state=pendiente]){background:#f2f6ef;border-color:#cfddcf}
+.apIssue[data-state]:not([data-state=pendiente]) .apEyebrow{color:#335842}
+.apPill{display:inline-block;border-radius:6px;background:#e4efe4;color:#234f38;padding:4px 8px;font-size:13px}
+[data-state=pendiente] .apPill{background:#fae6c6;color:#744321}
+.apRuleGroup{border:1px solid var(--edge);border-radius:10px;padding:0 14px;margin:10px 0}
+.apRuleGroup summary,.apMore summary{cursor:pointer;font-weight:600;min-height:44px;padding:13px 0;overflow-wrap:anywhere}
+.apRuleGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:5px 13px}
+.workspace .apReview{display:block;margin:14px 0 6px}
+.apAnnotation{padding:12px;background:#eef3eb;border-left:3px solid #497961;margin:12px 0;border-radius:3px 9px 9px 3px;overflow-wrap:anywhere}
+.apAnnotation.suggested{background:#f2edf7;border-left-color:#8b6eac}
+.workspace .apAnnotation p{margin:6px 0}
+.apCompare strong,.apCompare .pjLink,.apAnnotation,.apRuleGrid .wkField>span{overflow-wrap:anywhere}
+.apRules .wkField,.apRules .apOptions,.apRules select{min-width:0;max-width:100%;width:100%}
+.apRules .wkField:has(select):not([hidden]){display:flex;flex-direction:column}
+.apRules .wkField[hidden]{display:none}
+@media(max-width:600px){.workspace .apRules select,.workspace .apRules input:not([type=checkbox]){min-height:44px;font-size:16px}.apCriterion button,.apIssue .apReview{width:100%}}

@@ -4,6 +4,8 @@ Estas instrucciones se aplican cuando el usuario pide consultar o modificar el c
 
 ## Aportes de agentes
 
+- Consulta `folio_discrepancies` con `estado: "todos"` para ver también ejemplos y decisiones. Distingue `valoresDistintos` de `total`. Para recorrer más evidencias usa `grupo`, `huella` y `desdeEvidencia` con el valor de `siguienteEvidencia`. Conserva cada URL completa. Si el usuario lo pide y el contrato indica `write: true` y `suggest: true`, `folio_propose_resolution` permite sugerir un estado y un motivo breve con `base`, `grupo` y `huella`. Solo una persona puede confirmar. Evita incluir texto privado en el motivo.
+
 - Si tu acceso es por las [herramientas MCP de Folio](docs/APORTES.md), consulta `folio_contract`. Respeta su proyecto y sus operaciones. La posibilidad de leer una fuente externa y el permiso para compartir sus datos son independientes.
 - Cita cada ficha y cada evidencia con un enlace Markdown a su `url`, sin reconstruirla a partir de la ruta local. Si `pendingSync` es verdadero, indica que falta sincronizar. Los enlaces `local` requieren el editor en el mismo equipo. Cuando `urlVersion` sea `current` y se trate de una cita histórica, incluye el commit y aclara que el enlace abre la ficha actual.
 - Aporta únicamente los datos breves o las referencias opacas autorizadas por el usuario. Omite archivos, mensajes completos, datos de acceso y enlaces firmados. Identifica la entidad, la fuente, la fecha real de consulta y la revisión. Si careces de versión, utiliza un identificador de observación.

@@ -117,9 +117,16 @@ test('MCP stdio negocia ambas generaciones, separa permisos y descarta mensajes 
     assert.equal((await client.next()).error.code,-32700)
     assert.deepEqual((await client.rpc('ping')).result,{})
   }
-  const writer=session([...author,'--require-reference'])
+  assert.equal(result.suggest,false)
+  const ordinary=session(author)
+  assert.equal((await ordinary.rpc('tools/list',{_meta:meta})).result.tools.length,6)
+  assert.equal((await ordinary.call('contract')).suggest,false)
+  assert.equal((await ordinary.rpc('tools/call',{_meta:meta,name:'folio_propose_resolution',arguments:{}})).error.code,-32602)
+  const writer=session([...author,'--suggest','--require-reference'])
+  assert.equal((await writer.call('contract')).suggest,true)
   const tools=(await writer.rpc('tools/list',{_meta:meta})).result.tools
-  assert.equal(tools.length,6)
+  assert.equal(tools.length,7)
+  assert.equal(tools.find(t=>t.name==='folio_propose_resolution').annotations.readOnlyHint,false)
   const schema=tools.at(-1).inputSchema
   assert.equal(schema.properties.aporte.properties.proyecto.const,project)
   assert.ok(schema.properties.aporte.properties.origen.required.includes('referencia'))

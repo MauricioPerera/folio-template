@@ -2,6 +2,8 @@
 
 Un cuaderno en español, portugués e inglés para escribir en Markdown, hacer preguntas con fuentes y conservar decisiones en Git. Funciona en tu navegador, incluso sin conexión. Puedes usarlo con o sin un modelo de IA. El editor, las notas y el historial viven en **un solo repositorio tuyo**.
 
+**Folio 0.11.0 estable** · [Descargar](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0) · [Actualizar un cuaderno existente](docs/ACTUALIZAR.md) · [Ver la guía de comparaciones](docs/COMPARACIONES.md)
+
 **[Crear mi cuaderno en GitHub](https://github.com/MauricioPerera/folio-template/generate)** · Elige **Private** en el formulario. Si ya tienes una copia, abre su carpeta y ejecuta `npm start`.
 
 ![Folio con el tablero de lectura y tres libros de ejemplo](docs/portada.png)
@@ -44,11 +46,15 @@ npm start
 
 </details>
 
-## Actualizaciones de Folio 0.10
+## Avisos de Folio 0.11
+
+Folio 0.11 permite decidir qué datos comparar y conservar revisiones humanas en Git. En **Proyectos → Aportes** abre **Elegir qué comparar** para separar eventos y metadatos. Revisa la diferencia entre las fuentes, acepta o rechaza una sugerencia de tu agente y consulta el caso desde el filtro **Avisos**. [Prueba guiada y contrato MCP](docs/COMPARACIONES.md).
+
+## Actualizaciones de Folio
 
 Desde **Sincronizar con Git → Actualizaciones de Folio** puedes comprobar una versión firmada, detectar personalizaciones y preparar la vuelta atrás. Antes de instalar, Folio ensaya la recuperación del historial y limita el commit a los archivos del programa. [Actualizar o recuperar una instalación](docs/ACTUALIZAR.md).
 
-## Prueba Folio 0.10
+## Prueba Folio 0.11
 
 Entra en **Proyectos** y elige **Faro de Niebla**. Puedes seguir estos pasos con las cuatro notas de ejemplo de tu copia. Si ya tienes un cuaderno, consulta [cómo actualizar el editor](docs/ACTUALIZAR.md).
 
@@ -120,6 +126,6 @@ Si Git solicita una identidad, configura `git config --local user.name "Autor lo
 
 ## Proyecto
 
-Versión estable **0.10.0** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
+Versión estable **0.11.0** · [Licencia MIT](LICENSE) · [Bibliotecas incluidas](docs/GUIA.md#bibliotecas-incluidas)
 
 [Manual completo](docs/GUIA.md) · [Comparación con Offidia](docs/PARIDAD.md) · [Plan de desarrollo](ROADMAP.md) · [Cómo contribuir](CONTRIBUTING.md) · [Preparar una distribución limpia](docs/PUBLICAR.md)

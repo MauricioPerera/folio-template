@@ -2,10 +2,14 @@
 
 La plantilla sirve para empezar. Cada cuaderno conserva su propio repositorio. Desde Folio 0.10 puedes revisar una nueva versión en **Sincronizar con Git → Actualizaciones de Folio**. Al pedir la revisión se descarga un catálogo firmado. Las notas y los datos de Git se comprueban en el equipo. Dot y el MCP de consulta carecen de operaciones de administración.
 
+## De 0.10.0 a 0.11.0
+
+Revisa la actualización desde el panel de Git del editor o con `npm run actualizar -- revisar`. Los permisos de borrador se conservan. Para sugerir resoluciones, un agente necesita un permiso adicional. [Cómo habilitarlo y revisar una sugerencia](COMPARACIONES.md#permisos-del-agente). En Cloudflare actualiza también el adaptador. Las reglas de comparación se guardan por proyecto.
+
 ## Primera actualización desde 0.8, 0.9 o las candidatas de 0.10
 
 1. Guarda tu trabajo y revisa `git status --short` en el cuaderno. Conserva también una copia privada de los archivos ignorados y de la configuración de tu equipo.
-2. Localiza `folio-0.10.0-editor.zip` y comprueba su SHA-256 con la lista de distribución. Verifica el paquete con una clave pública que ya conozcas. Descomprime en otra carpeta, por ejemplo `../dist/folio/`. Necesitas Git y Node.js 22 o posterior. Por defecto el programa consulta el catálogo publicado. Para trabajar sin conexión, conserva el catálogo firmado y sus ZIP en la misma carpeta y añade `--fuente RUTA_DE_LA_CARPETA` al revisar, comparar y aplicar.
+2. Localiza `folio-0.11.0-editor.zip` y comprueba su SHA-256 con la lista de distribución. Verifica el paquete con una clave pública que ya conozcas. Descomprime en otra carpeta, por ejemplo `../dist/folio/`. Necesitas Git y Node.js 22 o posterior. Por defecto el programa consulta el catálogo publicado. Para trabajar sin conexión, conserva el catálogo firmado y sus ZIP en la misma carpeta y añade `--fuente RUTA_DE_LA_CARPETA` al revisar, comparar y aplicar.
 3. Desde la raíz de tu cuaderno ejecuta el actualizador de esa copia externa. En Windows PowerShell usa las mismas rutas relativas.
 
 ```sh

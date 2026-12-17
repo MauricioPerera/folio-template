@@ -61,7 +61,9 @@ export function linkResult(name,result,{provider,resolve,reader=false}){
     case 'folio_search':
       return {...result,items:result.items.map(current)}
     case 'folio_discrepancies':
-      return {...result,items:result.items.map(group=>({...group,evidencias:group.evidencias.map(current)}))}
+      return {...result,items:result.items.map(group=>({...group,evidencias:group.evidencias.map(current),
+          ...(group.fuenteElegida?{fuenteElegida:current(group.fuenteElegida)}:{}),
+          ...(group.fuenteSugerida?{fuenteSugerida:current(group.fuenteSugerida)}:{})}))}
     case 'folio_history':
     case 'folio_events':
       return {...result,events:result.events.map(event=>{
