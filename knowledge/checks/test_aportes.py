@@ -1,0 +1,30 @@
+import unittest
+
+from knowledge.checks.support import native, node, ordered
+
+
+class Aportes(unittest.TestCase):
+    def test_formato(self):
+        """Comprueba la revisión exclusiva, los campos y la referencia obligatoria."""
+        node(r"""
+        import {validateContribution as check} from './web/contributions.js'
+        const origen={tipo:'tienda',clave:'c1',revision:'r1',observado:'2026-01-01T00:00:00.000Z'}
+        const a={proyecto:'proyectos/uno',entidad:'pedido',origen,datos:[{campo:'total',valor:0}]}
+        assert.equal(check(a),null)
+        assert.equal(check(a,true),'REFERENCE_REQUIRED')
+        assert.equal(check({...a,origen:{...origen,observacion:'o1'}}),'INVALID_SOURCE')
+        assert.equal(check({...a,datos:[...a.datos,...a.datos]}),'DUPLICATE_FIELD')
+        assert.equal(check({...a,adjunto:'privado'}),'ATTACHMENT_NOT_ACCEPTED')
+        assert.equal(check({...a,datos:[],origen:{...origen,referencia:'ref:archivo:obj42'}}),null)
+        """)
+
+    def test_orden_de_reintento(self):
+        """La comparación de contenido precede al rechazo por cabeza obsoleta en ambas rutas."""
+        ordered('contributions.js', 'function propose(', 'if(!oid(base))', 'if(branch!==access.branch)',
+                "if(existing)return {estado:'repetido',stored:false", 'if(base!==head)', 'transaction(pending')
+        ordered('@src/store.mjs', 'async function propose(', 'await index.hydrate([previous])',
+                'fingerprint(old)!==fingerprint(a)', "estado:'repetido',stored:false", 'if(input.base!==head)')
+
+    def test_ciclo(self):
+        """Ejecuta las diez pruebas originales de aportes, identidad, revisión y corrección."""
+        native('contributions', 10)

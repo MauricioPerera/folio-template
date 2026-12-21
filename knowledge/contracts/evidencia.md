@@ -1,0 +1,55 @@
+---
+type: 'Task Contract'
+title: 'Consultas, memoria y decisiones'
+description: 'Separar búsqueda, vista temporal, respuesta citada y decisión persistente.'
+tags: ['folio', 'kdd', 'evidencia']
+task: folio_evidencia
+intent: 'Separar búsqueda, vista temporal, respuesta citada y decisión persistente.'
+target: knowledge/architecture/evidencia.md
+signature: 'notebookIndex → findEvidence → evidencePrompt → readClaims → resolveReferences → decisionText'
+test_command: 'python -m unittest knowledge/checks/test_evidencia.py'
+test_runner: python-unittest
+oracle_files: ['knowledge/checks/test_evidencia.py']
+budget:
+  cyclomatic_max: 1
+  nesting_max: 1
+tests: knowledge/checks/test_evidencia.py
+tests_sha256: '1d2ee3d73649b327d8520614da50fa861011630084fbaa466bb2f8de98ab8ede'
+touch_only: ['knowledge/architecture/evidencia.md']
+deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
+forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
+---
+
+## Intent
+
+Separar búsqueda, vista temporal, respuesta citada y decisión persistente. Consulta [Consultas, memoria y decisiones](../architecture/evidencia.md).
+
+## Interface
+
+notebookIndex → findEvidence → evidencePrompt → readClaims → resolveReferences → decisionText
+
+## Invariants
+
+Solo se admiten citas de la selección. La vista temporal valida su plan sin cambiar la base. Una resolución necesita una decisión visible en borrador y la revisión original.
+
+## Examples
+
+- Una casilla en un bloque de código queda fuera de los pendientes.
+- Una cita ajena invalida la respuesta del modelo.
+- Cambiar una fuente entre vista previa y confirmación obliga a revisarla.
+
+## Do / Don't
+
+Sigue la referencia hasta el bloque o fila original. Revisa por separado vigencia, estado de la nota y procedencia de cada afirmación.
+
+## Tests
+
+`python -m unittest knowledge/checks/test_evidencia.py`
+
+- `test_evidence_suite` — Ejecuta los siete casos nativos de selección, planes, tareas y procedencia.
+- `test_checked_citations` — Rechaza citas cruzadas, afirmaciones sin fuente y lotes demasiado grandes.
+- `test_reference_version` — Diferencia referencia a sí misma, fuente cambiada y cita estable.
+
+## Constraints
+
+PARAR y reportar si una afirmación sin fuentes se presenta como citada o se pierde el vínculo entre una decisión y la versión consultada. Consulta [la validación](../validacion.md).

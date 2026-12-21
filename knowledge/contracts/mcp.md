@@ -1,0 +1,54 @@
+---
+type: 'Task Contract'
+title: 'Contrato MCP y citas'
+description: 'Delimitar herramientas, permisos, transportes, cursores y vínculos a la evidencia.'
+tags: ['folio', 'kdd', 'mcp']
+task: folio_mcp
+intent: 'Delimitar herramientas, permisos, transportes, cursores y vínculos a la evidencia.'
+target: knowledge/architecture/mcp.md
+signature: 'toolsFor(access) → catálogo. callFolio(access, name, input) → resultado. mcp(request, env, access) → respuesta HTTP.'
+test_command: 'python -m unittest knowledge/checks/test_mcp.py'
+test_runner: python-unittest
+oracle_files: ['knowledge/checks/test_mcp.py']
+budget:
+  cyclomatic_max: 1
+  nesting_max: 1
+tests: knowledge/checks/test_mcp.py
+tests_sha256: '4a334f721630f4e0554416034734b6e693300f0bfc2be8489a369a61cdacb723'
+touch_only: ['knowledge/architecture/mcp.md']
+deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
+forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
+---
+
+## Intent
+
+Delimitar herramientas, permisos, transportes, cursores y vínculos a la evidencia. Consulta [Contrato MCP y citas](../architecture/mcp.md).
+
+## Interface
+
+toolsFor(access) → catálogo. callFolio(access, name, input) → resultado. mcp(request, env, access) → respuesta HTTP.
+
+## Invariants
+
+El catálogo base contiene cinco lecturas. La escritura añade propuestas de aportes. Las sugerencias requieren escritura y habilitación independiente. El cliente conserva el cursor de cambios. Las citas se agregan al resultado público.
+
+## Examples
+
+- Un lector obtiene folio_events y guarda cursor para la próxima consulta.
+- Sin suggest una conexión de escritura puede crear borradores y carece de folio_propose_resolution.
+
+## Do / Don't
+
+Compara el catálogo con los permisos efectivos de la conexión. Distingue el historial consultado por el cliente de la entrega de avisos a una suscripción.
+
+## Tests
+
+`python -m unittest knowledge/checks/test_mcp.py`
+
+- `test_catalogos` — Contrasta los nombres y permisos de las siete operaciones en los dos transportes.
+- `test_citas` — Una cita de lector conserva versión y rechaza origen con ruta, página excesiva y retirada.
+- `test_stdio` — Ejecuta las siete pruebas originales de MCP, clientes, historial y enlaces.
+
+## Constraints
+
+PARAR y reportar si el catálogo anuncia una escritura sin permiso, se pierde la versión citada o se atribuye una suscripción al lector de cambios. Consulta [la validación](../validacion.md).
