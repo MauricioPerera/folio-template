@@ -27,6 +27,14 @@ class Mesa(unittest.TestCase):
         assert.equal(expense(body,{...data,invoice:'F 8502'}).duplicate.id,row.id)
         assert.equal(expense(text,{...data,uncertain:true}).row.status,'Por revisar')
         assert.throws(()=>expense(text,{...data,date:'2026-02-30'}))
+        for(const change of [{total:0},{total:null},{total:-1},{merchant:' '},{date:''},{currency:'???'}])
+          assert.equal(expense(text,{...data,...change}).row.status,'Por revisar')
+        assert.equal(expense(text,{...data,total:1e12,detail:'a'.repeat(220)}).row.status,'Registrado')
+        for(const change of [{source:'https://user@domain.test/'},{source:'http://domain.test/'},
+           {total:1e12+1},{total:NaN},{detail:'a'.repeat(221)},{invoice:'x\n'},{category:'Otras'}])
+          assert.throws(()=>expense(text,{...data,...change}))
+        assert.equal(expense(body,{...data,merchant:'ＣＯＭＥＲＣＩＯ. A',invoice:'f.8502',total:4}).duplicate.id,row.id)
+        assert.equal(expense(body,{...data,invoice:'---'}).duplicate.id,row.id)
         """, 'eventos/gastos.mjs', 'mesa/plantilla.md')
 
     def test_actualizacion(self):

@@ -41,7 +41,7 @@ class Autorizacion(unittest.TestCase):
             self.assertEqual(db.execute('SELECT count(*) FROM folio_suggestion_grants').fetchone(), (0,))
 
     def test_acceso(self):
-        """Vincula aprobación y recurso antes de evaluar los permisos actuales en el Worker."""
+        """Comprueba el orden de las instrucciones que vinculan aprobación, recurso y permisos en el código del Worker."""
         ordered('@src/auth.mjs', "auth.codeChallengeMethod!=='S256'", "auth.resource!==env.ORIGIN+'/mcp'",
                 'clock()+600', 'if(!pending.allowed)', 'RETURNING id', 'oauth.completeAuthorization(',
                 'INSERT INTO connections', 'accessTokenTTL:3600', 'props.project!==env.PROJECT',

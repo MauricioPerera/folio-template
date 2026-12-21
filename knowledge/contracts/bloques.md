@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_bloques.py
-tests_sha256: '4d2c3aacc58de28dc7bb700a64ffcd82d5ec3452c2bc0dee860bcf18fa780bd1'
+tests_sha256: 'a5b7b00eeae22fca0ae3e3e4fab879b0c039698474556cd0d85ad1da32b69e58'
 touch_only: ['knowledge/architecture/bloques.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -30,7 +30,7 @@ parseBlocks(lines, starts?) → bloques y posiciones en el arreglo recibido. ser
 
 ## Invariants
 
-Se preservan contenido, orden, comentarios y referencias con las normalizaciones publicadas de casilla, tabla y cerca. Al preparar la importación se pueden reasignar rutas. El servidor exige destinos libres para las páginas. Permite repetir un adjunto regular con los mismos bytes si está rastreado y limpio. El ZIP de contenido incluye las notas elegidas y sus archivos referenciados, mientras el bundle de Git conserva la historia de la rama.
+Se preservan contenido, orden, comentarios y referencias con las normalizaciones publicadas de casilla, tabla y cerca. Al preparar la importación se pueden reasignar rutas. El servidor exige destinos libres para las páginas. Permite repetir un adjunto regular con los mismos bytes si está rastreado y limpio. El ZIP de contenido incluye las notas elegidas y los archivos detectados en su texto por el patrón de exportación, mientras el bundle de Git conserva la historia de la rama.
 
 El separador CSV depende de la primera línea física. El orden ante igualdad es coma, punto y coma y tabulador. Un campo citado puede contener saltos, una fila corta conserva sus posiciones y la salida rectangular contiene cadenas.
 

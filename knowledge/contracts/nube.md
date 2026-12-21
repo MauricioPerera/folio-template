@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'nube']
 task: folio_nube
 intent: 'Identificar el origen Git, el índice reconstruible, sus límites y la condición que impide reemplazar otra escritura.'
 target: knowledge/architecture/nube.md
-signature: 'catalog(repo,env) → {snapshot,hydrate,record,records} · publish(repo,change) → Promise<commit>'
+signature: 'catalog(repo,env) → objeto con snapshot(head) → Promise de {head,root,notes,sources,files}, hydrate(files) → Promise<void>, record(file) → ficha, null o undefined y records(state) → Promise de Map de ID a ficha · publish(repo,change) → Promise<commit>'
 test_command: 'python -m unittest knowledge/checks/test_nube.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_nube.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_nube.py
-tests_sha256: '8e646ab5f8cc0ebd0343007f36f90f2c96c06267060875eda9c9bd9a361727ae'
+tests_sha256: '51b6841b880677d52c324590aa6b915681c05e1898995d6d06d8a4043c7c9cb4'
 touch_only: ['knowledge/architecture/nube.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,7 +26,7 @@ Identificar el origen Git, el índice reconstruible, sus límites y la condició
 
 ## Interface
 
-catalog(repo,env) → {snapshot,hydrate,record,records} · publish(repo,change) → Promise<commit>
+catalog(repo,env) → objeto con snapshot(head) → Promise de {head,root,notes,sources,files}, hydrate(files) → Promise<void>, record(file) → ficha, null o undefined y records(state) → Promise de Map de ID a ficha · publish(repo,change) → Promise<commit>
 
 ## Invariants
 
@@ -49,9 +49,9 @@ Comprueba la rama, el proyecto visible y la huella de objeto antes de atribuir u
 
 - `test_paridad` — Compara en texto las reglas compartidas del ZIP y la plantilla oficial.
 - `test_capacidad` — Verifica el umbral de archivos y la relación entre ruta, objeto y proyección.
-- `test_concurrencia` — El constructor de máquina rechaza sustituir una ruta y la publicación verifica la base.
+- `test_concurrencia` — Ejecuta los constructores de commits y comprueba en el código los marcadores de verificación al publicar.
 - `test_umbral` — Ejecuta 512 y 513 fichas, árboles de 2 500 y 2 501 entradas, límite de blob y continuación de hidratación tras INDEX_BUSY.
-- `test_relectura` — Contrasta confirmación, informe incompleto, revisión propia, base sin avance, avance ajeno, decodificación fallida y limpieza con transporte local.
+- `test_relectura` — Contrasta confirmación, informe incompleto, revisión propia, base sin avance, avance ajeno, decodificación fallida y limpieza mediante una sustitución controlada de fetch.
 
 **Evidencia complementaria en [validación integral](../validacion.md), worker.** Dos clientes escriben desde la misma base y B concilia el aporte pendiente de cualquiera de los dos. Se comprueba la hidratación de una importación y la continuación de páginas de eventos. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
 

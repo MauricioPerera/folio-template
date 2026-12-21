@@ -91,7 +91,8 @@ Las rutas son relativas a `/api/`. Se comprueban origen de destino, Access y tit
 | --- | --- |
 | GET `setup` y `assistant` | `{setup:[]}` y `{}` respectivamente. |
 | GET `pages` y `okf` | Páginas con configuración, advertencias, rama y cabeza, o resumen de la vista previa. |
-| GET `history` y `version` | ID válido o 400. Hasta 100 commits de main y los 50 cambios más recientes de contenido existente en la ruta. Una revisión anterior a esa ventana o sin el archivo da 404 aunque la versión siga en Git. |
+| GET `history` | ID válido o 400. Recorre hasta 100 commits de main del más antiguo al más nuevo. Cuando hay un blob distinto del anterior, antepone el hash del commit y su fecha. La ausencia reinicia la comparación. Devuelve hasta los 50 cambios más recientes, en orden inverso. |
+| GET `version` con revisión | ID válido o 400. Busca el hash exacto en esos 100 commits, incluso si no figura entre los 50 cambios o no cambió el contenido. Una revisión fuera de esos commits o sin el archivo da 404. |
 | GET `project-changes` | Usa el commit indicado o, para una semana, la referencia previa a siete días o la más antigua disponible. Si no encuentra base da 409. |
 | GET `contributions` | Salvo `latest` exige cabeza vigente o 409. Entrega catálogo y comparación, ficha actual o actividad con límite 10 por ficha y 30 general. Ficha ausente da 404. |
 | POST `save`, `comparison`, `work`, `decision`, `okf` | Guardado, comparación, procedimiento, decisión o mantenimiento. Solo `save` reabre una vez tras `STALE_BASE` del commit, relee y comprueba la revisión de la nota. Otro conflicto de base se informa con 409. |
@@ -105,3 +106,13 @@ Fuentes en [Pioneros · soporte/editor/worker.mjs L11–108](https://github.com/
 El control ejecuta `resumen.js` sobre una página de laboratorio con un canal y un documento en memoria. Recibe un aviso con cambios sin guardar, comprueba que tampoco se consulta al guardar, libera la edición y exige una sola lectura de esa revisión. Cambia de página durante otra lectura y verifica que se posponga el refresco. La aceptación de un socket y la caducidad en Access son pruebas externas.
 
 Fuentes en [Pioneros · soporte/editor/resumen.js L84–151](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/resumen.js#L84-L151).
+
+## Validación y normalización de un gasto
+
+`merchant`, `currency`, `date`, `invoice`, `detail` y `category` son cadenas de hasta 220 unidades UTF-16. `source` es opcional y admite hasta 1024. Todas excluyen los controles de U+0000 a U+001F. Un origen no vacío debe ser una URL HTTPS válida sin usuario ni contraseña. La fecha, si existe, debe corresponder a un día real con el formato `AAAA-MM-DD` que conserva la conversión ISO. La categoría debe figurar en las opciones de la tabla. El esquema anuncia Alimentación, Transporte, Tecnología, Servicios, Hogar, Salud y Otros. El importe admite nulo o número finito de valor absoluto menor o igual a 10¹². Incumplir estas reglas provoca un error.
+
+Se recortan comercio, moneda y folio. Si falta el nombre se muestra «Sin identificar». Se convierte la moneda a mayúsculas y se verifica en `Intl.supportedValuesOf('currency')`. Una moneda desconocida, comercio en blanco, fecha vacía, importe nulo o no positivo, o `uncertain` distinto de falso dejan la fila por revisar si no hay coincidencia.
+
+Para comparar comercio y folio se aplica NFKC, se pasa a minúsculas y se conservan solo letras y números Unicode. Con el mismo comercio y dos folios no vacíos tras normalizar, la igualdad de folios decide la coincidencia. Si alguno queda vacío se exige igualdad de fecha, moneda e importe.
+
+Fuentes en [Pioneros · soporte/eventos/gastos.mjs L5–33](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/gastos.mjs#L5-L33).

@@ -74,6 +74,22 @@ La [resolución móvil en dos pasos](./lector.md#aceptar-una-propuesta-o-decidir
 
 ## Preparar una pregunta con fuentes
 
-La opción «Preparar pregunta con fuentes» está disponible para grupos de hasta 23 evidencias y queda deshabilitada sin escritura. Reserva una referencia para la página de proyecto y agrega el ID y la revisión de cada evidencia. El máximo total es 24. Para grupos mayores se indica elegir las fuentes en Decisiones. La pregunta es un borrador que distingue vigencia de diferencia de valor. El título incluye campo y entidad y el cuerpo etiqueta cada fuente y dato. Preparar la pregunta deja la confirmación para el recorrido de decisiones.
+La opción «Preparar pregunta con fuentes» está disponible para grupos de hasta 23 evidencias y queda deshabilitada cuando falla la [vigencia conjunta de los aportes](./aportes.md#vigencia-conjunta-del-panel-de-aportes). Esa vigencia junto con la configuración válida también condiciona los controles de decisión y configuración. Reserva una referencia para la página de proyecto y agrega el ID y la revisión de cada evidencia. El máximo total es 24. Para grupos mayores se indica elegir las fuentes en Decisiones. La pregunta es un borrador que distingue vigencia de diferencia de valor. El título incluye campo y entidad y el cuerpo etiqueta cada fuente y dato. Preparar la pregunta deja la confirmación para el recorrido de decisiones.
 
 Fuentes en [web/contribution-panel.js L247–254](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/contribution-panel.js#L247-L254), [web/contribution-panel.js L269–274](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/contribution-panel.js#L269-L274).
+
+## Estructura de los archivos de comparación
+
+La política tiene exactamente `format` igual a 1, `project` igual al proyecto pedido, listas `rules` y `decisions` y el booleano obligatorio `mobile`. Las propuestas tienen solo `format` igual a 1, el mismo `project` y la lista `proposals`. El lector trata por separado cada entrada nula o indefinida como documento ausente, con estas estructuras iniciales para el proyecto `p`.
+
+```json
+{"format":1,"project":"p","rules":[],"decisions":[],"mobile":false}
+```
+
+```json
+{"format":1,"project":"p","proposals":[]}
+```
+
+Una cadena vacía o una política guardada sin `mobile` es inválida. Se sustituye el lado ilegible por su valor inicial y se conserva el otro lado si se pudo leer. El resultado marca `invalid:true` si cualquiera de los presentes es inválido.
+
+Fuentes en [web/comparison.js L49–70](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/comparison.js#L49-L70).

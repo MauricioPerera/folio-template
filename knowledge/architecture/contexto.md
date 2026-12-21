@@ -68,6 +68,7 @@ Fuentes en [Pioneros · soporte/eventos/recibos.mjs L4–42](https://github.com/
 | --- | --- |
 | Observación más 600 s | Folio considera vencido el lote que superó el filtro de cantidades. |
 | Arranque y nuevo aviso | El emisor de Personal arma una revisión inicial tras 55 s y, para un evento con clave de recuperación aceptado o ya programado, otra para 660 s después. Redondea hacia arriba al múltiplo de 15 s, nunca antes de un segundo desde ahora. Un `next` futuro se programa con 3 s de margen. |
+| Fallo al consultar recibos | Si `reconcileReceipts` lanza una excepción, se contabiliza `receipts_error` y el contador compartido permite rearmar el reloj tras 30, 120 y 600 s, con el redondeo habitual. Al completar el recorrido se reinicia el contador. La falta de un candidato usa otro contador por clave. |
 | Selección | Exige escucha activa, inicio autorizado, últimas 24 horas, identidad de mensaje, segundo, tipo, ámbito, huella de 32 bytes y temporal explícitamente falso. Si falta el candidato hay hasta tres reintentos de selección tras 45, 120 y 600 s. |
 | Cotejo | `true` cuenta como coincidencia histórica. `null` cierra esa candidatura. Solo `false` permite evaluar una oferta si siguen vigentes la autorización y el intervalo. |
 | Entrega ya programada | Se recorre una cadena de hasta tres identificadores de recuperación. La entrega precedente debe existir, no seguir en cola y haber pasado 660 s desde que se encoló. Si falta o sigue ocupada se rearma a 600 s. Si aún está en gracia se espera su vencimiento. |
@@ -145,3 +146,26 @@ Fuentes en [Pioneros · soporte/contexto/adaptar.mjs L3–27](https://github.com
 `consult(env, access, name, input, index, state)` devuelve `undefined` cuando no responde por esta vía. Una lectura privada exacta con solo `id` devuelve `{id,rev,texto}` o falla con `NOT_AVAILABLE` si la entrada carece de cuerpo. Para buscar, exige el rol de Dot, sin `at` ni `retirados` activos. La búsqueda con solo `q` igual a un ID resuelto devuelve `{project,head,at:head,total:1,next:null,items:[item]}`. La búsqueda general añade `lectura`, indica `total`, entrega `items`, señala `next` como desplazamiento o nulo y puede incluir `avisoNombre`. El texto integrado depende del presupuesto. La ausencia de respuesta de esta función se distingue de una búsqueda resuelta con cero elementos.
 
 Fuentes en [Pioneros · soporte/contexto/contexto.mjs L27–52](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/contexto/contexto.mjs#L27-L52), [Pioneros · soporte/contexto/contexto.mjs L81–104](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/contexto/contexto.mjs#L81-L104), [Pioneros · soporte/contexto/contexto.mjs L146–167](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/contexto/contexto.mjs#L146-L167).
+
+## Cuándo se infiere la entidad privada
+
+Tras el caso de ID completo con `q` como única clave, la ruta general exige la entidad `whatsapp-personal`. Si falta o su valor es falso en JavaScript, se infiere solo cuando `q` cumple una de estas formas, sin distinguir mayúsculas.
+
+- De 16 a 64 dígitos hexadecimales, opcionalmente precedidos por `wa-`.
+- `AAAA-MM-DDThh:mm:ss` con fracción opcional de exactamente tres dígitos después de un punto y una `Z` final opcional. Solo se comprueba la forma.
+
+Para buscar por nombre o contenido hay que indicar la entidad. `{q:"Lirio"}` y `{q:idCompleto,limit:1}` sin entidad devuelven `undefined` en `consult`. El llamador todavía puede probar la búsqueda ordinaria. Un resultado privado con `total:0` significa que sí se hizo la consulta.
+
+Fuentes en [Pioneros · soporte/contexto/contexto.mjs L91–103](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/contexto/contexto.mjs#L91-L103).
+
+## Guardar el cuerpo de una ficha importada
+
+Si la ficha ya existe en Git, `ingest` exige una importación reconocida con huella de aporte idéntica. Para `folio_propose_text` llama a `confirm` antes de devolver `repetido`. Puede así completar un cuerpo que faltaba en `pioneros_textos` aun con `stored:false`. Intenta insertar proyecto, ficha, huella y contenido. En caso de conflicto de proyecto y ficha conserva lo anterior. Relee y exige que huella y contenido coincidan o falla con `REVIEW_REQUIRED`. No genera un nuevo commit ni una fila nueva de `folio_context` en esta rama.
+
+Fuentes en [Pioneros · soporte/contexto/contexto.mjs L36–42](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/contexto/contexto.mjs#L36-L42), [Pioneros · soporte/textos/main.mjs L38–45](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/textos/main.mjs#L38-L45), [Pioneros · soporte/eventos/clase06.mjs L56–62](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/clase06.mjs#L56-L62).
+
+## La base de una escritura privada
+
+El Worker llama a `validateWrite` y exige una base de 40 hexadecimales minúsculos. Una base con formato inválido da `STALE_BASE`. Para un aporte nuevo ordinario, `propose` compara además la base con la cabeza tras descartar las repeticiones. En el conector del curso, al obtener la instantánea, una escritura identificada por entidad, herramienta de texto u origen de WhatsApp entra antes en `ingest`. Si esa vía no devuelve un resultado se rechaza con `OUT_OF_SCOPE`. La vía privada no compara la base con la cabeza para escribir en D1. Una base anterior bien formada puede aceptarse y el `head` devuelto es el de la instantánea consultada.
+
+Fuentes en [ZIP · src/store.mjs L13–32](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/store.mjs L93–109](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [Pioneros · soporte/eventos/clase06.mjs L55–63](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/clase06.mjs#L55-L63), [Pioneros · soporte/contexto/contexto.mjs L27–52](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/contexto/contexto.mjs#L27-L52).

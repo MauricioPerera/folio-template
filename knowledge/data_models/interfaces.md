@@ -11,7 +11,7 @@ En todas las tablas la base es la revisión documentada en el [índice](../index
 
 ## Editor local
 
-El servidor HTTP de escritorio escucha en loopback y comprueba `Host` y `Origin`. En POST exige origen propio y el tipo literal `application/json`. El límite del cuerpo se cuenta por longitud de la cadena UTF-8 ya decodificada en JavaScript, 20 000 000 unidades o 64 000 000 en importación. Las rutas que escriben en el cuaderno requieren identidad Git. Durante una sincronización, las demás rutas POST se bloquean con 409 salvo la consulta al asistente que se despacha antes de ese control.
+El servidor HTTP de escritorio escucha en loopback y comprueba `Host` y `Origin`. En POST exige origen propio y el tipo literal `application/json`. El límite del cuerpo se cuenta por longitud de la cadena UTF-8 ya decodificada en JavaScript, 20 000 000 unidades o 64 000 000 en importación. Las rutas de escritura del cuaderno usan [el diagnóstico de identidad almacenado](../architecture/editor.md#cómo-se-localiza-el-editor-y-cuándo-se-actualiza-el-diagnóstico). Durante una sincronización, las demás rutas POST se bloquean con 409 salvo la consulta al asistente que se despacha antes de ese control.
 
 | Método y ruta | Entrada relevante | Resultado o efecto |
 | --- | --- | --- |
@@ -40,13 +40,15 @@ Fuentes en [server.js L36–104](https://github.com/MauricioPerera/folio-templat
 
 ## Herramientas oficiales
 
+Consulta los [dominios de campos y cursores](../architecture/mcp.md#dominios-del-protocolo-y-validación-del-contenido). En la plantilla local `at` y `base` admiten 40 o 64 hexadecimales minúsculos en el esquema. En el adaptador anuncian 40. El historial y los eventos no garantizan una URL en cada fila.
+
 | Operación | Entrada | Salida y límite |
 | --- | --- | --- |
 | `folio_contract` | Objeto vacío | Proyecto, cabeza, lectura implícita, escritura y sugerencias, alcance, límites y resumen |
 | `folio_search` | Filtros opcionales `q`, `entidad`, `campo`, `relacionada`, `retirados`, `at`, `offset`, `limit` | `items`, `total`, `next` y revisión. `q` admite hasta 120 caracteres |
 | `folio_discrepancies` | Filtros de entidad, campo, estado y paginación. Evidencia por grupo, huella y posición | Grupos, diagnóstico y muestra. Sin `offset` positivo al continuar las evidencias |
-| `folio_history` | `entidad` obligatoria, `cursor` y `limit` opcionales | Versiones disponibles en orden cronológico, con commit y cita |
-| `folio_events` | `cursor` y `limit` opcionales | Cambios semánticos, identificador, tipo, versión, cursor y `more` |
+| `folio_history` | `entidad` obligatoria, `cursor` y `limit` opcionales | Cambios por orden de commit. `aporte` puede ser nulo. [Revisión condicional](../architecture/mcp.md#precedencia-de-cambios-y-datos-condicionales) y [cita según el destino](../architecture/mcp.md#destino-de-cada-enlace) |
+| `folio_events` | `cursor` y `limit` opcionales | Cambios semánticos con ID, tipo y commit. `rev` y `url` son [condicionales](../architecture/mcp.md#precedencia-de-cambios-y-datos-condicionales). Incluye cursor y `more` |
 | `folio_propose_contribution` | Escritura, `base` y `aporte` | `borrador` o `repetido`, indicador `stored`, nueva cabeza e identificación de la ficha |
 | `folio_propose_resolution` | Escritura y sugerencias, `base`, `grupo`, `huella`, `estado`, `nota` y `elegida` para resolver | `propuesta` o `repetida`, `pendienteDeRevision` y cabeza. La decisión sigue siendo humana |
 

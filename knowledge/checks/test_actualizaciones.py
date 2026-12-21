@@ -8,7 +8,17 @@ class Actualizaciones(unittest.TestCase):
         """Recorre las cinco clasificaciones y excluye datos, claves y notas del programa."""
         node(r"""
         import {classify} from './scripts/update-engine.mjs'
-        import {managed} from './scripts/release.mjs'
+        import {managed,compareVersions} from './scripts/release.mjs'
+        assert.equal(compareVersions('000001.0.4','1.0.4'),0)
+        assert.equal(compareVersions('1.0.4-rc.9','1.0.4-rc.10'),-1)
+        assert.equal(compareVersions('1.0.4','1.0.4-rc.999999'),1)
+        for (const v of ['1.0.4-rc.0','1.0.4-rc.01','1000000.0.0'])
+          assert.throws(()=>compareVersions(v,'1.0.4'),{reason:'VERSION'})
+        assert.equal(managed('editor','web/'+'a'.repeat(226)),true)
+        for (const p of ['web/'+'a'.repeat(227),'web/Aux.js','web/a.','web/.x','LICENSE'])
+          assert.equal(managed('editor',p),false)
+        assert.equal(managed('cloudflare','core/LICENSE'),false)
+        assert.equal(managed('cloudflare','src/all.mjs'),true)
         assert.equal(classify('a','b','b'),'same')
         assert.equal(classify('a','b','c'),'review')
         assert.equal(classify('a','a','b'),'replace')

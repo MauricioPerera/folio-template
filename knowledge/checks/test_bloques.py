@@ -66,6 +66,10 @@ assert.deepEqual([selectLanguage('en','pt',['es']),selectLanguage(null,'pt',['en
         await assert.rejects(prepare(pair,{parseNote,encodeNote}),/Ruta repetida/)
         const blocks=parseBlocks(['~~~js','1','~~~','| a |','| --- |','| v |'],starts)
         assert.deepEqual(starts,[0,3])
+        const empty=[],one=[]
+        assert.deepEqual(parseBlocks([],empty),parseBlocks([''],one))
+        assert.deepEqual(empty,[])
+        assert.deepEqual(one,[0])
         assert.deepEqual(blocks.map(b=>b.type),['fence','table'])
         const a=newConcept('Inicio',{},['Página inicial'])
         const b=newConcept('Fin',{parent:'a',trash:true},['![ausente](missing.jpg)'])
@@ -79,6 +83,15 @@ assert.deepEqual([selectLanguage('en','pt',['es']),selectLanguage(null,'pt',['en
         assert.equal(result.assets.length,0)
         assert.ok(result.warnings.some(w=>w.includes('missing.jpg')))
         assert.match(child.text,/missing\.jpg/)
+        const name='a'.repeat(64)+'.txt'
+        const source=newConcept('Texto',{},['[texto](../assets/'+name+')'])
+        const zip=window.fflate.zipSync({'notes/doc.md':new TextEncoder().encode(source),
+          ['assets/'+name]:new TextEncoder().encode('Texto de prueba')})
+        const only=await prepare([new File([zip],'okf.zip')],{parseNote,encodeNote})
+        assert.equal(only.pages.length,1)
+        assert.ok(only.pages[0].text.includes(name))
+        assert.equal(only.assets.length,0)
+        assert.ok(only.warnings.some(value=>value.includes(name)))
         """)
 
     def test_csv(self):

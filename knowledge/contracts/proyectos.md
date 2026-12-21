@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_proyectos.py
-tests_sha256: 'ef4586a58f6986cd187350e31c14d52ce358af6c84044dee301d1a87dbd23ef0'
+tests_sha256: '7cc32668c71925b978d290280147543b344e5293d36daac4c05a86968b2f89b7'
 touch_only: ['knowledge/architecture/proyectos.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

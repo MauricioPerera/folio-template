@@ -10,7 +10,11 @@ class Evidencia(unittest.TestCase):
     def test_checked_citations(self):
         """Rechaza citas cruzadas, afirmaciones sin fuente y lotes demasiado grandes."""
         node("""
-import {readClaims,evidencePrompt} from './web/evidence.js'
+import {readClaims,evidencePrompt,connectSources} from './web/evidence.js'
+const dest={links:[]}, src={links:[{rec:dest,field:{name:'Persona'}}]}
+const sel=[{rec:src,n:1},{rec:dest,n:3}]
+assert.deepEqual(connectSources(sel)[0].relations,[{campo:'Persona',fuente:3}])
+assert.equal('relations' in connectSources(sel.slice(0,1))[0],false)
 const parse=claims=>readClaims(JSON.stringify({claims}),[{n:1},{n:2}])
 assert.deepEqual(parse([{text:'Texto [1]',sources:[1,1]}]),[{text:'Texto',sources:[1]}])
 for (const row of [{text:'Texto [2]',sources:[1]},{text:'X',sources:[]},{text:'X',sources:[3]}])

@@ -14,6 +14,9 @@ class Proyectos(unittest.TestCase):
 
     def test_new_report(self):
         """Distingue una ejecución nueva de la modificación de su procedimiento."""
+        ordered('web/procedure-panel.js', 'function reviewMeeting(', 'function add(value={},manual=false)',
+                '))+id,manual)', 'enable.checked?task?', 'of draft[key])add(item)', 'add({},true)',
+                'map(fn=>fn()).filter(Boolean)', '...proposals()')
         ordered('web/run.js', 'input.rev!==null', 'recipe.version!==input.version',
                 "type:'Informe',status:'draft'", 'updates.set(id,recordChange(')
         ordered('web/projects.js', 'config[key]<=0', 'delete next.current', 'config.notes||[],200',

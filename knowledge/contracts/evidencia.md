@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_evidencia.py
-tests_sha256: '1d2ee3d73649b327d8520614da50fa861011630084fbaa466bb2f8de98ab8ede'
+tests_sha256: '3f5cb12cfc7d45f0e5b6a5832d2a3465a5e88264751f67f514c8840f9c0034ef'
 touch_only: ['knowledge/architecture/evidencia.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

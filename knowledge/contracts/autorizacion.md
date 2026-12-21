@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_autorizacion.py
-tests_sha256: 'd11fe8df02a42d5e70a2b32c9d44a75c1d7923703e9e8425c7900da8aef2590f'
+tests_sha256: '9991401aaff7ee68c1797fbbd629739d406eb22e88e3ff892fea329053a0fa7b'
 touch_only: ['knowledge/architecture/autorizacion.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -51,7 +51,7 @@ Consulta únicamente el alcance autorizado. Las credenciales y los valores de fo
 
 - `test_solicitud` — Ejecuta el SQL real de consumo único contra aprobación, caducidad, destino y repetición.
 - `test_concesion` — Comprueba con las consultas de Folio que cambiar fecha, destino o permiso invalida la concesión.
-- `test_acceso` — Vincula aprobación y recurso antes de evaluar los permisos actuales en el Worker.
+- `test_acceso` — Comprueba el orden de las instrucciones que vinculan aprobación, recurso y permisos en el código del Worker.
 
 **Evidencia complementaria en [validación integral](../validacion.md), contract y suggestions.** El catálogo de lectura, la retirada selectiva de sugerencias y el rechazo HTTP después de revocar la conexión. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
 

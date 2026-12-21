@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'editor']
 task: folio_editor
 intent: 'Distinguir el borrador en pantalla, la revisión del archivo y el alcance de cada solicitud local.'
 target: knowledge/architecture/editor.md
-signature: 'changed(event) → edición local. flush() → guardado asíncrono. POST /api/save recibe id, text, rev, asset y assisted opcionales estos dos últimos. save({id,text,rev,asset,assisted}) → {id,text,rev} o error.'
+signature: 'changed(event) → edición local. flush() → guardado asíncrono. POST /api/save recibe id, text, rev, asset opcional {name,data en base64} y assisted opcional. save({id,text,rev,asset,assisted}) → {id,text,rev} o error.'
 test_command: 'python -m unittest knowledge/checks/test_editor.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_editor.py']
@@ -26,7 +26,7 @@ Distinguir el borrador en pantalla, la revisión del archivo y el alcance de cad
 
 ## Interface
 
-changed(event) → edición local. flush() → guardado asíncrono. POST /api/save recibe id, text, rev, asset y assisted opcionales estos dos últimos. save({id,text,rev,asset,assisted}) → {id,text,rev} o error.
+changed(event) → edición local. flush() → guardado asíncrono. POST /api/save recibe id, text, rev, asset opcional {name,data en base64} y assisted opcional. save({id,text,rev,asset,assisted}) → {id,text,rev} o error.
 
 ## Invariants
 

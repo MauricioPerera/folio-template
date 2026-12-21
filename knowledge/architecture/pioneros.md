@@ -9,7 +9,7 @@ tags: ['folio', 'kdd', 'pioneros']
 
 ## Dos vías a partir de un commit
 
-El conector de Pioneros consume `cf.artifacts.repo.pushed` de su namespace, repositorio y `refs/heads/main`. Comprueba las dos revisiones. El identificador de entrada se deriva de namespace, referencia, revisión anterior, nueva y sello del evento. `INSERT OR IGNORE` evita encolar dos veces el mismo identificador. Se notifica al canal del [editor web](./mesa.md) y se confirma la cola. Si esa publicación falla se solicita otro intento a los cinco segundos. La entrega al receptor de Dot se controla aparte mediante `inbox`.
+El conector de Pioneros consume `cf.artifacts.repo.pushed` de su namespace, repositorio y `refs/heads/main`. Comprueba las dos revisiones. El identificador de entrada se deriva de namespace, referencia, revisión anterior, nueva y sello del evento. `INSERT OR IGNORE` evita crear una segunda fila con el mismo identificador en `inbox`. En cada entrega válida de la cola de origen, incluso si ya existía la fila, se vuelve a publicar la revisión en el canal del [editor web](./mesa.md) y se confirma la cola. Si esa publicación falla se solicita otro intento a los cinco segundos. La entrega al receptor de Dot se controla aparte mediante `inbox`.
 
 La suscripción es a `folio.notebook.changed` con tema `folio` y receptor verificado. Hay una sola plaza de receptor y otra de titular. La vigencia máxima es 24 horas. `folio_renew_events` comprueba el destino actual antes de extenderlo por 24 horas. La cadencia de 12 horas es una instrucción para Dot. La tarea programada del Worker elimina filas vencidas y entregas antiguas enviadas, y vuelve a intentar entregas pendientes. No sustituye la programación del agente.
 
@@ -53,6 +53,12 @@ Fuentes en [Pioneros · guias/05.txt L65–70](https://github.com/MauricioPerera
 
 ## Alcance de la prueba de entrega
 
-El control de laboratorio ejercita `queue`, `drain` y la renovación sobre el esquema publicado. El primer intento 503 deja una espera de 30 s. El segundo, 202, impide que otro drenado entregue la misma fila durante la reserva. También se comprueba la negativa sin escritura. Sustituye las importaciones de proveedor, firma y transporte por dependencias locales. Por ello no verifica credenciales, firma real, actividad de Dot ni que su tarea de 12 horas se mantenga activa.
+El control de laboratorio ejercita `queue`, `drain` y la renovación sobre el esquema publicado. El primer intento 503 deja una espera de 30 s. Antes del segundo POST se reserva la fila por 120 s. Mientras sigue retenida la respuesta del transporte, el drenado concurrente encuentra esa reserva y omite la fila. Al liberar la respuesta 202 se registra `sent` y los drenados posteriores la omiten por ese motivo. También se comprueba la negativa sin escritura. Sustituye las importaciones de proveedor, firma y transporte por dependencias locales. Por ello no verifica credenciales, firma real, actividad de Dot ni que su tarea de 12 horas se mantenga activa.
 
 Fuentes en [Pioneros · soporte/eventos/worker.mjs L53–58](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/worker.mjs#L53-L58), [Pioneros · soporte/eventos/worker.mjs L134–159](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/worker.mjs#L134-L159), [Pioneros · soporte/eventos/worker.mjs L177–197](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/worker.mjs#L177-L197).
+
+## Qué filas se comparan en el tablero
+
+Para cada versión, `rowsByCard` lee los bloques `folio-db` con un campo `status`. Los identificadores de tabla y fila deben tener entre 1 y 100 caracteres ASCII, letras, dígitos, guion o guion bajo. Solo se incluyen las filas en Pendiente, En curso, En revisión, Hecho o Revisado con la grafía exacta. Si dos filas incluidas comparten la clave `tabla/fila` se lanza `ambiguous card`. Se recorren las filas incluidas después del cambio. Una tarjeta de Dot que pase de un estado ajeno a la lista a Pendiente aparece como `created` en el tablero de tareas, sin movimiento entre estados reconocidos.
+
+Fuentes en [Pioneros · soporte/eventos/changes.mjs L4–30](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/changes.mjs#L4-L30).

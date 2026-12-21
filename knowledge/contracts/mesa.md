@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_mesa.py
-tests_sha256: '057b4b13e902c7dcb2769aad442d0159f61aebd9317e629337f54bd1e61903f3'
+tests_sha256: '32e7e159522c292234886608303ca4b425c693c82b9f6e746f7a12819ca8df53'
 touch_only: ['knowledge/architecture/mesa.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

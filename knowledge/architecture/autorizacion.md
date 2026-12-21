@@ -100,3 +100,13 @@ La distribución parte de `ORIGIN=https://folio.invalid`, `CLIENT_ORIGINS=https:
 El filtro HTTP de `/mcp` compara un `Origin` no vacío con el propio o las entradas separadas por coma **sin recortar**. La validación de retorno HTTPS recorta cada entrada. Un espacio delante del segundo origen puede permitir su retorno de autorización pero producir 403 al consultar el MCP desde él.
 
 Fuentes en [ZIP · src/worker.mjs L12–23](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/auth.mjs L15–21](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · wrangler.json L14–21](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+## Entradas y orden de los puntos de extensión
+
+La concesión se obtiene en forma síncrona mediante `grant(env,connection,write)`. Un valor verdadero produce el par módulo y concesión. También son síncronos `limit(grant)` para el límite de cuerpo, `tools(base,grant)` para las herramientas adicionales y `allowChange(previous,next)` para la autorización por todos los módulos que intervienen, salvo el proveedor del cambio.
+
+En una escritura personalizada se espera `prepare({env,access,grant,name,input})` y se valida su salida como entrada de la propuesta. Después se espera, si existe, `confirm({env,access,grant,name,input,result})` con la entrada original y el resultado. Su retorno no sustituye el resultado. En una lectura personalizada se devuelve `read({env,access,grant,name,input,index,state})` directamente. El módulo decide la forma de salida y no recibe el agregado automático de citas de la ruta ordinaria.
+
+En la vía de lectura que pasa por `answer` se espera en orden cada `enrich({env,access,grant,name,input,result,index,state,current})` y se reemplaza el resultado por su retorno antes de agregar las citas. Los recorridos con retorno anterior no entran en ese bucle. El lector espera `section(env,item,lang)` de cada módulo que lo implemente y solo agrega secciones con título y texto de tipo cadena.
+
+Fuentes en [ZIP · src/extensions.mjs L7–39](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/store.mjs L93–104](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/store.mjs L124–153](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).

@@ -25,6 +25,15 @@ class Comparaciones(unittest.TestCase):
         const hash=s=>createHash('sha256').update(s).digest('hex')
         const r=(id,rev,valor)=>({id,rev,proyecto:'p',entidad:'e',origen:{tipo:'t',clave:id},datos:[{campo:'c',valor}]})
         const a=r('a','r1',1), b=r('b','r1',2), ctx=readComparison('p',null,null)
+        assert.deepEqual(ctx,{policy:{format:1,project:'p',rules:[],decisions:[],mobile:false},
+          drafts:{format:1,project:'p',proposals:[]},invalid:false})
+        const policy=JSON.stringify({...ctx.policy,mobile:true})
+        const missing=JSON.stringify({...ctx.policy,mobile:undefined})
+        assert.equal(readComparison('p',missing,null).invalid,true)
+        const broken=readComparison('p',policy,'')
+        assert.equal(broken.invalid,true)
+        assert.equal(broken.policy.mobile,true)
+        assert.deepEqual(broken.drafts,ctx.drafts)
         const group=rows=>assess(rows,ctx,hash).groups[0]
         assert.equal(group([a,b]).huella,group([b,a]).huella)
         assert.notEqual(group([a,b]).huella,group([a,{...b,rev:'r2'}]).huella)

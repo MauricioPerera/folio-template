@@ -23,7 +23,7 @@ Las decisiones por ruta se preparan en un índice temporal. Una historia diverge
 
 ## Recuperar
 
-`backup` rechaza un clon superficial o una cabeza sin rama. Empaqueta `HEAD` y la referencia de la rama activa en un directorio temporal, verifica el bundle y lo transmite como `folio.bundle` sin caché. Elimina los temporales al cerrar. El alcance es la historia alcanzable desde esas referencias. Las ediciones sin confirmar, otras ramas independientes y credenciales de servicios quedan fuera. Verifica la copia en una carpeta aislada antes de usarla sobre un cuaderno. Véanse [server.js L224–244](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L224-L244) y [actualizaciones](./actualizaciones.md).
+`backup` rechaza un clon superficial o una cabeza sin rama. Empaqueta `HEAD` y la referencia de la rama activa en un directorio temporal, verifica el bundle y lo transmite como `folio.bundle` sin caché. Elimina los temporales al cerrar. El alcance es la historia alcanzable desde esas referencias. Las ediciones sin confirmar, las ramas independientes y las credenciales guardadas fuera de Git quedan fuera. El respaldo no filtra secretos. Si un archivo con datos sensibles figura en cualquier commit alcanzable, el bundle incluye ese contenido aunque se haya eliminado en una revisión posterior. Trata la copia como información privada. Verifica la copia en una carpeta aislada antes de usarla sobre un cuaderno. Véanse [server.js L224–244](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L224-L244) y [actualizaciones](./actualizaciones.md).
 
 [Contrato y pruebas](../contracts/sincronizacion.md) · [Mapa de Folio](../index.md)
 

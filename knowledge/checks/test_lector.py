@@ -41,7 +41,7 @@ class Lector(unittest.TestCase):
         """)
 
     def test_confirmacion(self):
-        """La corrección y la resolución exigen bases, titular y evidencias vigentes."""
+        """Comprueba en el código la presencia y el orden de los controles de corrección y resolución."""
         ordered('@src/mobile-model.mjs', 'const lifetime=60*60*2', "const writer='human:movil'",
                 'hash(form.ticket)', 'hash(form.contenido)!==grant.digest', 'source===contributionText(',
                 'grant.base!==state.head.hash', 'grant.rev!==item.rev', '!sameOrigin(data,item)',

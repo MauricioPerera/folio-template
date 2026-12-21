@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_comparaciones.py
-tests_sha256: '3ef4d2901640cba4056d595a2250678ac1e874d25c9d058af186028fe8f643c5'
+tests_sha256: '91a2864c207ab1aa84d43fe2283d6f2a670944d9f997b351ef9f57a55ac392ee'
 touch_only: ['knowledge/architecture/comparaciones.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

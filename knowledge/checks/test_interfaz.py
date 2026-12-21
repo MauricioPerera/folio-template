@@ -16,7 +16,7 @@ class Interfaz(unittest.TestCase):
         native('i18n', 4, 'Idiomas del editor|Las consultas y las actas|Las vistas locales|La comparación presenta')
 
     def test_guardado(self):
-        """Preserva el orden de guardado, nueva edición, reintento y apertura de una cita anterior."""
+        """Coteja el orden de marcadores en el código de guardado, nueva edición, reintento y apertura de una cita anterior."""
         ordered('web/app.js', 'const resume=initLanguage(', 'if((dirty||saving)&&!await flush())',
                 'setTimeout(flush,1800)', 'if(saving) return saving', 'while(dirty)',
                 "api('save',{id:page.id,rev:page.rev,text})", 'page.rev=result.rev', 'dirty=page.text!==text',

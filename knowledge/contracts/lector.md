@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_lector.py
-tests_sha256: '207263d2e6b1a184db3a09e8a87c727c6378789b46b6aa80925b90a2c1db6874'
+tests_sha256: '675303da89a1ad8a4eeb8f26b4503c2afd58527e2e979440d70f48323a894bd7'
 touch_only: ['knowledge/architecture/lector.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -53,7 +53,7 @@ Mantén separadas la autorización de Access, la edición móvil, el permiso de 
 
 - `test_identidad` — Ejercita los controles reales de titular, audiencia, modo y alcance de edición.
 - `test_rutas` — Verifica la última página admisible y el método de los formularios de revisión.
-- `test_confirmacion` — La corrección y la resolución exigen bases, titular y evidencias vigentes.
+- `test_confirmacion` — Comprueba en el código la presencia y el orden de los controles de corrección y resolución.
 - `test_permisos_asincronos` — Comprueba que mayRead y suggestionAccess devuelven promesas y resuelven falso en el caso de denegación.
 
 **Evidencia complementaria en [validación integral](../validacion.md), mobile, mobile-browser, reader y review-browser.** Dos confirmaciones concurrentes, respuesta perdida, acceso denegado y decisión confirmada tras revisar una sugerencia. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.

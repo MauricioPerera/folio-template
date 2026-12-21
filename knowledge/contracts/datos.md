@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'datos']
 task: folio_datos
 intent: 'Seguir la identidad de una fila, el valor calculado, el filtro de la vista y el efecto de una regla.'
 target: knowledge/architecture/datos.md
-signature: 'decodeDatabase(value) → base | null · visibleRows({schema,rows},read) → filas · summarize(rows,group,op,measure,read) → grupos · taskGraph(rows,done) → grafo · saveTask(db,draft) → {record,applied} · encodeDatabase({schema,rows}) → texto'
+signature: 'decodeDatabase(value) → base | null · visibleRows({schema,rows},read=getValue) → filas · summarize(rows,group,op,measure,read) → grupos · taskGraph(rows,done) → grafo · saveTask(db,draft) → {record,applied} · encodeDatabase({schema,rows}) → texto'
 test_command: 'python -m unittest knowledge/checks/test_datos.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_datos.py']
@@ -26,13 +26,13 @@ Seguir la identidad de una fila, el valor calculado, el filtro de la vista y el 
 
 ## Interface
 
-decodeDatabase(value) → base | null · visibleRows({schema,rows},read) → filas · summarize(rows,group,op,measure,read) → grupos · taskGraph(rows,done) → grafo · saveTask(db,draft) → {record,applied} · encodeDatabase({schema,rows}) → texto
+decodeDatabase(value) → base | null · visibleRows({schema,rows},read=getValue) → filas · summarize(rows,group,op,measure,read) → grupos · taskGraph(rows,done) → grafo · saveTask(db,draft) → {record,applied} · encodeDatabase({schema,rows}) → texto
 
 ## Invariants
 
 El esquema ocupa la primera línea del bloque y cada fila otra. Los campos calculados se derivan del catálogo actual. Una nueva finalización bloqueada se rechaza antes de sustituir las filas. Las reglas se evalúan durante el guardado.
 
-El decodificador devuelve `null` al rechazar una entrada. Un destino que no se puede resolver durante un cálculo produce un objeto `Error` en la lectura. El filtro y la ordenación tratan el error como vacío. `saveTask` prepara todos los cambios en memoria y solo sustituye filas tras validar el grafo entero. El plan de una consulta temporal conserva el esquema persistido.
+El decodificador devuelve `null` al rechazar una entrada. Con cálculos, una base no disponible o una fila ausente en una agregación producen `Error`. Una relación hacia una fila ausente de una base disponible muestra «Registro no disponible». El filtro y la ordenación tratan el error como vacío. `saveTask` prepara todos los cambios en memoria y solo sustituye filas tras validar el grafo entero. El plan de una consulta temporal conserva el esquema persistido.
 
 ## Examples
 

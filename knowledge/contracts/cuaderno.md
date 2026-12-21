@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'cuaderno']
 task: folio_cuaderno
 intent: 'Seguir una página desde el archivo de trabajo hasta la revisión confirmada, con su procedencia e índices.'
 target: knowledge/architecture/cuaderno.md
-signature: 'parseNote(text, id) → nota. describe(entries) → catálogo. withIndexes(changes, committed?) → mapa de cambios. transaction(changes, message, {auto=true, expected?, onCommit?}={}) → número de rutas escritas. noteLinks(note, id) → Set de IDs resueltos.'
+signature: 'parseNote(text, id vacío por omisión) → {heading, meta, lines, body, data, yaml, hasTitle, okf}. describe(entries, skipped=[]) → {notes, indexes, warnings, enabled, managed}. withIndexes(changes, committed?) → mapa de cambios. transaction(changes, message, {auto=true, expected?, onCommit?}={}) → número de rutas escritas. noteLinks(note, id) → Set de IDs resueltos.'
 test_command: 'python -m unittest knowledge/checks/test_cuaderno.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_cuaderno.py']
@@ -26,7 +26,7 @@ Seguir una página desde el archivo de trabajo hasta la revisión confirmada, co
 
 ## Interface
 
-parseNote(text, id) → nota. describe(entries) → catálogo. withIndexes(changes, committed?) → mapa de cambios. transaction(changes, message, {auto=true, expected?, onCommit?}={}) → número de rutas escritas. noteLinks(note, id) → Set de IDs resueltos.
+parseNote(text, id vacío por omisión) → {heading, meta, lines, body, data, yaml, hasTitle, okf}. describe(entries, skipped=[]) → {notes, indexes, warnings, enabled, managed}. withIndexes(changes, committed?) → mapa de cambios. transaction(changes, message, {auto=true, expected?, onCommit?}={}) → número de rutas escritas. noteLinks(note, id) → Set de IDs resueltos.
 
 ## Invariants
 

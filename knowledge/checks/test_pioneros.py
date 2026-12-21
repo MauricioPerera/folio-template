@@ -35,6 +35,11 @@ class Pioneros(unittest.TestCase):
           readBlob:async ref=>new Blob([data.get(ref)]),
           readFile:async({ref})=>new Blob([data.get(ref)])}
         const env={REPO:'local',NOTEBOOK:{get:async()=>repo}}
+        const custom='f'.repeat(40)
+        data.set(custom,text('Dot').replace('Pendiente','En espera'))
+        const admitted=await describe(env,custom,b)
+        assert.deepEqual(admitted.moves,[])
+        assert.deepEqual(admitted.assignments,[{page:'tareas-pioneros',card:'tareas/uno',action:'created',status:'Pendiente'}])
         const r={...await describe(env,a,b),commits:1,before:a,revision:b}
         assert.equal(r.partial,false)
         assert.deepEqual(r.moves,[])
@@ -106,8 +111,9 @@ class Pioneros(unittest.TestCase):
           src.slice(src.indexOf("const name=")).replace('export default {','const worker={')+'\nreturn {mcp,drain,worker}')
         const api=()=>({listUserGrants:async()=>({items:[{metadata:{connection:'u'}}]})})
         const {mcp,drain,worker}=load(describe,verifyAssignments,pages,callPage,api,{},class{sign(){return 'local'}},transport)
+        let livePosts=0
         const env={NS:'local',REPO:'prueba',PROJECT:'p',DB:wrapper,ESTADO:wrapper,
-          LIVE:{idFromName:n=>n,get:()=>({fetch:async()=>({ok:true})})},
+          LIVE:{idFromName:n=>n,get:()=>({fetch:async()=>{livePosts++;return {ok:true}}})},
           NOTEBOOK:{get:async()=>({log:async()=>[{treeHash:'e'}],readTree:async()=>[]})}}
         const renew=async()=> (await mcp(new Request('https://local.invalid/mcp',{method:'POST',
           body:JSON.stringify({method:'tools/call',id:1,params:{name:'folio_renew_events'}})}),env,{props:{owner:'u'}})).json()
@@ -129,6 +135,7 @@ class Pioneros(unittest.TestCase):
           timestamp:new Date(),ack(){ack++},retry(){throw Error('unexpected retry')}}
         await worker.queue({messages:[msg,msg]},env)
         assert.equal(ack,2)
+        assert.equal(livePosts,2)
         assert.equal(get('SELECT count(*) AS n FROM inbox').n,1)
         assert.equal(posted,1)
         assert.ok(lease.wait>=115&&lease.wait<=120)

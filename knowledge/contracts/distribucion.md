@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_distribucion.py
-tests_sha256: '8390463c21c818c3968cb5b4178a5ab12ab2b3802a458cfaeb3cb2129e08f617'
+tests_sha256: 'f7e28db14dc18778829bde396bd106c4607588db0dea62b4b7d3958f9f7ddbf0'
 touch_only: ['knowledge/architecture/distribucion.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

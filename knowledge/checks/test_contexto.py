@@ -61,6 +61,12 @@ class Contexto(unittest.TestCase):
           assert.equal(found.items[0].id,id)
         }
         assert.equal((await query('folio_read_text',{id})).texto,body)
+        assert.equal(await query('folio_search',{q:'Lirio'}),undefined)
+        assert.equal(await query('folio_search',{q:id,limit:1}),undefined)
+        for(const q of ['WA-'+'A'.repeat(16),'b'.repeat(64),'2026-01-01T12:00:00','2026-01-01T12:00:00.000Z'])
+          assert.ok('total' in await query('folio_search',{q}))
+        for(const q of ['WA-'+'a'.repeat(15),'b'.repeat(65),'2026-01-01T12:00:00.01Z'])
+          assert.equal(await query('folio_search',{q}),undefined)
         const normal=await query('folio_search',{entidad:'whatsapp-personal',q:'presupuesto'})
         assert.equal(normal.items[0].texto,undefined)
         assert.equal((await query('folio_search',{q:id})).items[0].texto,body)

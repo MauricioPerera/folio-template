@@ -23,7 +23,7 @@ class Nube(unittest.TestCase):
         ordered('@src/store.mjs', 'state.files.size>=capacity.files', 'buildCommit(', 'await publish(', 'limit:1000')
 
     def test_concurrencia(self):
-        """El constructor de máquina rechaza sustituir una ruta y la publicación verifica la base."""
+        """Ejecuta los constructores de commits y comprueba en el código los marcadores de verificación al publicar."""
         cloud_node(r"""
         import {buildCommit,buildHumanCommit} from './src/git.mjs'
         const name='aporte-'+'a'.repeat(64), id='fuentes/'+name, hash='b'.repeat(40)

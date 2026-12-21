@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_interfaz.py
-tests_sha256: 'a3a73fce35bec312f4e0749f1337c5bae2cdb6d49d66c3a8f1f02b9eb259a681'
+tests_sha256: '50e2b7be5ab3cce5ba3436a3d3a6f20f3a99ed1898204c23af371d49b2a19cac'
 touch_only: ['knowledge/architecture/interfaz.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -46,7 +46,7 @@ Distingue el estado en pantalla del commit confirmado. Las pruebas del navegador
 `python -m unittest knowledge/checks/test_interfaz.py`
 
 - `test_idioma` — Comprueba la selección explícita, la preferencia, la variante regional y el idioma de reserva.
-- `test_guardado` — Preserva el orden de guardado, nueva edición, reintento y apertura de una cita anterior.
+- `test_guardado` — Coteja el orden de marcadores en el código de guardado, nueva edición, reintento y apertura de una cita anterior.
 - `test_vistas` — Ejecuta las tres pruebas puras de persistencia de vistas, calendario y gráficos.
 
 **Evidencia complementaria en [validación integral](../validacion.md), i18n.** Edición antes y después del cambio de idioma, conflicto, valor en Git y recarga en pantalla estrecha. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
