@@ -24,7 +24,7 @@ git -C ../pioneros-ia fetch --no-tags --depth=1 https://github.com/MauricioPerer
 python -c "import urllib.request as u; names=['folio-0.11.0.zip','folio-0.11.0-editor.zip','folio-cloudflare-0.11.0.zip']; [u.urlretrieve('https://github.com/MauricioPerera/folio-template/releases/download/v0.11.0/'+n, '../'+n) for n in names]"
 ```
 
-El primer comando debe devolver `commit`. En un clon superficial que carece de ese objeto, obtén esa revisión desde el repositorio público antes de seguir. Deja los tres ZIP en el mismo directorio. Si los destinos cambian, `KDD_FOLIO_ZIP` indica el archivo de Cloudflare, `KDD_PIONEROS` la copia del curso y `KDD_REFERENCE` el validador. `KDD_TOOLING_ROOT` tiene precedencia para el validador y lo establece la acción oficial. Ajusta también las rutas de los comandos.
+El primer comando debe devolver `commit`. En un clon superficial que carece de ese objeto, obtén esa revisión desde el repositorio público antes de seguir. Deja los tres ZIP en el mismo directorio. Si los destinos cambian, `KDD_FOLIO_ZIP` indica el archivo de Cloudflare, `KDD_PIONEROS` la copia del curso y `KDD_REFERENCE` el validador. `KDD_TOOLING_ROOT` tiene precedencia para el validador y lo establece la acción oficial. Se admiten rutas relativas al directorio de ejecución. El cotejo físico del validador resuelve su directorio raíz antes de revisar los scripts. Ajusta también las rutas de los comandos.
 
 | Archivo publicado en [v0.11.0](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0) | SHA-256 |
 | --- | --- |

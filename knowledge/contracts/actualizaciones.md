@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_actualizaciones.py
-tests_sha256: '191162bc8112ba2e7f377a9140fa2facb9471ca58b1703d0cf48800b3587b6a5'
+tests_sha256: '4bb78ccb026823d5778d0ccb6bba24e3676226c0d1cc62c20526389e6988f647'
 touch_only: ['knowledge/architecture/actualizaciones.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

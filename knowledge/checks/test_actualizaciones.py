@@ -29,6 +29,14 @@ class Actualizaciones(unittest.TestCase):
         """)
         ordered('@scripts/deployment.mjs', '/^[0-9a-f]{64}$/.test(attempt.confirmed)',
                 'previousPlan:attempt?.confirmed||null', 'requirePlan(ctx.plan,confirm)')
+        ordered('scripts/update-engine.mjs', 'const files=new Set([...Object.keys(old),...Object.keys(release.files)])',
+                'for(const path of [...files].sort())', 'info.blocked.push({path,reason:', 'readdirSync(root).sort().reverse()',
+                r'/^\d{17}-[0-9a-zA-Z]{6}$/.test(name)', "fileAt(root,name+'/receipt.json')")
+        ordered('scripts/update-engine.mjs', 'stamp:hash(data)', "recordAt(root,'maintenance.lock')",
+                "recordAt(root,name+'/before.json')", "recordAt(root,name+'/receipt.json')", 'stamp:before.stamp',
+                'lock:lock.stamp,previous:lock.value.plan', 'info.journal=op.stamp', 'info.receipt=done.stamp',
+                'current=b===null?null:hash(b)', 'continue}', 'observed.push([c.path,current])', 'info.observed=digest(observed)',
+                "info.mode=done?'unlock':'finish'", 'info.changes=[]', "info.status=info.blocked.length?'blocked':'ready'")
         ordered('scripts/update-engine.mjs', "prior?.plan.action==='update'&&prior.plan.to===version",
                 "git(install.dir,'merge-base','--is-ancestor',prior.commit,state.head)", 'for(const c of prior.plan.changes)',
                 'info.observed=digest(observed)', 'info.plan=digest(info)', 'function pending(install)',
@@ -102,6 +110,7 @@ class Actualizaciones(unittest.TestCase):
           const fingerprint=({plan,...info})=>assert.equal(plan,hash(JSON.stringify(info)))
           const update=planUpdate(dir,release)
           fingerprint(update)
+          assert.deepEqual(update.changes.map(x=>x.path),['package.json','server.js'])
           assert.deepEqual(Object.keys(update.state),['head','branch','busy','dirty','shallow','remotes'])
           assert.equal(update.manifest,hash(JSON.stringify(release)))
           assert.deepEqual(update.compatibility,release.compatibility)

@@ -47,7 +47,7 @@ PACKAGES = {
 # Each digest covers contract (except test seal), architecture and the test module.
 # The inventory's own module is sealed solely in its contract to avoid a circular digest.
 REVIEWED = {
-    'actualizaciones': '56a4b8077f65b4ddbdd18ae3919ade7f95d99fc21855f3bccea4ea5b8aa9d1e9',
+    'actualizaciones': '49ec358d8285dfd413bcd9af458655f6ad9381cc6bed87109936bc0fb6c76963',
     'aportes': '1be1c0161b68ed895ecf2862bbe8c5cc330352cddf04e60d7718b2a94f6d168b',
     'asistente': '1f33c4cf98b2f5e2338def086289bcb977c64c3b536e351948072e37b35d4aec',
     'autorizacion': '112bffebebbf0e9909ffc4d1b95850b862e819b9b3dc2008959a0a0746fc9aac',
@@ -60,7 +60,7 @@ REVIEWED = {
     'editor': '41c89229c58a785796fe956ff9eac599d17bcb0b15dbfd41b55a90aca0f7c032',
     'evidencia': '7a65c326ddb7f2860453f798636bbde40c21c4592784fdc9ff4c5dd6984e9d87',
     'interfaz': 'f61e2af784f7a06ca64a0f797817bf5761c85ba3c62c1eff90f593b355feaeec',
-    'inventario': 'ae9fd0893aebc9da02ab3de7e232dc65f6106c88d1f1581ef5b9a95a442d1ff1',
+    'inventario': 'a6ffe79362085fe3f65cbcdf86bf5e244b222746fda35bbc68984318886d1c59',
     'lector': 'bdbfdd9edf128ecb8ef77ba213949d2a1f9a7ebc87ded4cec8bb1737eae488ca',
     'mcp': 'db494a9fe7628c84dcaf2d5ee58fa55fcd4a91f14bf1f26dc00e875318d61940',
     'mesa': '7632376588d886bb37598565c4c9225ffc4002198ca090132e99d2395fc93e1a',
@@ -68,7 +68,7 @@ REVIEWED = {
     'pioneros': 'cb24100c9cdd3ffffd83fc7e71c0bc75ffac790017daae473dbaab4fe6b6f6a2',
     'proyectos': '9ca7f5dee477d37d7e88b1aca98bf18e22d88b8a3e5194f0334026841bfb7f48',
     'sincronizacion': 'c09548420600959abf6d323067b9955e76116fa2d485e98d110d756ddff73821',
-    'trazabilidad': '0b28a61c73d6182d9ec60b1198e52dca0687f217f0b3c1fa11a733d0581ba31b',
+    'trazabilidad': '2dea7bba6486245eb283e45772395842c68ee811f419465a08ff73f1c1c782dd',
 }
 
 SHARED = {
@@ -81,7 +81,7 @@ SHARED = {
     'knowledge/data_models/interfaces.md': 'c6a67c01e059b3923e4607721899d460c68a2097c8ce5cbfd7deb4d8d932a461',
     'knowledge/data_models/fuentes.md': '6653a328df7728e75557d347f11cc41972a5ce5658547b5ab65de98452cd37f9',
     'knowledge/index.md': 'b5cd0a40ca585507e544d49a9a057497e0ebc96ecd567343a373c3323715021e',
-    'knowledge/validacion.md': 'b5e8339b6e3c1b7780468453283d8031cdc6c0b48e1dd3e6b618146c3f79c024',
+    'knowledge/validacion.md': '59bacd00638acdd1d6cbb3074e6f10e1c5452eba0da2d797302783cc1b257860',
     '.github/workflows/kdd-knowledge.yml': '46d861235ad4fae3fd13f118cdb3f383c056fc8476fb9172ffd76fce57b85beb',
 }
 
@@ -103,6 +103,7 @@ def review_hash(slug):
 def validator_files(repo, revision):
     """Coteja cada blob publicado aun con skip-worktree o assume-unchanged."""
     import hashlib
+    repo = repo.resolve()
     paths = set()
     for entry in git(repo, 'ls-tree', '-rz', revision, '--', 'scripts').split(b'\0'):
         if not entry:
@@ -280,6 +281,7 @@ class Inventario(unittest.TestCase):
                 'commit', '-qm', 'Control de materialización')
             sha = git(root, 'rev-parse', 'HEAD').decode().strip()
             validator_files(root, sha)
+            validator_checkout(root / 'scripts' / '..', sha)
             git(root, 'update-index', '--skip-worktree', '--', 'scripts/control.py')
             f.unlink()
             self.assertEqual(git(root, 'diff', '--name-only', sha, '--', 'scripts'), b'')

@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_inventario.py
-tests_sha256: '631ae226813c0ca89b4afa9f05d320e0ad5b9b3cdfbbfc2e5d778468337cae5e'
+tests_sha256: '15e3c0524b2a32eb3c225d3c148c3fdc50acd476bf99de873ff49a5eccab0da0'
 touch_only: ['knowledge/architecture/inventario.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

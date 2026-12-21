@@ -8,7 +8,7 @@ from knowledge.checks.support import BASE, PION, ROOT, K, PI, TOOLS, VALIDATOR, 
 
 URL = 'https://github.com/MauricioPerera/'
 RELEASE = URL + 'folio-template/releases/tag/v0.11.0'
-LINK = re.compile(r'\[([^\]\n]+)\]\(([^)\s]+)\)')
+LINK = re.compile(r"""\[([^\]\n]+)\]\(([^)\s]+)(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^()\n]*\)))?\)""")
 CODE = re.compile(r'(?:(ZIP|Pioneros) · )?([\w./-]+) L(\d+)(?:–(\d+))?')
 OWNER = re.compile(r'^\| \[([^\]]+)\]\(\.\./contracts/([a-z]+)\.md\) \| (.+) \|$')
 
@@ -26,6 +26,14 @@ def destinations(project, revision):
         meta, path = line.split('\t', 1)
         result[path] = meta.split()[1]
     return result
+
+
+def inline_links(prose):
+    """No omitir destinos escritos fuera de la sintaxis de citas del mapa."""
+    remaining = LINK.sub('', prose).replace('\x60](\x60', '')
+    if re.search(r'github\.com|\]\(|^\s*\[[^\]\n]+\]:', remaining, re.I | re.M):
+        raise ValueError('Hay una referencia fuera del formato de cita de KDD')
+    return LINK.findall(prose)
 
 
 def external(url):
@@ -164,7 +172,7 @@ class Trazabilidad(unittest.TestCase):
             total = 0
             body = path.read_text('utf-8')
             prose = re.sub(r'^\x60{3,}[^\n]*\n.*?^\x60{3,}[ \t]*$', '', body, flags=re.S | re.M)
-            for label, url in LINK.findall(prose):
+            for label, url in inline_links(prose):
                 if not url.startswith('https://'):
                     relative, sep, fragment = url.partition('#')
                     local = (path.parent / relative).resolve() if relative else path
@@ -283,6 +291,17 @@ class Trazabilidad(unittest.TestCase):
             self.assertFalse(external(prefix + rev + '/no-existe-folio-inventario.txt'))
             self.assertFalse(external(URL + project + '/tree/' + rev + '/README.md'))
             self.assertTrue(external(URL + project + '/tree/' + rev))
+        moving = URL + 'folio-template/blob/main/server.js'
+        for title in ('"Servidor"', "'Servidor'", '(Servidor)'):
+            for label in ('fuente libre', 'server.js L1'):
+                with self.subTest(title=title, label=label):
+                    items = inline_links(f'[{label}]({moving} {title})')
+                    self.assertEqual(items, [(label, moving)])
+                    self.assertFalse(external(items[0][1]))
+        for malformed in ('[fuente](' + moving + ' "sin cierre)', '[otra]: ' + moving,
+                          '<' + moving + '>', '[ruta]( ' + moving + ' )'):
+            with self.assertRaises(ValueError):
+                inline_links(malformed)
         self.assertGreater(citation_lines(None, 'server.js'), 300)
         self.assertTrue((ROOT / 'knowledge/index.md').is_file())
         for candidate in ('knowledge/index.md', 'Server.js', 'web', '../server.js'):
