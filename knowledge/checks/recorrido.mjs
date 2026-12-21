@@ -127,6 +127,20 @@ test('Guardar, restaurar y exportar frente al estado real de Git', {timeout:1500
     assert.equal(await tab.locator('dialog[open]').count(),0)
     assert.equal(git('rev-parse','HEAD'),tip)
   }
+  const {readFileSync}=await import('node:fs')
+  const prefix='---\ntype: Nota\n---\n# Límite\n\n'
+  const exact=prefix.padEnd(1999999,'a')+'\n'
+  assert.equal(exact.length,2000000)
+  const created=await post({id:'limite',text:exact,rev:null})
+  assert.equal(created.status,200)
+  const pageAtLimit=await created.json()
+  assert.ok(pageAtLimit.text.length>2000000)
+  assert.equal(readFileSync(join(cwd,'notes/limite.md'),'utf8'),pageAtLimit.text)
+  assert.equal(parseNote(pageAtLimit.text,'limite').data.generated.by,'human:local')
+  const savedTip=git('rev-parse','HEAD')
+  assert.notEqual(savedTip,tip)
+  assert.equal((await post({...pageAtLimit,text:prefix+'Breve\n'})).status,413)
+  assert.equal(git('rev-parse','HEAD'),savedTip)
   assert.equal(git('status','--porcelain'),'')
 })
 

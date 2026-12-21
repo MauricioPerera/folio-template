@@ -14,10 +14,18 @@ class Sincronizacion(unittest.TestCase):
     def test_origen(self):
         """Ejecuta los cuatro controles originales de primer inicio, plantilla y puerto."""
         native('setup', 4)
+        ordered('@scripts/remote.mjs','const remote=new URL(meta.remote)', 'meta.default_branch!==branch',
+                'remote.username||remote.password||remote.search||remote.hash', "remote.protocol!=='https:'",
+                'remote.hostname!==account_id', 'remote.pathname!==', "'--ttl','120'",
+                "'get-url','--all','origin')!==meta.remote", "'--push','origin')!==meta.remote")
+        ordered('@scripts/recovery.mjs','const url=', "meta.remote===url&&meta.default_branch==='main'")
 
     def test_integracion(self):
         """Dos copias temporales prueban diferencias, conflictos y protección de cambios locales."""
         native('sync', 1)
+        ordered('sync.js', "network('ls-remote'", "input.remote!==remote", "network('fetch'",
+                'assertSame(s,state(target))', 'plan(head,remote,ahead)', 'assertSame(s,state(target))',
+                "local('merge','--ff-only'")
 
     def test_respaldo(self):
         """La rama y la profundidad se comprueban antes de generar, verificar y transmitir la copia."""

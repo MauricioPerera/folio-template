@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_cuaderno.py
-tests_sha256: '049f39edaadb075f9ce3517b489c3e039cbbd34e3d66d282a1582b15731d08f1'
+tests_sha256: '1f88aae4f70f3185d6865d1a5e430d804dcb0227d98f586568c921b6685123f4'
 touch_only: ['knowledge/architecture/cuaderno.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

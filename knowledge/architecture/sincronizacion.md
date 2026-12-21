@@ -43,7 +43,7 @@ Fuentes en [server.js L351–362](https://github.com/MauricioPerera/folio-templa
 
 ## Comandos Git del adaptador de Cloudflare
 
-`npm run remoto -- <operación>` trabaja en `cuaderno` con `main`. Tras crear, las demás operaciones validan el repositorio de Artifacts, su rama predeterminada y la URL HTTPS exacta de la cuenta, el espacio y el nombre configurados. La autenticación para Git es temporal, específica del remoto y dura 120 segundos.
+`npm run remoto -- <operación>` trabaja en `cuaderno` con `main`. En cualquier operación distinta de `crear`, exige la rama predeterminada `main` y analiza la URL de Artifacts. Rechaza usuario, contraseña, consulta o fragmento no vacíos. Compara el protocolo HTTPS, el nombre de host de la cuenta y la ruta de Git para el espacio y repositorio configurados. Esta comprobación no compara el puerto ni toda la cadena. En `estado`, `bajar` y `subir` contrasta además la salida de `git remote get-url --all` para lectura y envío con la cadena entregada por Artifacts y verifica la rama local. El editor del adaptador y la recuperación sí comparan el remoto con una URL completa que construyen a partir de sus parámetros. La autenticación para Git es temporal, específica del remoto y dura 120 segundos. Véanse [ZIP · scripts/remote.mjs L33–42](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · scripts/remote.mjs L63–68](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · scripts/editor.mjs L15–17](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · scripts/recovery.mjs L34–37](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
 
 | Operación | Precondición | Efecto |
 | --- | --- | --- |
@@ -74,3 +74,9 @@ Fuentes en [ZIP · scripts/remote.mjs L8–18](https://github.com/MauricioPerera
 Cada conflicto presentado tiene `path`, `local` y `remote`. En `apply` se exige `choices[path]` igual a `local` o `remote` por página. Si ambos lados de un índice derivado tienen el mismo encabezado gestionado no nulo, se elige internamente el local y se omite de la lista presentada. La resolución se construye con un índice temporal separado que se retira al terminar.
 
 Fuentes en [sync.js L30–54](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/sync.js#L30-L54), [sync.js L81–115](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/sync.js#L81-L115), [sync.js L130–170](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/sync.js#L130-L170).
+
+## Vigencia de la comparación al integrar
+
+En `apply` y `push` la igualdad de `input.remote` se exige frente al resultado de `ls-remote`. Si hay un remoto distinto de la cabeza local, el paso siguiente obtiene la rama por nombre. Tras esa lectura se comprueba de nuevo el estado local. Para integrar se vuelve a comprobar el estado local justo antes del avance. Estas comprobaciones no hacen una segunda consulta a `ls-remote`. Si la rama cambia en ese intervalo, el cálculo sigue usando el identificador que se vio al listar. Cuando ese objeto ya está disponible puede integrarse esa versión aunque haya otra más reciente en el remoto. El caso nativo de comparación obsoleta recibe un 409 por un cambio ya presente al pedir la integración.
+
+Fuentes en [sync.js L130–170](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/sync.js#L130-L170), [test/sync.test.js L80–89](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/test/sync.test.js#L80-L89).

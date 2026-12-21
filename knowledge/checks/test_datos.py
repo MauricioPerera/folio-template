@@ -54,6 +54,13 @@ assert.equal(agg('count')[0].value,4)
         import {newDatabase,decodeDatabase,encodeDatabase,visibleRows} from './web/database.js'
         import {calculations} from './web/calculations.js'
         import {monthInfo,span,summarize} from './web/views.js'
+        const {temporaryView,emptyPlan}=await import('./web/query-view.js')
+        const configured=newDatabase()
+        configured.schema.layout={category:'otro',start:'uno',end:'dos',chart:'ring',operation:'sum',metric:'coste'}
+        const snapshot=JSON.stringify(configured)
+        const preview=temporaryView({db:configured},{...emptyPlan(),view:'chart'},new Map())
+        assert.deepEqual(preview.schema.layout,{category:'status'})
+        assert.equal(JSON.stringify(configured),snapshot)
         const db=newDatabase(), {schema,rows}=db
         delete schema.id
         const link={id:'enlace',name:'Enlace',type:'relation',target:'proyecto/base-1'}

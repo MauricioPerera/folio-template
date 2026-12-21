@@ -14,7 +14,7 @@ assert.equal(templateRemote('https://github.com/example/private'),false)
 """)
 
     def test_save_end_to_end(self):
-        """Ejecuta el guardado, historial, conflicto y recuperación en la prueba HTTP original."""
+        """Comprueba guardado, consulta de la versión anterior y conflicto en la prueba HTTP original."""
         native('folio', 1)
 
     def test_single_writer_and_limits(self):

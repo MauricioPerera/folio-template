@@ -74,4 +74,57 @@ test('Forma de tablas y límite por tabla en la copia del adaptador',async t=>{
   db.exec('DELETE FROM otros WHERE id=10001')
   db.exec("INSERT INTO otros VALUES (10001, x'01', NULL)")
   await assert.rejects(readTables(both,query),/tipo de un dato/)
+
+  // El código de recuperación de la entrega debe leer el vínculo en Git.
+  const {createRecovery,verifyRecovery}=await fromZip('scripts/recovery.mjs')
+  const {sha}=await fromZip('scripts/sealed.mjs')
+  const {contributionText,identity}=await fromZip('core/web/contributions.js')
+  const {parseNote,patchNote}=await fromZip('core/web/okf.js')
+  const home=mkdtempSync(join(tmpdir(),'folio-datos-'))
+  const key=process.platform==='win32'?'LOCALAPPDATA':'HOME'
+  const original=process.env[key]
+  const repo=join(home,'local'),profile=join(home,'perfil')
+  t.after(()=>{
+    if(original===undefined)delete process.env[key]
+    else process.env[key]=original
+    rmSync(home,{recursive:true,force:true,maxRetries:3})
+  })
+  mkdirSync(join(repo,'notes','fuentes'),{recursive:true})
+  mkdirSync(profile)
+  process.env[key]=profile
+  const git=(...args)=>execFileSync('git',args,{cwd:repo,windowsHide:true,stdio:'pipe'}).toString().trim()
+  git('init','-qb','main')
+  git('config','core.autocrlf','false')
+  git('config','user.name','Folio Test')
+  git('config','user.email','folio@example.invalid')
+  const text='Texto público de ensayo', project='prueba', at='2026-01-01T00:00:00.000Z'
+  const aporte={proyecto:project,entidad:'local',origen:{tipo:'texto',clave:'caso',observado:at,revision:'1'},
+    datos:[{campo:'texto',valor:sha(text).slice(0,24)}]}
+  const id='fuentes/aporte-'+sha(identity(aporte)),file=join(repo,'notes',id+'.md')
+  const note=contributionText(aporte,id,'process:control',at)
+  const commit=source=>{
+    writeFileSync(file,source)
+    git('add','notes')
+    git('commit','-qm','Entrada de ensayo')
+  }
+  commit(note)
+  const remote={state:()=>{
+    const head=git('rev-parse','HEAD')
+    return {head,refs:sha(head+'\trefs/heads/main')}
+  },clone:folder=>git('clone','--mirror',repo,join(folder,'copy.git'))}
+  db.exec('CREATE TABLE textos (proyecto TEXT NOT NULL, nota TEXT PRIMARY KEY, huella TEXT, cuerpo TEXT)')
+  db.prepare('INSERT INTO textos VALUES (?,?,?,?)').run(project,id,sha(text),text)
+  const link={project:'proyecto',note:'nota',digest:'huella',body:'cuerpo',field:'texto',length:24}
+  const definitions=[{table:'textos',columns:['proyecto','nota','huella','cuerpo'],primary:['nota'],link}]
+  const backup=()=>createRecovery({remote,definitions,query,project,target:'prueba',protectedPaths:[repo]})
+  const receipt=await backup()
+  assert.deepEqual([receipt.verified,receipt.rows,receipt.links],[true,1,1])
+  assert.equal((await verifyRecovery(receipt.file)).links,1)
+  const retired=patchNote(parseNote(note,id),{status:'deprecated'})
+  assert.equal(parseNote(retired,id).data.status,'deprecated')
+  assert.equal(parseNote(retired,id).meta.aporte.status,undefined)
+  commit(retired)
+  assert.equal((await backup()).links,1)
+  db.exec('DELETE FROM textos')
+  await assert.rejects(backup(),/ficha sin su contenido/)
 })

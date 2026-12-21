@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_datos.py
-tests_sha256: '62021abe904eed3db283655559ce858d64f5d6f103dc774b8fa3c45b6d18917d'
+tests_sha256: '673195d8e2376c5bd1580797959f60eab1d0684b8d5e55dbde2b7626a4c894be'
 touch_only: ['knowledge/architecture/datos.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

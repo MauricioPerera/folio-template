@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_sincronizacion.py
-tests_sha256: 'a7199216a444c8550a992d296509dc5dcf8433390d5f9bf1cbf2db9705eadd14'
+tests_sha256: '8a7905bec59f10c6e3eebd02848e22264eae5acdcfc8a1abba6ce806f5dc2c75'
 touch_only: ['knowledge/architecture/sincronizacion.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -34,7 +34,7 @@ La operación vuelve a verificar destino, rama, cabeza y limpieza. La integraci�
 
 La aplicación y la regeneración posterior de índices son transacciones distintas. `indexWarning` puede acompañar a `applied:true`. La advertencia obliga a revisar los índices antes del envío, sin repetir la integración ya confirmada.
 
-Para `apply` y `push` se reenvía `remote` exactamente, incluso `""` en la creación de rama. Sin retraso, `apply` devuelve la comparación. El [contrato de valores](../architecture/sincronizacion.md#valores-que-separan-estado-comparación-y-operación) distingue cada resultado.
+Para `apply` y `push` se reenvía `remote` exactamente, incluso `""` en la creación de rama. Se coteja al listar la rama remota. La integración posterior reutiliza ese valor sin bloquear la rama en el servidor. Sin retraso, `apply` devuelve la comparación. El [contrato de valores](../architecture/sincronizacion.md#valores-que-separan-estado-comparación-y-operación) distingue cada resultado.
 
 ## Examples
 
@@ -59,4 +59,4 @@ Comprueba el destino tanto para leer como para enviar. Trata el bundle como hist
 
 ## Constraints
 
-PARAR y reportar si una operación puede cambiar la rama usando una comparación obsoleta o la copia incluye archivos de trabajo imprevistos. Consulta [la validación](../validacion.md).
+PARAR y reportar si una operación acepta una comparación que ya difería al consultar la rama remota o la copia incluye archivos de trabajo imprevistos. Consulta [la validación](../validacion.md).

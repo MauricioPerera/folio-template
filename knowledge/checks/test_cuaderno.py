@@ -56,6 +56,12 @@ assert.equal(parseNote(recordChange('---\ntype: Nota\n---\nNueva','a',p,true,at)
         const prev=parseNote(newConcept('Una',{},['un texto'],{generated:{by:'human:prueba',at:'2026-02-01T00:00:00Z'}}))
         const whitespace=patchNote(prev,{status:'draft'},'# Una\n\nun    texto \n')
         const at='2026-02-04T00:00:00Z'
+        const {migrateNote}=await import('./web/okf.js')
+        const classic='# Inicio\n\nTexto\n'
+        const migrated=migrateNote(classic,'inicio')
+        assert.equal(parseNote(migrated,'inicio').data.generated,undefined)
+        const submitted=recordChange(migrated,'inicio',parseNote(classic,'inicio'),false,at)
+        assert.equal(parseNote(submitted,'inicio').data.generated.by,'human:local')
         const next=s=>parseNote(recordChange(s,'nota',prev,false,at))
         assert.deepEqual(next(whitespace).data.generated,prev.data.generated)
         assert.deepEqual(next(whitespace+'nueva línea').data.generated,{by:'human:local',at})

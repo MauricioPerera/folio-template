@@ -115,13 +115,16 @@ class Pioneros(unittest.TestCase):
           if(code===202)await new Promise(done=>{release=done})
           return new Response(null,{status:code})
         }
+        const {readBounded}=await import('./eventos/.official/src/common.mjs')
         const src=readFileSync('./eventos/worker.mjs','utf8')
         assert.ok(src.includes('export default {'))
         // El mismo cuerpo del Worker, sin el bloque de importaciones. Se inyectan solo los límites externos.
-        const load=new Function('describe','verifyAssignments','pages','callPage','getOAuthApi','official','Webhook','fetch',
-          src.slice(src.indexOf("const name=")).replace('export default {','const worker={')+'\nreturn {mcp,drain,worker}')
+        const load=new Function('describe','verifyAssignments','pages','callPage','getOAuthApi','official','Webhook','fetch','readBounded',
+          src.slice(src.indexOf("const name=")).replace('export default {','const worker={')+'\nreturn {mcp,drain,worker,unified}')
         const api=()=>({listUserGrants:async()=>({items:[{metadata:{connection:'u'}}]})})
-        const {mcp,drain,worker}=load(describe,verifyAssignments,pages,callPage,api,{},class{sign(){return 'local'}},transport)
+        const fallback=()=>new Response(null,{status:204})
+        const {mcp,drain,worker,unified}=load(describe,verifyAssignments,pages,callPage,api,fallback,
+          class{sign(){return 'local'}},transport,readBounded)
         let livePosts=0
         const env={NS:'local',REPO:'prueba',PROJECT:'p',DB:wrapper,ESTADO:wrapper,
           LIVE:{idFromName:n=>n,get:()=>({fetch:async()=>{livePosts++;return {ok:true}}})},
@@ -164,5 +167,39 @@ class Pioneros(unittest.TestCase):
         release();await one
         assert.equal(row().status,202);assert.equal(row().attempts,2);assert.ok(row().sent)
         await drain(env);assert.equal(posted,2)
+        const event=JSON.parse(row().body),{before,after}=event
+        const fence=String.fromCharCode(96).repeat(3)
+        const card=key=>[fence+'folio-db',JSON.stringify({id:'tareas',fields:[{id:'status'}]}),
+          JSON.stringify({id:'uno',status:'Pendiente',owner:key===after?'Dot':'',title:'Ensayo'}),fence].join('\n')
+        env.NOTEBOOK.get=async()=>({
+          log:async({ref})=>[{hash:ref==='main'?after:ref,treeHash:'root'+ref}],
+          readTree:async key=>key.startsWith('root')?[{name:'notes',mode:'40000',hash:key.slice(4)}]:
+            [{name:'tareas-pioneros.md',mode:'100644',hash:key}],
+          readBlob:async key=>new Blob([card(key)]),readFile:async({ref})=>new Blob([card(ref)])})
+        const body=JSON.stringify({jsonrpc:'2.0',method:'tools/call',id:1,params:{name:'folio_event_status'}})
+        const request=(s=body)=>new Request('https://local.invalid/mcp',{method:'POST',
+          headers:{'content-type':'application/json'},body:s})
+        for(const legacy of [false,true]){
+          const original=JSON.stringify({...event,partial:true,assignments:legacy?undefined:[]})
+          sql.prepare('UPDATE inbox SET body=?').run(original)
+          const frame=await (await mcp(request(),env,{props:{owner:'u'}})).json()
+          const [change]=JSON.parse(frame.result.content[0].text).recent
+          assert.equal(change.partial,false)
+          assert.equal(change.legacy,legacy)
+          assert.equal(change.assignments[0].eligible,!legacy)
+          assert.equal(row().body,original)
+          assert.equal(posted,2)
+        }
+        const who={actor:'mcp-1234567890',write:true,project:'p'}
+        sql.exec("UPDATE pages_owner SET owner='1234567890A'; UPDATE connections SET id='1234567890A'")
+        assert.equal((await unified(request(),env,{...who,write:false},{})).status,204)
+        assert.equal((await unified(request(),env,{...who,actor:'mcp-distinto'},{})).status,204)
+        assert.equal((await unified(request(),env,who,{})).status,200)
+        assert.equal((await unified(request(body.padEnd(262144)),env,who,{})).status,200)
+        assert.equal((await unified(request(body.padEnd(262145)),env,who,{})).status,413)
+        sql.exec("INSERT INTO connections VALUES('1234567890B','p',1)")
+        assert.equal((await unified(request(),env,who,{})).status,403)
+        sql.exec("DELETE FROM connections WHERE id='1234567890A'")
+        assert.equal((await unified(request(),env,who,{})).status,403)
         sql.close()
         """,'eventos/worker.mjs','eventos/schema.sql','eventos/changes.mjs','eventos/pages.mjs','eventos/gastos.mjs')

@@ -29,6 +29,14 @@ class Contexto(unittest.TestCase):
                 'renewed y refreshBefore','un solo archivo puede bastar','original privado verificado',
                 'head y summary','Una recuperación no acredita','avanzar los vencimientos',
                 'un PDF y un audio como documento','un dato exclusivo de cada fuente')
+        ordered('+soporte/avisos.py', "os.getenv('LB_REINTENTOS'", 'len(retry) > 20',
+                '[0-9a-f]{64}', '[22000, 5000, 15000, 30000, 60000]', 'target.expires <= Date.now()',
+                'eventPermission(id)', 'readingAllowed(id)', 'if (!browser.allowed.has(id))',
+                'if (await resolveTab(id, browser.tabs) !== undefined)', 'activate:false, wait_for_load:false',
+                'await reconcileBrowser()', 'if (wasScheduled(id))', 'event.temporary!==false',
+                '86400000', 'event.self===true && recover.has(', 'update(event.messageId)', 'attempt<=3',
+                'legacyWasScheduled?.(event) !== true', 'event.recovery_of && event.recoveryHash',
+                'metadata.temporary!==false', '!==event.recoveryHash', 'now-t < 180', 'len(forwarder_restarts) < 3')
         ordered('+soporte/avisos.py','for(let i=0;i<=5;i++)','loadEarlierMsgs','c.msgs.length<=before',
                 "mediaStage==='INIT'",'ctrl.abort(),12000','b.size===message.size','client_mismatch',
                 'prior.queued','original_missing')
@@ -208,6 +216,31 @@ class Contexto(unittest.TestCase):
         const filtered=await consult(env,role(true),'folio_search',{entidad:'whatsapp-personal',q:'presupuesto'},
           {records:async()=>old},state)
         assert.deepEqual(filtered.items.map(i=>i.id),[second.id])
+        // La admisión en D1 y la comprobación posterior del original son pasos distintos.
+        const entry=(n,t='2026-01-01T13:00:00.000Z')=>({aporte:{entidad:'whatsapp-personal',proyecto:project,
+          origen:{tipo:'whatsapp',clave:'wa-'+'e'.repeat(n),observado:t,observacion:'obs-ensayo',
+            referencia:'ref:archivo:local'},datos:[{campo:'tipo',valor:'image'}]}})
+        const archive=(input,dot=true)=>ingest(env,role(dot),input,input,'folio_propose_contribution',index,state)
+        for(const n of [31,34])await assert.rejects(archive(entry(n)),{code:'OUT_OF_SCOPE'})
+        await assert.rejects(archive(entry(32),false),{code:'OUT_OF_SCOPE'})
+        for(const n of [32,33]){
+          const created=await archive(entry(n))
+          assert.equal(created.stored,true)
+          const repeated=await archive(entry(n,'2026-01-02T13:00:00.000Z'))
+          assert.equal(repeated.id,created.id)
+          assert.equal(repeated.stored,false)
+          assert.equal(repeated.estado,'repetido')
+          assert.equal(db.prepare('SELECT observed FROM folio_context WHERE note=?').get(created.id).observed,
+                       entry(n).aporte.origen.observado)
+          const changed=entry(n)
+          changed.aporte.origen.referencia='ref:archivo:otro'
+          await assert.rejects(archive(changed),{code:'REVIEW_REQUIRED'})
+          await assert.rejects(query('folio_read_text',{id:created.id}),{code:'NOT_AVAILABLE'})
+        }
+        const wrong=entry(32)
+        wrong.aporte.datos=[{campo:'bytes',valor:7}]
+        await assert.rejects(archive(wrong),{code:'OUT_OF_SCOPE'})
+        assert.equal(state.files.size,0)
         db.exec("UPDATE folio_context SET body='alterado'")
         await assert.rejects(query('folio_read_text',{id}),{code:'GIT_ERROR'})
         db.close()

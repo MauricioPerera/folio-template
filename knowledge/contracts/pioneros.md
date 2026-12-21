@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_pioneros.py
-tests_sha256: '0d97b7b5a9b84abac3b2c564a38eea4547167098a4af36ef4872996c396bd3ca'
+tests_sha256: '992bef974bcc5e6ae65f3a5d782c46b3b9956c33e58c68e7abbc2834b4e8a825'
 touch_only: ['knowledge/architecture/pioneros.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -37,7 +37,7 @@ La entrada en `recent` es histórica. Para actuar se requiere además base de ac
 ## Examples
 
 - Si cambia solo el responsable a Dot, assignments puede tener una entrada con moves vacío.
-- Si cambia el título, se pierde la elegibilidad mientras la fila difiera. Restituir exactamente el título puede recuperarla. Volver a Pendiente después de un movimiento o reasignar no rehabilita la asignación anterior. Una entrega parcial tampoco la autoriza.
+- Si cambia el título, se pierde la elegibilidad mientras la fila difiera. Restituir exactamente el título puede recuperarla. Volver a Pendiente después de un movimiento o reasignar no rehabilita la asignación anterior. Una descripción que sigue parcial en `recent` después de la reconstrucción impide actuar. Si el aviso contenía `assignments`, la descripción original parcial puede sustituirse por una completa y volver a ser elegible. Si faltaba `assignments` sigue marcado como heredado.
 
 ## Do / Don't
 

@@ -25,7 +25,7 @@ El servidor HTTP de escritorio escucha en loopback y comprueba `Host` y `Origin`
 | GET `/api/project-changes` | `head` actual, `project`, `since`, `lang` | Diferencias del proyecto entre revisiones |
 | GET `/api/history` | `id` válido | Hasta 50 pares de commit e instante para la ruta |
 | GET `/api/version` | `id` y `commit` de 40 a 64 dígitos hexadecimales minúsculos | Contenido de la ruta en esa revisión. ID inválido 400, commit ausente o de formato incorrecto 404, objeto o ruta que Git no resuelve 500 |
-| POST `/api/save` | `id`, `text`, `rev`, opcionalmente `asset` y `assisted` | Página y revisión actualizadas. 400 al rechazar página o adjunto, 500 para JSON mal formado o cuerpo `null`, 413 por texto excesivo y 409 por conflicto. Si el texto coincide se omite el adjunto |
+| POST `/api/save` | `id`, `text`, `rev`, opcionalmente `asset` y `assisted` | Página y revisión actualizadas. 400 al rechazar página o adjunto, 500 para JSON mal formado o cuerpo `null`, 413 por exceso de la entrada o de la versión anterior comprobada y 409 por conflicto. Si el texto coincide se omite el adjunto |
 | POST `/api/import` | `pages` y `assets` opcional | Lote de 1 a 250 elementos con al menos una página. Las páginas requieren destinos libres. Un adjunto existente debe ser regular, idéntico, rastreado y limpio |
 | POST `/api/work` | `preview` o `save` para `project`, `procedure`, `run`, `contribution`, `correction` o `review` | Vista previa con clave, hora y cambios. Confirmación con revisión y clave vigentes |
 | POST `/api/decision` | `preview` o `save`, `id` y hasta 24 referencias | Construye y confirma una decisión con sus fuentes |
@@ -34,7 +34,7 @@ El servidor HTTP de escritorio escucha en loopback y comprueba `Host` y `Origin`
 | POST `/api/assistant` | Solicitud preparada para el proveedor | Obtiene respuesta con el contexto seleccionado |
 | POST `/api/sync` | `status`, `compare`, `apply` o `push` y estado esperado | Devuelve [estado, comparación, integración o envío](../architecture/sincronizacion.md#valores-que-separan-estado-comparación-y-operación). Con rama remota ausente se usa `remote=""` |
 | POST `/api/backup` | Petición del editor | Descarga un bundle Git verificado de la rama |
-| POST `/api/updates` | Únicamente `action` igual a `review`, `undo` o `recover` | Muestra estado y plan. La aplicación del plan se realiza por CLI |
+| POST `/api/updates` | Únicamente `action` igual a `review`, `undo` o `recover` | Muestra [estado y plan](../architecture/actualizaciones.md#consulta-del-plan-desde-el-navegador). La aplicación del plan se realiza por CLI |
 
 Una ruta de adjunto válida bajo `/assets/` responde como imagen admitida o descarga. Los recursos de la interfaz están en una lista explícita. Para un error esperado se conserva el código HTTP. Ante una excepción inesperada el cliente recibe un mensaje general.
 

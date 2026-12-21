@@ -30,10 +30,24 @@ class Actualizaciones(unittest.TestCase):
         ordered('@scripts/deployment.mjs', 'await rehearse(source,extensions)', 'const copy=await safeCopy(ctx)',
                 'await unchanged(ctx,copy,live)', 'const id=stage(cfg,source,plan.resources.changes,true)')
         ordered('@scripts/guards.mjs', 'live.versions[0].percentage===100', 'function checkBase(', "'DRIFT'")
+        ordered('@scripts/maintenance.mjs', "op==='verificar'&&value", 'verifyRecovery(resolve(value))')
+        ordered('@scripts/recovery.mjs', 'function verifyRecovery(file,context)', 'JSON.parse(readFileSync(file))',
+                "PRAGMA integrity_check", 'function createRecovery(', "'respaldo.folio'", 'verifyRecovery(file,context)',
+                'const check=await readTables', 'current.head===state.head', "'verificacion.json'")
+        ordered('@scripts/deployment.mjs','async function safeCopy(ctx)', 'await createRecovery(',
+                "'time-travel','info','ESTADO'", 'live.active===live.latest?await modules(reader):[]',
+                'record,bookmark,configuration:cfg', "format:'folio-program-1'", 'backup:recovery.sha256',
+                "'programa.folio'", 'sha(unseal(envelope,scope))===sha(buffer)')
 
     def test_actualizacion(self):
         """Ejecuta cinco pruebas del actualizador original con archivos temporales."""
         native('update', 5)
+        ordered('server.js', "pathname==='/api/updates'", 'Object.keys(query).length!==1',
+                "['review','undo','recover']", 'changes:changes.map(({path,action})=>({path,action}))',
+                'preserve:preserve.map(({path})=>path)', "NO_UNDO'?'unavailable'", "INSTALLER_RUNNING'?'busy'",
+                "'manual':'error'")
+        ordered('web/sync-ui.js', "api('updates',{action})", "status==='ready'", '{64}$/.test(plan)',
+                'npm run actualizar -- ')
 
     def test_recuperacion(self):
         """Reproduce ocho cortes en dos componentes y tres controles de recuperación del original."""

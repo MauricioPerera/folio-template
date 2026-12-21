@@ -73,6 +73,12 @@ assert.deepEqual([selectLanguage('en','pt',['es']),selectLanguage(null,'pt',['en
         assert.deepEqual(one,[0])
         assert.deepEqual(blocks.map(b=>b.type),['fence','table'])
         const a=newConcept('Inicio',{},['Página inicial'])
+        const badCsv=new File(['"abierto'],'error.csv')
+        const invalid=new File([new Uint8Array([255])],'malo.md')
+        const partial=await prepare([badCsv,invalid,new File([a],'a.md')],{parseNote,encodeNote,existing:[]})
+        assert.deepEqual(partial.pages.map(p=>p.id),['a'])
+        for(const name of ['error.csv','malo.md'])assert.ok(partial.warnings.some(w=>w.includes(name)))
+        assert.equal((await prepare([badCsv],{parseNote,encodeNote})).pages.length,0)
         const b=newConcept('Fin',{parent:'a',trash:true},['![ausente](missing.jpg)'])
         const result=await prepare([new File([a],'a.md'),new File([b],'b.md')],{parseNote,encodeNote,existing:['A']})
         const [root,child]=result.pages
@@ -98,7 +104,15 @@ assert.deepEqual([selectLanguage('en','pt',['es']),selectLanguage(null,'pt',['en
     def test_csv(self):
         """Fija separador, empates, citas, primeras líneas, relleno, rechazos y exportación."""
         node(r"""
-        import {readCSV,writeCSV} from './web/formats.js'
+        import {readCSV,writeCSV,dataRows} from './web/formats.js'
+        import {fromTable} from './web/database.js'
+        const db=fromTable({rows:readCSV('Nombre,Estado\n001,Pago')})
+        assert.deepEqual(readCSV(writeCSV(dataRows(db,new Map()))),
+          [['Nombre','Estado','Estado Kanban'],['001','Pago','Pendiente']])
+        const fields=fromTable({rows:[['','','Nombre','nombre','Estado','Estado Kanban']]}).schema.fields
+        assert.deepEqual(fields.map(f=>f.name),['Nombre','Columna 2','Nombre 2','nombre 3','Estado','Estado Kanban','Estado Kanban 2'])
+        assert.equal(fields[0].id,'title')
+        assert.ok(fields.slice(1,-1).every(f=>f.type==='text'&&f.id.startsWith('f-')))
         assert.deepEqual(readCSV('\uFEFF"a,b,c";col\r\n"x""y";"l1\rl2"\rcorto\r'),
           [['a,b,c','col'],['x"y','l1\nl2'],['corto','']])
         assert.deepEqual(readCSV('x,y;z\tw\n1;2;3;4'),[['x','y;z\tw'],['1;2;3;4','']])

@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_actualizaciones.py
-tests_sha256: '42c29c20a683dda8074d2eacedf3762b9e0ff5c144a2327cc47e25e6bcd07009'
+tests_sha256: 'd436fc7e1fda2b73cbb435bb19128cc5a5c3b5118f32552794a3d37e438f3117'
 touch_only: ['knowledge/architecture/actualizaciones.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -30,9 +30,11 @@ verifyCatalog(envelope,component,key=PUBLIC_KEY) → release · planUpdate(direc
 
 ## Invariants
 
-El catálogo delimita el programa. Se comprueba el plan de nuevo antes de tocar archivos. Un conflicto conserva la edición ajena. La activación del servicio comprueba destino, versión, recursos y respaldo por separado.
+El catálogo delimita el programa. Se comprueba el plan de nuevo antes de tocar archivos. Un conflicto conserva la edición ajena. La activación del servicio comprueba destino, versión, recursos y respaldo por separado. Se exige una única versión al 100 % del tráfico y una versión más reciente identificable (`TRAFFIC`).
 
 Una recuperación sin operación abierta devuelve `action=recover`, `status=current` y `mode=none` con componente y tres listas vacías. `installPlan` requiere un plan recalculado en estado `ready` con la misma huella y la instalación cerrada. La comprobación del recibo para volver es propia de cada componente.
+
+`POST /api/updates` exige solo `action` con `review`, `undo` o `recover`. Devuelve una [vista del plan y de sus errores](../architecture/actualizaciones.md#consulta-del-plan-desde-el-navegador). Desde la pantalla se consulta el plan y se muestra el comando para la terminal.
 
 ## Examples
 
@@ -51,7 +53,7 @@ Revisa antes de aplicar, conserva la identificación del plan y distingue deshac
 - `test_actualizacion` — Ejecuta cinco pruebas del actualizador original con archivos temporales.
 - `test_recuperacion` — Reproduce ocho cortes en dos componentes y tres controles de recuperación del original.
 
-**Evidencia complementaria en [validación integral](../validacion.md), maintenance y deployment-lab.** Reanudación, rechazo de plan obsoleto y retroceso condicionado a ausencia de intervención posterior. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
+**Evidencia complementaria en [validación integral](../validacion.md), maintenance y deployment-lab.** Los 14 escenarios ejercitan la reanudación y el rechazo del plan obsoleto. La prueba aparte de `switchTraffic` comprueba el retroceso condicionado a ausencia de intervención posterior. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
 - `test_volver_con_cambios` — Verifica el plan sin recuperación y los bloqueos NO_UNDO, GIT_STATE y CONFLICT.
 
 ## Constraints
