@@ -47,7 +47,7 @@ PACKAGES = {
 # Each digest covers contract (except test seal), architecture and the test module.
 # The inventory's own module is sealed solely in its contract to avoid a circular digest.
 REVIEWED = {
-    'actualizaciones': '49ec358d8285dfd413bcd9af458655f6ad9381cc6bed87109936bc0fb6c76963',
+    'actualizaciones': 'cda413014d1e877e78dba553b8ec3c4868d4eb9d17ed3226ffe6b93fc637dc0d',
     'aportes': '1be1c0161b68ed895ecf2862bbe8c5cc330352cddf04e60d7718b2a94f6d168b',
     'asistente': '1f33c4cf98b2f5e2338def086289bcb977c64c3b536e351948072e37b35d4aec',
     'autorizacion': '112bffebebbf0e9909ffc4d1b95850b862e819b9b3dc2008959a0a0746fc9aac',
