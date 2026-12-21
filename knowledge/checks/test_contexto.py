@@ -15,7 +15,16 @@ class Contexto(unittest.TestCase):
                 "ESTADO:env.DB,READER_MODE:'off'", 'await ingest(memory,', 'await consult(memory,',
                 "'--dry-run'", "if(mode==='compilar')process.exit(0)", "database_id!==binding('ESTADO').database_id",
                 'active.length===1', 'connections.length===(bridge?2:1)')
+        ordered('+soporte/avisos.py', 'res.statusCode!==200', 'body.length>98304', 'value.version!==4',
+                'value.found.length!==checks.length', "b!==null&&typeof b!=='boolean'", 'value.pending.length>300',
+                'req.setTimeout(12000', 'unresolved.delete(k)', 'error instanceof TypeError?"type_error":"selection_error"',
+                'for(const key of missing)retryMissing(key)', 'await readReceipts(candidates.map',
+                'receiptsFailures=0', 'receiptsFailures<3')
         ordered('+soporte/eventos/roles06.mjs', 'next_page_token', 'SHA-256 completo', 'DOT_GRANT', 'BRIDGE_GRANT')
+        ordered('+guias/06.txt','primeros 16 caracteres del hash','list_folder_page','next_page_token',
+                'SHA-256 completo, tamaño y tipo','reintenta sin subir','reutiliza el ID privado anterior',
+                'Agrupa las solicitudes simultáneas por SHA-256','vuelve a comprobar la carpeta',
+                'conserva la anterior y avisa sin borrar archivos')
         ordered('+guias/06.txt','Si solo falla Folio','a los 2, 5, 15 y 60 minutos sin volver a subirlo',
                 'pendiente por evento de mensaje', '30 segundos, 2, 5 y 15 minutos', 'un reintento pendiente por evento')
         policy = read('+guias/06.txt').split('INICIO DE POLÍTICA PARA DOT', 1)[1].splitlines()[1]
@@ -128,6 +137,29 @@ class Contexto(unittest.TestCase):
                 ARTIFACTS_ACCOUNT_ID:'0'.repeat(32),ARTIFACTS_NAMESPACE:'demo',ESTADO:store,DB:memory}
               const publisher={...access,grants:[{mod,grant}]}
               const reader={...access,grants:[{mod,grant:{dot:true,write:false}}]}
+              if(api===main){
+                const {mcp}=await load(join(staged,'protocol.mjs'))
+                const call=async(who,method,params)=>{
+                  const response=await mcp(new Request('https://local.invalid/mcp',{method:'POST',
+                    headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),env,who)
+                  assert.equal(response.status,200)
+                  return response.json()
+                }
+                const names=async who=>(await call(who,'tools/list',{})).result.tools.map(t=>t.name).sort()
+                assert.deepEqual(await names(publisher),['folio_contract','folio_media_receipts','folio_propose_text','folio_read_text'])
+                assert.ok(!(await names(reader)).includes('folio_media_receipts'))
+                const request={name:'folio_media_receipts',arguments:{checks:[{}]}}
+                assert.equal((await call(reader,'tools/call',request)).error.code,-32602)
+                const {result:problem}=await call(publisher,'tools/call',request)
+                assert.equal(problem.isError,true)
+                assert.equal(problem.structuredContent.code,'GIT_ERROR')
+                assert.equal(problem.structuredContent.stored,null)
+                assert.ok(problem.structuredContent.limits)
+                const {result:receipt}=await call(publisher,'tools/call',{...request,arguments:{checks:[]}})
+                assert.equal(receipt.isError,false)
+                assert.equal(receipt.structuredContent.version,4)
+                assert.deepEqual(receipt.structuredContent.pending,[])
+              }
               const saved=await api.execute(env,publisher,'folio_propose_text',{base:head.hash,aporte,texto})
               assert.equal(saved.id,id)
               assert.equal(saved.stored,false)

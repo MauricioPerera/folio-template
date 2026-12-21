@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_bloques.py
-tests_sha256: '78bb1d24d8479a7f3fae4800baeed0a1e36187478bb191c08637744b5e4ccdcd'
+tests_sha256: 'bfa7435949f6c80cfcf382915e0224b38630309bd2673cc035b93e911ad84cc2'
 touch_only: ['knowledge/architecture/bloques.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_trazabilidad.py
-tests_sha256: '9b5e084349a949cf14001e8aef4b0ee6219f224507abc816d9f6f0e22959c458'
+tests_sha256: 'af93aa171ea5ff64556e02d82e76010a43ac9b7176a4e99ac61fda3e1f7d6e9c'
 touch_only: ['knowledge/architecture/trazabilidad.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -32,7 +32,7 @@ git ls-tree y ZIP verificado → inventario de archivos. Markdown y rutas → re
 
 Cada archivo del perímetro declarado tiene una única entrada principal. Cada cita de código apunta a una revisión fija y a un intervalo existente. Los ejemplos se interpretan con los módulos del editor. Una diferencia de programa exige revisión antes de cambiar el mapa.
 
-El cotejo del producto incluye por separado HEAD, índice de Git y disco. Los enlaces externos de texto libre también deben apuntar a las revisiones aprobadas o a la entrega declarada. Las rutas de Folio, KDD y Pioneros deben existir en la revisión indicada y coincidir en tipo. Se comprueban las referencias del texto explicativo. En los ejemplos literales de fichas, el destino es parte de los bytes comparados.
+El cotejo del producto incluye por separado HEAD, índice de Git y disco. La lectura física de cada archivo de programa de la base exige igualdad byte a byte aun con `skip-worktree` o `assume-unchanged`. Se excluyen el mapa y su flujo de desarrollo. El texto del cuaderno en AGENTS se valida aparte. Los enlaces externos de texto libre también deben apuntar a las revisiones aprobadas o a la entrega declarada. Las rutas de Folio, KDD y Pioneros deben existir en la revisión indicada y coincidir en tipo. Se comprueban las referencias del texto explicativo. En los ejemplos literales de fichas, el destino es parte de los bytes comparados.
 
 ## Examples
 

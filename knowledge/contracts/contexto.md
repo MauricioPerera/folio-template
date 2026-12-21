@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_contexto.py
-tests_sha256: '4e6de7ccbe7b3398fd9e8a85d66c2227b88546dc74f698db736751f2e9d52dec'
+tests_sha256: '2c16dec3b81d3c8069856e542ca7c2c743103f562e789298a62b19257fb853cb'
 touch_only: ['knowledge/architecture/contexto.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

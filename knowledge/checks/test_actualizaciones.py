@@ -27,6 +27,9 @@ class Actualizaciones(unittest.TestCase):
         for (const k of ['AGENTS.md','knowledge/index.md','notes/x.md','assets/x','wrangler.local.json'])
           for (const c of ['editor','cloudflare']) assert.equal(managed(c,k),false)
         """)
+        ordered('@scripts/deployment.mjs', '/^[0-9a-f]{64}$/.test(attempt.confirmed)',
+                'previousPlan:attempt?.confirmed||null', 'requirePlan(ctx.plan,confirm)')
+        ordered('@scripts/guards.mjs', "data.status==='ready'", 'data.plan===confirmation')
         ordered('@scripts/deployment.mjs', 'await rehearse(source,extensions)', 'const copy=await safeCopy(ctx)',
                 'await unchanged(ctx,copy,live)', 'const id=stage(cfg,source,plan.resources.changes,true)')
         ordered('@scripts/guards.mjs', 'live.versions[0].percentage===100', 'function checkBase(', "'DRIFT'")
@@ -72,6 +75,7 @@ class Actualizaciones(unittest.TestCase):
           const pkg=version=>JSON.stringify({name:'folio-local',type:'module',version})+'\n'
           const before={'package.json':pkg('0.9.0'),'server.js':'const old=1\n'}
           const after={'package.json':pkg('0.10.0'),'server.js':'const next=1\n'}
+          before['setup.js']=after['setup.js']='export const a=1\n'
           const hashes=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,hash(v)]))
           const release={format:1,component:'editor',version:'0.10.0',files:hashes(after),
             compatibility:{notes:1,extensions:1,migrations:[]},bases:{'0.9.0':hashes(before)}}
@@ -91,6 +95,23 @@ class Actualizaciones(unittest.TestCase):
           assert.equal(result.status,'applied')
           assert.equal(result.files,2)
           assert.equal(planUndo(dir).status,'ready')
+          assert.deepEqual(result.checks,{history:true,program:true,protectedTree:true})
+          put('setup.js','export const a=2\n')
+          git('commit','-qam','Cambio confirmado fuera del recibo')
+          assert.equal(planUndo(dir).status,'ready')
+          const adapter=join(tmp,'adaptador')
+          mkdirSync(join(adapter,'src'),{recursive:true})
+          writeFileSync(join(adapter,'wrangler.json'),'{}')
+          const setup=v=>({'package.json':JSON.stringify({name:'folio-cloudflare',version:v,type:'module'})+'\n',
+            'src/worker.mjs':'export const version='+JSON.stringify(v)+'\n'})
+          const from=setup('0.10.0'),to=setup('0.11.0')
+          for(const [path,value] of Object.entries(from))writeFileSync(join(adapter,path),value)
+          const bundle={component:'cloudflare',version:'0.11.0',files:hashes(to),bases:{'0.10.0':hashes(from)}}
+          const applied=installPlan(adapter,planUpdate(adapter,bundle),bundle,
+            new Map(Object.entries(to).map(([k,v])=>[k,Buffer.from(v)])))
+          assert.equal(applied.verified,true)
+          assert.equal(applied.commit,null)
+          assert.deepEqual(applied.checks,{history:false,program:true,protectedTree:false})
           put('notes/a.md','# Dos\n')
           assert.ok(planUndo(dir).blocked.some(x=>x.reason==='GIT_STATE'))
           put('server.js','const another=2\n')

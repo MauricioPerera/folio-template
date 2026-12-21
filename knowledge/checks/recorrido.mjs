@@ -112,10 +112,19 @@ test('Guardar, restaurar y exportar frente al estado real de Git', {timeout:1500
   const a={proyecto:'inicio',entidad:'local',origen:{tipo:'texto',clave:'lectura',observado:at,revision:'v1'},
     datos:[{campo:'cantidad',valor:7}]}
   const ficha=noteId(a)
+  const preview=async()=> (await fetch(origin+'/api/okf')).json()
+  const beforeNote=await preview()
   mkdirSync(join(cwd,'notes/fuentes'),{recursive:true})
   writeFileSync(join(cwd,'notes/'+ficha+'.md'),contributionText(a,ficha,'process:ensayo',at))
   save('Ficha actual')
   const tip=git('rev-parse','HEAD')
+  const nowNote=await preview()
+  assert.notEqual(beforeNote.revision,nowNote.revision)
+  assert.ok(!nowNote.blocked)
+  const stale=await fetch(origin+'/api/okf',{method:'POST',headers:{origin,'Content-Type':'application/json'},
+    body:JSON.stringify({action:'refresh',revision:beforeNote.revision})})
+  assert.equal(stale.status,409)
+  assert.equal(git('rev-parse','HEAD'),tip)
   for(const [commit,expected] of [[tip,200],[second,500]]){
     const cited=new URL(origin)
     cited.search=new URLSearchParams({lang:'es',ficha,cuaderno:editorKey(),rev:'b'.repeat(64),commit})

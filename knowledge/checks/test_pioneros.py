@@ -166,7 +166,12 @@ class Pioneros(unittest.TestCase):
         await drain(env);assert.equal(posted,2)
         release();await one
         assert.equal(row().status,202);assert.equal(row().attempts,2);assert.ok(row().sent)
+        assert.ok(row().wait>0)
+        // Vencer la reserva a propósito. Solo sent impide ahora un tercer POST.
+        sql.exec('UPDATE inbox SET due=0')
+        code=503
         await drain(env);assert.equal(posted,2)
+        assert.equal(row().attempts,2);assert.equal(row().status,202);assert.ok(row().sent)
         const event=JSON.parse(row().body),{before,after}=event
         const fence=String.fromCharCode(96).repeat(3)
         const card=key=>[fence+'folio-db',JSON.stringify({id:'tareas',fields:[{id:'status'}]}),

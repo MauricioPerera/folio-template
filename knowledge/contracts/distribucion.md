@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'distribucion']
 task: folio_distribucion
 intent: 'Relacionar el árbol de desarrollo y los tres ZIP oficiales con el cuaderno inicial y la actualización del editor.'
 target: knowledge/architecture/distribucion.md
-signature: 'templateFiles() → Map de rutas y bytes. editorFiles → lista gestionada. seed → versión, commit, árbol y huella de la semilla.'
+signature: 'templateFiles() → Map de rutas y bytes. editorFiles → lista del ZIP de editor, incluida LICENSE aunque no la gestione el actualizador. seed → versión, commit, árbol y huella de la semilla.'
 test_command: 'python -m unittest knowledge/checks/test_distribucion.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_distribucion.py']
@@ -26,7 +26,7 @@ Relacionar el árbol de desarrollo y los tres ZIP oficiales con el cuaderno inic
 
 ## Interface
 
-templateFiles() → Map de rutas y bytes. editorFiles → lista gestionada. seed → versión, commit, árbol y huella de la semilla.
+templateFiles() → Map de rutas y bytes. editorFiles → lista del ZIP de editor, incluida LICENSE aunque no la gestione el actualizador. seed → versión, commit, árbol y huella de la semilla.
 
 ## Invariants
 

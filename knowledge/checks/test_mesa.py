@@ -14,6 +14,10 @@ class Mesa(unittest.TestCase):
                 "git('push','origin','HEAD:refs/heads/main')", 'assert.equal(remote(),head)')
         paths = re.findall(r'Identificador del MCP \x60([\w-]+)\x60', read('+soporte/mesa/plantilla.md'))
         self.assertEqual(paths, [k + '-pioneros' for k in ('cartera', 'tareas', 'encargos', 'mesa', 'gastos')])
+        ordered('+soporte/eventos/pages.mjs', "id:i?'c'+i:'title'", "id:'status'",
+                "version:1,id:crypto.randomUUID(),name:'Datos',view:'table',group:'status',sort:null,filters:[]",
+                "fields:[...fields,status]", "id:'r'+i,status:'Pendiente'", 'folio-db',
+                r"[schema,...items].map(x=>JSON.stringify(x)).join('\n')")
         ordered('+soporte/eventos/pages.mjs', 'guard(a.base===base', 'possibleDuplicate:true',
                 'note.body.split(a.find).length===2', 'Buffer.byteLength(text)<=262144',
                 'await publish(', 'repo.readFile({ref:commit.hash', 'await saved.text()===text')
@@ -103,9 +107,9 @@ class Mesa(unittest.TestCase):
         const state={pages:[original],page:original,dirty:true,saving:false,location:{host:'local.invalid'},
           document:{documentElement:{dataset:{}},addEventListener:(k,v)=>handlers[k]=v,
             querySelectorAll:()=>[],querySelector:()=>null},
-          window:{addEventListener(){},scrollTo(){}},clearTimeout(){},scrollX:0,scrollY:0,
+          window:{addEventListener:(k,v)=>handlers[k]=v,scrollTo(){}},clearTimeout(){},scrollX:0,scrollY:0,
           byId:()=>original,refreshPages:x=>applied.push(x),queueMicrotask:f=>queue.push(f),
-          WebSocket:class{constructor(){ws.push(this)}},status:{},
+          WebSocket:class{constructor(){ws.push(this)}close(){this.closed=true;this.onclose({code:1000})}},status:{},
           api:async route=>{reads.push(route);return {pages:[{id:'p',rev}],head:rev}}}
         runInNewContext(readFileSync('./editor/resumen.js','utf8'),state)
         assert.equal(ws.length,1)
@@ -133,6 +137,19 @@ class Mesa(unittest.TestCase):
         state.api=async()=>({pages:[],head:'c'.repeat(40)})
         await flush()
         assert.equal(applied.length,2)
-        ws[0].onclose({code:4001})
+        handlers.pagehide()
+        assert.equal(ws[0].closed,true)
+        handlers.pageshow({persisted:false})
+        assert.equal(ws.length,1)
+        handlers.pageshow({persisted:true})
+        assert.equal(ws.length,2)
+        const reloads=[]
+        state.api=async route=>{reloads.push(route);return {pages:[],head:rev}}
+        ws[0].onopen()
+        assert.equal(reloads.length,0)
+        ws[1].onopen()
+        await new Promise(resolve=>setImmediate(resolve))
+        assert.deepEqual(reloads,['pages?evento=conexion'])
+        ws[1].onclose({code:4001})
         assert.match(state.status.textContent,/Renová/)
         """,'editor/resumen.js')

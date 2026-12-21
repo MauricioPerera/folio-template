@@ -68,14 +68,52 @@ def instructions_match(repo, base):
             yield label
 
 
+def disk_changes(repo, base, allowed):
+    """Lee cada blob del producto sin fiarse de las marcas de la caché de Git."""
+    from io import BytesIO
+    repo = repo.resolve()
+    objects = []
+    for entry in git(repo, 'ls-tree', '-rz', base).split(b'\0'):
+        if not entry:
+            continue
+        meta, raw = entry.split(b'\t', 1)
+        name = raw.decode('utf8')
+        if name in allowed or name.startswith('knowledge/'):
+            continue
+        mode, kind, oid = meta.split()
+        if not mode.startswith(b'100') or kind != b'blob':
+            raise ValueError('La base no contiene un archivo regular en ' + name)
+        objects.append((name, oid))
+    request = b''.join(oid + b'\n' for name, oid in objects)
+    stream = BytesIO(git(repo, 'cat-file', '--batch', data=request))
+    for name, oid in objects:
+        found, kind, size = stream.readline().split()
+        original = stream.read(int(size))
+        if (found != oid or kind != b'blob' or len(original) != int(size)
+                or stream.read(1) != b'\n'):
+            raise ValueError('No se pudo leer el objeto de ' + name)
+        path = repo / name
+        if (not path.is_file() or path.is_symlink() or path.resolve() != path.absolute()
+                or path.read_bytes() != original):
+            yield name
+    if stream.read(1):
+        raise ValueError('Sobran datos en la comparación del producto')
+
+
 def product_changes(repo, base, allowed):
     """Vistas independientes. Un cambio preparado puede no verse en el disco."""
     args = ['diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--name-only', '-z']
+    reported = set()
     for view, scope in [('HEAD', [base, 'HEAD']), ('índice', ['--cached', base]), ('disco', [base])]:
         paths = git(repo, *args, *scope, '--').decode('utf8').split('\x00')
         for path in paths:
             if path and path not in allowed and not path.startswith('knowledge/'):
+                if view == 'disco':
+                    reported.add(path)
                 yield view, path
+    for path in disk_changes(repo, base, allowed):
+        if path not in reported:
+            yield 'disco', path
 
 
 class Trazabilidad(unittest.TestCase):
@@ -213,6 +251,17 @@ class Trazabilidad(unittest.TestCase):
             self.assertEqual(list(product_changes(root, base, set())), [('índice', p.name)])
             git(root, 'restore', '--staged', '--', p.name)
             self.assertEqual(list(product_changes(root, base, set())), [])
+            for flag in ('skip-worktree', 'assume-unchanged'):
+                with self.subTest(flag=flag):
+                    git(root, 'update-index', '--' + flag, '--', p.name)
+                    try:
+                        p.write_bytes(b'// dos\n')
+                        self.assertEqual(git(root, 'diff', '--name-only', base), b'')
+                        self.assertEqual(list(product_changes(root, base, set())), [('disco', p.name)])
+                    finally:
+                        p.write_bytes(original)
+                        git(root, 'update-index', '--no-' + flag, '--', p.name)
+                    self.assertEqual(list(product_changes(root, base, set())), [])
 
     def test_destinos(self):
         """Rechaza una rama o etiqueta móvil aunque cambie el texto del enlace."""

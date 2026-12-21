@@ -73,6 +73,17 @@ assert.deepEqual([selectLanguage('en','pt',['es']),selectLanguage(null,'pt',['en
         assert.deepEqual(one,[0])
         assert.deepEqual(blocks.map(b=>b.type),['fence','table'])
         const a=newConcept('Inicio',{},['Página inicial'])
+        const offidia={format:'offidia/notes',pages:[
+          {id:'p',title:'Hoja',db:{props:[{id:'title',name:'Nombre'},{id:'codigo',name:'Código'}]}},
+          {id:'h',parent:'p',title:'Fila',props:{codigo:'001'}}]}
+        const batch=await prepare([new File([JSON.stringify(offidia)],'offidia.json')],{parseNote,encodeNote})
+        assert.equal(batch.pages.length,2)
+        const sheet=batch.pages.find(p=>p.text.includes('folio-db'))
+        const table=parseBlocks(parseNote(sheet.text,sheet.id).lines).find(b=>b.type==='database')
+        assert.deepEqual(table.schema.fields.map(f=>f.type),['text','text','select'])
+        assert.equal(table.rows[0][table.schema.fields[1].id],'001')
+        assert.equal(table.rows[0].title,'Fila')
+        assert.equal(table.rows[0].status,'Pendiente')
         const badCsv=new File(['"abierto'],'error.csv')
         const invalid=new File([new Uint8Array([255])],'malo.md')
         const partial=await prepare([badCsv,invalid,new File([a],'a.md')],{parseNote,encodeNote,existing:[]})
