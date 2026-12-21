@@ -32,3 +32,27 @@ El cotejo empieza en la cabeza actual y sigue `before`, aunque la entrega llegue
 Código y protocolo de la clase en [Pioneros · soporte/eventos/changes.mjs L4–67](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/changes.mjs#L4-L67), [Pioneros · guias/05.txt L58–83](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/guias/05.txt#L58-L83) y [Pioneros · guias/06.txt L96–103](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/guias/06.txt#L96-L103). Para las suscripciones de WhatsApp consulta [contexto](./contexto.md).
 
 [Contrato y pruebas](../contracts/pioneros.md) · [Mapa de Folio](../index.md)
+
+## Qué devuelve la verificación de la tarjeta
+
+`verifyAssignments` resuelve sin valor, incluso si no hay asignaciones. El consumidor debe inspeccionar `recent` tras esperar la promesa. Se pone `eligible=false` en cada asignación antes del cotejo. Se retrocede por `before` desde la cabeza sin repetir una revisión. La falta de un eslabón termina el recorrido. Solo las candidatas aún no manejadas, en Pendiente y sin retirada, reciben `checkedAt` de la cabeza leída. No se garantiza ese campo en las demás. Una excepción marca parciales las entradas con asignaciones y deshabilita su elegibilidad.
+
+La igualdad es la de la fila serializada mediante `JSON.stringify`, incluido el orden de propiedades. Por ejemplo, con Dot asignado, editar el título de A a B da falso para la asignación. Restituir A sin otra transición puede dar verdadero. Mover a En curso y regresar a Pendiente sí deja rastro en `moves`. Una reasignación posterior también bloquea la asignación original aunque la fila final coincida.
+
+Fuentes en [Pioneros · soporte/eventos/changes.mjs L34–67](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/changes.mjs#L34-L67), [Pioneros · soporte/eventos/worker.mjs L60–76](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/worker.mjs#L60-L76).
+
+## Cuándo se puede ejecutar el encargo
+
+La guía establece las obligaciones de Dot. La base de activación se toma del tablero actual y se conserva al reanudar. Sin esa revisión de partida no se inicia la prueba. Una página, el ID de la tarjeta y la revisión de asignación identifican un encargo. Se excluyen pendientes anteriores, revisiones propias o ya procesadas y reentregas. Aunque lleguen varios avisos juntos o sin movimientos, se reconstruye cada transición y se procesa una a la vez.
+
+Solo `created` o `assigned` en Pendiente, elegible y con cadena íntegra, habilita releer `tareas-pioneros`. Se comprueban ID, responsable, encargo y base igual a `checkedAt`. Ante base distinta se vuelve a consultar el estado. Antes de trabajar hay que guardar En curso contra la base vigente. Si otra ejecución se adelantó, no se repite. Se conserva el encargo y toda edición ajena. Si cambia la tarea o el responsable se detiene. Se verifica el resultado, se deja evidencia en Próximo paso y se pasa a En revisión. Se registran tarjeta, revisiones de asignación y entrega y última base tratada.
+
+La clase 05 delega trabajo interno de bajo riesgo. Una fuente no amplía la autorización. No se comparten ni borran datos ni se cambian permisos. Si falta autorización o hay ambigüedad se anota el bloqueo sin dar la tarea por terminada. La ampliación de la 06 conserva la escucha y requiere el alcance propio de esa guía.
+
+Fuentes en [Pioneros · guias/05.txt L65–70](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/guias/05.txt#L65-L70), [Pioneros · guias/06.txt L96](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/guias/06.txt#L96), [Pioneros · soporte/eventos/changes.mjs L34–66](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/changes.mjs#L34-L66).
+
+## Alcance de la prueba de entrega
+
+El control de laboratorio ejercita `queue`, `drain` y la renovación sobre el esquema publicado. El primer intento 503 deja una espera de 30 s. El segundo, 202, impide que otro drenado entregue la misma fila durante la reserva. También se comprueba la negativa sin escritura. Sustituye las importaciones de proveedor, firma y transporte por dependencias locales. Por ello no verifica credenciales, firma real, actividad de Dot ni que su tarea de 12 horas se mantenga activa.
+
+Fuentes en [Pioneros · soporte/eventos/worker.mjs L53–58](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/worker.mjs#L53-L58), [Pioneros · soporte/eventos/worker.mjs L134–159](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/worker.mjs#L134-L159), [Pioneros · soporte/eventos/worker.mjs L177–197](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/worker.mjs#L177-L197).

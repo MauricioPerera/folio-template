@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'autorizacion']
 task: folio_autorizacion
 intent: 'Verificar qué enlaza la aprobación a proyecto y destino y qué permisos se comprueban en cada petición.'
 target: knowledge/architecture/autorizacion.md
-signature: 'allowedRedirect(uri, env) → boolean. authServer(env, handle) → proveedor. suggestionAccess(db, id, project) → boolean.'
+signature: 'allowedRedirect(uri,env) → boolean · authServer(env,handle) → proveedor · suggestionAccess(db,id,project) → Promise<boolean>'
 test_command: 'python -m unittest knowledge/checks/test_autorizacion.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_autorizacion.py']
@@ -26,11 +26,13 @@ Verificar qué enlaza la aprobación a proyecto y destino y qué permisos se com
 
 ## Interface
 
-allowedRedirect(uri, env) → boolean. authServer(env, handle) → proveedor. suggestionAccess(db, id, project) → boolean.
+allowedRedirect(uri,env) → boolean · authServer(env,handle) → proveedor · suggestionAccess(db,id,project) → Promise<boolean>
 
 ## Invariants
 
 La solicitud aprobada se consume una sola vez. El token debe corresponder al recurso y al propietario. La conexión vigente en D1 restringe la escritura. Sugerir requiere una concesión separada vinculada a la misma conexión.
+
+La prueba liga la solicitud al consentimiento del proveedor. `suggestionAccess` se espera solo si ya se obtuvo escritura. Una promesa pendiente no acredita autorización.
 
 ## Examples
 
@@ -48,6 +50,8 @@ Consulta únicamente el alcance autorizado. Las credenciales y los valores de fo
 - `test_solicitud` — Ejecuta el SQL real de consumo único contra aprobación, caducidad, destino y repetición.
 - `test_concesion` — Comprueba con las consultas de Folio que cambiar fecha, destino o permiso invalida la concesión.
 - `test_acceso` — Vincula aprobación y recurso antes de evaluar los permisos actuales en el Worker.
+
+**Evidencia complementaria en [validación integral](../validacion.md), contract y suggestions.** El catálogo de lectura, la retirada selectiva de sugerencias y el rechazo HTTP después de revocar la conexión. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
 
 ## Constraints
 

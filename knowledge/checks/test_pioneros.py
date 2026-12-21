@@ -19,7 +19,7 @@ class Pioneros(unittest.TestCase):
             self.assertEqual(db.execute('SELECT count(*) FROM inbox').fetchone(), (1,))
 
     def test_revisiones(self):
-        """Ejecuta el comparador real sobre dos árboles de prueba y niega una fila modificada o parcial."""
+        """Ejecuta el comparador real sobre edición restituida, movimiento de vuelta y entradas parciales."""
         course_node(r"""
         import {describe, verifyAssignments} from './eventos/changes.mjs'
         const a='a'.repeat(40), b='b'.repeat(40), c='c'.repeat(40)
@@ -46,6 +46,19 @@ class Pioneros(unittest.TestCase):
         const newer={...await describe(env,b,c),commits:1,before:b,revision:c}
         await verifyAssignments(env,[r,newer])
         assert.equal(r.assignments[0].eligible,false)
+        const d='d'.repeat(40), e='e'.repeat(40)
+        data.set(d,text(' Dot '))
+        tip=d
+        const restored={...await describe(env,c,d),commits:1,before:c,revision:d}
+        assert.equal(await verifyAssignments(env,[newer,restored,r]),undefined)
+        assert.equal(r.assignments[0].eligible,true)
+        assert.equal(r.assignments[0].checkedAt,d)
+        data.set(e,text(' Dot ').replace('Pendiente','En curso'))
+        const moved={...await describe(env,b,e),commits:1,before:b,revision:e}
+        const returned={...await describe(env,e,d),commits:1,before:e,revision:d}
+        assert.equal(returned.moves.length,1)
+        await verifyAssignments(env,[r,returned,moved])
+        assert.equal(r.assignments[0].eligible,false)
         tip=b
         for (const fields of [{partial:true},{legacy:true},{truncated:true},{commits:2}]){
           await verifyAssignments(env,[{...r,...fields}])
@@ -61,3 +74,77 @@ class Pioneros(unittest.TestCase):
                 'can_write=1', 'listUserGrants(', 'due=unixepoch()+120', 'await post(sub,row.id',
                 'status>=200&&status<300', 'Math.min(3600,30*2**', "type!=='cf.artifacts.repo.pushed'",
                 'INSERT OR IGNORE INTO inbox', 'env.LIVE.get(', 'msg.ack()', 'await drain(env)')
+
+    def test_receptor(self):
+        """Ejecuta cola, renovación y reserva del Worker con SQLite, receptor y concesión locales."""
+        course_node(r"""
+        import {readFileSync} from 'node:fs'
+        import {DatabaseSync} from 'node:sqlite'
+        import {describe,verifyAssignments} from './eventos/changes.mjs'
+        import {pages,callPage} from './eventos/pages.mjs'
+        const sql=new DatabaseSync(':memory:')
+        sql.exec(readFileSync('./eventos/schema.sql','utf8'))
+        sql.exec("CREATE TABLE connections(id,project,can_write);INSERT INTO connections VALUES('u','p',1);INSERT INTO pages_owner VALUES(1,'u')")
+        const wrapper={prepare:q=>({bind:(...a)=>({first:()=>sql.prepare(q).get(...a),
+          all:()=>({results:sql.prepare(q).all(...a)}),run:()=>sql.prepare(q).run(...a)})})}
+        let verified=true,code=503,posted=0,lease,release
+        const get=(q,...a)=>sql.prepare(q).get(...a)
+        const transport=async(url,request)=>{
+          assert.equal(url,'https://local.invalid/receive')
+          const body=JSON.parse(request.body)
+          if(body.type==='verification')return Response.json({challenge:verified?body.challenge:'other'})
+          posted++
+          assert.equal(body.name,'folio.notebook.changed')
+          lease=get('SELECT due-unixepoch() AS wait,attempts FROM inbox WHERE id=?',body.eventId)
+          if(code===202)await new Promise(done=>{release=done})
+          return new Response(null,{status:code})
+        }
+        const src=readFileSync('./eventos/worker.mjs','utf8')
+        assert.ok(src.includes('export default {'))
+        // El mismo cuerpo del Worker, sin el bloque de importaciones. Se inyectan solo los límites externos.
+        const load=new Function('describe','verifyAssignments','pages','callPage','getOAuthApi','official','Webhook','fetch',
+          src.slice(src.indexOf("const name=")).replace('export default {','const worker={')+'\nreturn {mcp,drain,worker}')
+        const api=()=>({listUserGrants:async()=>({items:[{metadata:{connection:'u'}}]})})
+        const {mcp,drain,worker}=load(describe,verifyAssignments,pages,callPage,api,{},class{sign(){return 'local'}},transport)
+        const env={NS:'local',REPO:'prueba',PROJECT:'p',DB:wrapper,ESTADO:wrapper,
+          LIVE:{idFromName:n=>n,get:()=>({fetch:async()=>({ok:true})})},
+          NOTEBOOK:{get:async()=>({log:async()=>[{treeHash:'e'}],readTree:async()=>[]})}}
+        const renew=async()=> (await mcp(new Request('https://local.invalid/mcp',{method:'POST',
+          body:JSON.stringify({method:'tools/call',id:1,params:{name:'folio_renew_events'}})}),env,{props:{owner:'u'}})).json()
+        assert.ok((await renew()).error)
+        sql.prepare("INSERT INTO receiver VALUES(1,'dest','https://local.invalid/receive',?,unixepoch()+60,unixepoch(),'u')").run(btoa('solo para pruebas locales'))
+        sql.exec('UPDATE receiver SET expires=unixepoch()-1')
+        assert.ok((await renew()).error)
+        sql.exec('UPDATE receiver SET expires=unixepoch()+60')
+        verified=false
+        assert.ok((await renew()).error)
+        assert.ok(get('SELECT expires-unixepoch() AS n FROM receiver').n<=60)
+        verified=true
+        assert.ok((await renew()).result)
+        assert.ok(get('SELECT expires-unixepoch() AS n FROM receiver').n>=86390)
+        const row=()=>get('SELECT *,due-unixepoch() AS wait FROM inbox')
+        let ack=0
+        const msg={body:{type:'cf.artifacts.repo.pushed',source:{namespace:env.NS,repoName:env.REPO},
+          payload:{ref:'refs/heads/main',before:'a'.repeat(40),after:'b'.repeat(40),commits:[{}]},metadata:{eventTimestamp:1}},
+          timestamp:new Date(),ack(){ack++},retry(){throw Error('unexpected retry')}}
+        await worker.queue({messages:[msg,msg]},env)
+        assert.equal(ack,2)
+        assert.equal(get('SELECT count(*) AS n FROM inbox').n,1)
+        assert.equal(posted,1)
+        assert.ok(lease.wait>=115&&lease.wait<=120)
+        assert.equal(lease.attempts,1)
+        assert.equal(row().sent,null);assert.equal(row().status,503)
+        assert.ok(row().wait>=25&&row().wait<=30)
+        sql.exec('UPDATE inbox SET due=0;UPDATE connections SET can_write=0')
+        await drain(env);assert.equal(posted,1)
+        sql.exec('UPDATE connections SET can_write=1')
+        code=202
+        const one=drain(env)
+        await new Promise(resolve=>setImmediate(resolve))
+        assert.equal(typeof release,'function')
+        await drain(env);assert.equal(posted,2)
+        release();await one
+        assert.equal(row().status,202);assert.equal(row().attempts,2);assert.ok(row().sent)
+        await drain(env);assert.equal(posted,2)
+        sql.close()
+        """,'eventos/worker.mjs','eventos/schema.sql','eventos/changes.mjs','eventos/pages.mjs','eventos/gastos.mjs')

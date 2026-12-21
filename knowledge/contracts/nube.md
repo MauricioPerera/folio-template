@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'nube']
 task: folio_nube
 intent: 'Identificar el origen Git, el índice reconstruible, sus límites y la condición que impide reemplazar otra escritura.'
 target: knowledge/architecture/nube.md
-signature: 'catalog(repo, env) → snapshot, hydrate, record y records. publish(repo, change) → commit.'
+signature: 'catalog(repo,env) → {snapshot,hydrate,record,records} · publish(repo,change) → Promise<commit>'
 test_command: 'python -m unittest knowledge/checks/test_nube.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_nube.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_nube.py
-tests_sha256: '811d3f36e33bbf0fc95b1e472aba052de4b1696f308b13542ae7b007108539a7'
+tests_sha256: '7b16e8c8e3dec333f49e587df0db0ddcf2965c71293d88898dc60332ea69be3e'
 touch_only: ['knowledge/architecture/nube.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,11 +26,13 @@ Identificar el origen Git, el índice reconstruible, sus límites y la condició
 
 ## Interface
 
-catalog(repo, env) → snapshot, hydrate, record y records. publish(repo, change) → commit.
+catalog(repo,env) → {snapshot,hydrate,record,records} · publish(repo,change) → Promise<commit>
 
 ## Invariants
 
 La membresía de fichas se calcula desde el árbol Git actual. La proyección se identifica por alcance y objeto. Una publicación exige la cabeza de base e informa el estado de la rama, sin forzarla.
+
+La respuesta remota válida confirma desempaquetado y referencia. Solo un informe decodificado sin ambos acuses completos conduce a comparar la cabeza de nuevo en ese punto. `GIT_ERROR` se comunica con `stored:null`. Antes de repetir una escritura incierta se debe cotejar el estado remoto.
 
 ## Examples
 
@@ -48,6 +50,10 @@ Comprueba la rama, el proyecto visible y la huella de objeto antes de atribuir u
 - `test_paridad` — Compara en texto las reglas compartidas del ZIP y la plantilla oficial.
 - `test_capacidad` — Verifica el umbral de archivos y la relación entre ruta, objeto y proyección.
 - `test_concurrencia` — El constructor de máquina rechaza sustituir una ruta y la publicación verifica la base.
+- `test_umbral` — Ejecuta 512 y 513 fichas, árboles de 2 500 y 2 501 entradas, límite de blob y continuación de hidratación tras INDEX_BUSY.
+- `test_relectura` — Contrasta confirmación, informe incompleto, revisión propia, base sin avance, avance ajeno, decodificación fallida y limpieza con transporte local.
+
+**Evidencia complementaria en [validación integral](../validacion.md), worker.** Dos clientes escriben desde la misma base y el perdedor concilia. Se comprueba la hidratación de una importación y la continuación de páginas de eventos. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
 
 ## Constraints
 

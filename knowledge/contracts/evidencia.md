@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'evidencia']
 task: folio_evidencia
 intent: 'Separar búsqueda, vista temporal, respuesta citada y decisión persistente.'
 target: knowledge/architecture/evidencia.md
-signature: 'notebookIndex → findEvidence → evidencePrompt → readClaims → resolveReferences → decisionText'
+signature: 'notebookIndex(pages,now) → índice · findEvidence(index,question,options) → resultado o elección · evidencePrompt(question,items) → texto · readClaims(reply,selected) → afirmaciones · resolveReferences(id,refs,notes,revisions,head) → fuentes · decisionText(input,notes,revisions,head,at) → nota'
 test_command: 'python -m unittest knowledge/checks/test_evidencia.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_evidencia.py']
@@ -26,11 +26,13 @@ Separar búsqueda, vista temporal, respuesta citada y decisión persistente. Con
 
 ## Interface
 
-notebookIndex → findEvidence → evidencePrompt → readClaims → resolveReferences → decisionText
+notebookIndex(pages,now) → índice · findEvidence(index,question,options) → resultado o elección · evidencePrompt(question,items) → texto · readClaims(reply,selected) → afirmaciones · resolveReferences(id,refs,notes,revisions,head) → fuentes · decisionText(input,notes,revisions,head,at) → nota
 
 ## Invariants
 
 Solo se admiten citas de la selección. La vista temporal valida su plan sin cambiar la base. Una resolución necesita una decisión visible en borrador y la revisión original.
+
+El alcance filtra documentos antes de puntuar. `shown` cuenta pendientes visibles, las fuentes de contexto son adicionales. Una pregunta ambigua puede devolver `choose` sin fragmentos. Los filtros temporales reemplazan los persistentes al consultar. En una decisión se exige la lista de referencias, que puede estar vacía. El bloque de entrada empieza en cero, el de procedencia guardado empieza en uno.
 
 ## Examples
 

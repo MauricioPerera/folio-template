@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'actualizaciones']
 task: folio_actualizaciones
 intent: 'Separar actualización de archivos gestionados, recuperación local y activación del Worker.'
 target: knowledge/architecture/actualizaciones.md
-signature: 'verifyCatalog(envelope, component) → release. planUpdate(dir, release) → revisión. installPlan(...) → recibo. planRecovery(...) → modo.'
+signature: 'verifyCatalog(envelope,component,key=PUBLIC_KEY) → release · planUpdate(directory,release) y planUndo(directory) → plan · installPlan(directory,plan,release,files) → recibo · planRecovery(directory) → plan de recuperación'
 test_command: 'python -m unittest knowledge/checks/test_actualizaciones.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_actualizaciones.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_actualizaciones.py
-tests_sha256: '7460b45781b61f8f15fdf6754dfe81a80bb652cdc08e8f467f15368427a65d6b'
+tests_sha256: 'cd13f1ad4b93dedaf1d1380189f3e1607068ef08c926418fc8d6e73b521a8939'
 touch_only: ['knowledge/architecture/actualizaciones.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,11 +26,13 @@ Separar actualización de archivos gestionados, recuperación local y activació
 
 ## Interface
 
-verifyCatalog(envelope, component) → release. planUpdate(dir, release) → revisión. installPlan(...) → recibo. planRecovery(...) → modo.
+verifyCatalog(envelope,component,key=PUBLIC_KEY) → release · planUpdate(directory,release) y planUndo(directory) → plan · installPlan(directory,plan,release,files) → recibo · planRecovery(directory) → plan de recuperación
 
 ## Invariants
 
 El catálogo delimita el programa. Se comprueba el plan de nuevo antes de tocar archivos. Un conflicto conserva la edición ajena. La activación del servicio comprueba destino, versión, recursos y respaldo por separado.
+
+Una recuperación sin operación abierta devuelve `action=recover`, `status=current` y `mode=none` con componente y tres listas vacías. `installPlan` requiere un plan recalculado en estado `ready` con la misma huella y la instalación cerrada. La comprobación del recibo para volver es propia de cada componente.
 
 ## Examples
 
@@ -48,6 +50,9 @@ Revisa antes de aplicar, conserva la identificación del plan y distingue deshac
 - `test_compatibilidad` — Recorre las cinco clasificaciones y excluye datos, claves y notas del programa.
 - `test_actualizacion` — Ejecuta cinco pruebas del actualizador original con archivos temporales.
 - `test_recuperacion` — Reproduce ocho cortes en dos componentes y tres controles de recuperación del original.
+
+**Evidencia complementaria en [validación integral](../validacion.md), maintenance y deployment-lab.** Reanudación, rechazo de plan obsoleto y retroceso condicionado a ausencia de intervención posterior. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
+- `test_volver_con_cambios` — Verifica el plan sin recuperación y los bloqueos NO_UNDO, GIT_STATE y CONFLICT.
 
 ## Constraints
 

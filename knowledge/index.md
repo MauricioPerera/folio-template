@@ -2,7 +2,7 @@
 
 Empieza por lo que observas. Cada fila enlaza la explicación del comportamiento, sus fuentes y una ficha de desarrollo con pruebas reproducibles. El mapa parte de [Folio 0.11.0](https://github.com/MauricioPerera/folio-template/tree/fc1e0d01f55bc951a756df9c4130cea80d0df840), su [paquete oficial de Cloudflare](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0) y las [ampliaciones de Pioneros](https://github.com/MauricioPerera/pioneros-ia/tree/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte) revisadas para las clases 05 y 06.
 
-**22 contratos · 70 casos KDD** · [Cómo comprobarlos](./validacion.md) · [Interfaces](./data_models/interfaces.md) · [Identidad y formatos](./data_models/formatos.md) · [Índice de 290 archivos](./data_models/fuentes.md)
+**22 contratos · 90 casos KDD** · [Cómo comprobarlos](./validacion.md) · [Interfaces](./data_models/interfaces.md) · [Identidad y formatos](./data_models/formatos.md) · [Índice de 290 archivos](./data_models/fuentes.md)
 
 ## Tres puntos de partida
 

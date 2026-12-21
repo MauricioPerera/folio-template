@@ -37,3 +37,70 @@ class Mesa(unittest.TestCase):
                 'pendienteMesa=data', 'const libre=()=>!dirty&&!saving', "api('pages?evento='+evento)",
                 'page===actual&&page?.rev===rev', 'refreshPages(data)')
         self.assertNotIn('setInterval(', read('+soporte/editor/resumen.js'))
+
+    def test_plantilla(self):
+        """La plantilla aparece al listar y al leer. callPage rechaza su edición."""
+        course_node(r"""
+        import {callPage} from './eventos/pages.mjs'
+        import {newConcept} from './eventos/.official/core/web/okf.js'
+        const hash='a'.repeat(40),text=newConcept('Molde',{template:true},['Ejemplo'])
+        const repo={log:async()=>[{hash,treeHash:'root'}],readBlob:async()=>new Blob([text]),
+          readTree:async id=>id==='root'?[{name:'notes',mode:'40000',hash:'folder'}]:
+            [{name:'molde.md',mode:'100644',hash},{name:'index.md',mode:'100644',hash}]}
+        const env={NOTEBOOK:{get:async()=>repo},WEB:'https://editor.example.invalid'}
+        const call=(name,args)=>callPage(env,{name,arguments:args})
+        const result=r=>JSON.parse(r.content[0].text)
+        assert.deepEqual(result(await call('folio_pages_list',{})),{base:hash,items:[{id:'molde',folder:false}]})
+        const a={id:'molde'}
+        const got=result(await call('folio_page_read',a))
+        assert.equal(got.title,'Molde')
+        assert.match(got.body,/Ejemplo/)
+        const fail=await call('folio_page_edit',{...a,base:got.base,find:'Ejemplo',replacement:'Nueva'})
+        assert.equal(fail.isError,true)
+        assert.match(fail.content[0].text,/OKF editable/)
+        """,'eventos/gastos.mjs','eventos/pages.mjs')
+
+    def test_aviso_ocupado(self):
+        """Ejecuta el consumidor de eventos original con reloj de microtareas y DOM mínimos."""
+        course_node(r"""
+        import {readFileSync} from 'node:fs'
+        import {runInNewContext} from 'node:vm'
+        const handlers={},ws=[],applied=[],queue=[],reads=[]
+        const flush=async()=>{while(queue.length)await queue.shift()()}
+        const rev='b'.repeat(40),original={id:'p',rev:'a'.repeat(40)}
+        const state={pages:[original],page:original,dirty:true,saving:false,location:{host:'local.invalid'},
+          document:{documentElement:{dataset:{}},addEventListener:(k,v)=>handlers[k]=v,
+            querySelectorAll:()=>[],querySelector:()=>null},
+          window:{addEventListener(){},scrollTo(){}},clearTimeout(){},scrollX:0,scrollY:0,
+          byId:()=>original,refreshPages:x=>applied.push(x),queueMicrotask:f=>queue.push(f),
+          WebSocket:class{constructor(){ws.push(this)}},status:{},
+          api:async route=>{reads.push(route);return {pages:[{id:'p',rev}],head:rev}}}
+        runInNewContext(readFileSync('./editor/resumen.js','utf8'),state)
+        assert.equal(ws.length,1)
+        ws[0].onopen()
+        ws[0].onmessage({data:rev})
+        assert.equal(state.document.documentElement.dataset.live,'pending')
+        assert.equal(reads.length,0)
+        state.dirty=false;state.saving=true
+        await handlers['folio-idle']()
+        assert.equal(reads.length,0)
+        state.saving=false
+        await handlers['folio-idle']()
+        assert.deepEqual(reads,['pages?evento='+rev])
+        assert.equal(applied[0].head,rev)
+        await handlers['folio-idle']()
+        assert.equal(reads.length,1)
+        // Una respuesta tardía para la página anterior no puede redibujar la actual.
+        let finish
+        state.api=()=>new Promise(resolve=>{finish=resolve})
+        ws[0].onmessage({data:'c'.repeat(40)})
+        state.page={id:'otra',rev}
+        finish({pages:[],head:'c'.repeat(40)})
+        await new Promise(resolve=>setImmediate(resolve))
+        assert.equal(applied.length,1)
+        state.api=async()=>({pages:[],head:'c'.repeat(40)})
+        await flush()
+        assert.equal(applied.length,2)
+        ws[0].onclose({code:4001})
+        assert.match(state.status.textContent,/Renová/)
+        """,'editor/resumen.js')

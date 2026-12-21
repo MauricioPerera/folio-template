@@ -35,3 +35,41 @@ La nota es de tipo `Documento` y comienza como `draft`. Su título, cuerpo y met
 Una fuente nueva puede producir una [discrepancia](./comparaciones.md). Las herramientas de [MCP](./mcp.md) devuelven el resultado junto a una cita cuando está disponible.
 
 [Contrato y pruebas](../contracts/aportes.md) · [Mapa de Folio](../index.md)
+
+## Validación y orden de errores
+
+Solo se admiten objetos de prototipo Object ordinario. Los objetos cerrados excluyen propiedades desconocidas. Los códigos siguen `^[a-z0-9][a-z0-9._-]{0,47}$`. La referencia requiere `ref:`, un ámbito con el mismo alfabeto de hasta 32 caracteres, dos puntos y de 1 a 48 letras ASCII de cualquier caja, cifras, guiones o guiones bajos. El instante UTC debe volver idéntico tras convertirlo a fecha y a ISO con tres milisegundos.
+
+Los textos breves deben estar ya recortados. Admiten letras, cifras, marcas combinantes, espacio y los signos `,.:;()$%º°ª¿?¡!€+/-`. Excluyen patrones de URL HTTP o HTTPS, datos incrustados, base64 y cadenas de 48 o más caracteres seguidos del alfabeto de letras ASCII, números, más y barra. Un número se comprueba como número, sin inferirlo de texto.
+
+1. Una raíz no ordinaria devuelve `INVALID_CONTRIBUTION`. Se inspeccionan raíz, origen y hasta los primeros seis elementos de cada lista. En un objeto ordinario, nombres de adjuntos reservados, vistas de búfer y cadenas de datos, base64 o prefijos de archivo reconocidos dan `ATTACHMENT_NOT_ACCEPTED` incluso ante otros campos inválidos.
+2. Se comprueban raíz cerrada, proyecto, entidad y arreglo de datos. El origen se revisa luego con `INVALID_SOURCE`. Sigue el formato de referencia, después su obligatoriedad por política y luego la ausencia conjunta de referencia y datos. Una referencia incorrecta gana a un exceso de campos.
+3. Se controla la cantidad de datos, cada objeto cerrado, campo, valor, unidad y condición, y después la repetición del campo. Una relación solo tiene tipo y entidad. Se rechaza cantidad, forma, código, destino propio o par repetido. Al final se mide el JSON UTF-8. `null` indica éxito. El rechazo devuelve el código sin reproducir el dato.
+
+Fuentes en [web/contributions.js L4–18](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/contributions.js#L4-L18), [web/contributions.js L66–98](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/contributions.js#L66-L98).
+
+## Cómo se reconoce una ficha y se confirma su estado
+
+La ficha generada es Documento con `x-folio.aporte` canónico y estado explícito `draft`, `stable` o `deprecated`. Para reconocerla se exige ruta de aporte, sin padre, papelera ni plantilla, título presente, encabezado y líneas de cuerpo reproducibles a partir del aporte válido. El catálogo del proyecto comprueba además la ruta calculada desde la identidad. Separa las fichas visibles del proyecto que no satisfacen esas comprobaciones en `invalid`.
+
+La autoría reconocida sigue `human:` o `process:` más código válido. Si falla se devuelve actor nulo. Un instante no válido también queda nulo. La confianza se calcula con las verificaciones vigentes a partir de la generación. Un borrador solo es corregible cuando sigue sin verificación, tiene autor y fecha válidos y es reproducible byte por byte. La corrección conserva identidad y origen completos y se atribuye a `human:local`.
+
+Con revisión coincidente y ficha sin retirar, verificar lleva a estable y agrega una verificación humana. Se rechaza la verificación anterior a la fecha de generación conocida y la reiteración sobre una ficha ya estable de confianza humana. Retirar cambia el estado a `deprecated` sin eliminar el archivo. Una repetición idéntica por la ruta de propuesta conserva el estado que ya tenía, incluso tras retirar. El alta desde la interfaz humana informa del duplicado con 409.
+
+Fuentes en [web/contributions.js L116–143](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/contributions.js#L116-L143), [web/okf.js L184–199](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/okf.js#L184-L199), [contributions.js L20–39](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/contributions.js#L20-L39), [contributions.js L47–124](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/contributions.js#L47-L124).
+
+## Formulario, procedencia y dos sesiones de edición
+
+`parseValue` recorta el texto. En modo Texto conserva «007». En modo Número lo rechaza. Admite signo menos, parte decimal con punto o coma y exponente opcional. No interpreta separadores de miles. Rechaza valores no finitos, magnitud por encima del entero seguro máximo y el redondeo a cero de una mantisa no nula. El selector de fecha se inicia en hora local y se transforma a UTC con milisegundos. Si tipo, clave y revisión están vacíos se generan tipo manual, clave `nota-` y observación `obs-` con la misma semilla. Si se indicó revisión se usa esa versión. La corrección conserva el origen previo. El modo JSON controla los bytes antes de interpretar la entrada.
+
+Ante 409 con una base editable, el formulario consulta `latest` por ID y proyecto. Ese parámetro permite omitir la comprobación de `head`. El proyecto debe seguir siendo válido, visible, activo y de tipo Proyecto. Se devuelve `{head,branch,item}` o 404 si falta la ficha. Solo se recupera ante la misma rama y cabeza distinta. Se comprueban ID, origen y editabilidad. Si otra sesión ya aplicó la propuesta, se indica. Si solo cambió el cuaderno se pide revisar. Si cambió la ficha se comparan versiones. Se actualiza la base y se conserva la propuesta para otra vista previa o se acepta la versión vigente. No hay reescritura automática.
+
+Fuentes en [web/contribution-panel.js L77–209](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/contribution-panel.js#L77-L209), [web/draft-ui.js L10–20](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/draft-ui.js#L10-L20), [web/draft-ui.js L32–45](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/draft-ui.js#L32-L45), [web/draft-ui.js L79–112](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/draft-ui.js#L79-L112), [server.js L389–398](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L389-L398), [contributions.js L27–31](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/contributions.js#L27-L31).
+
+## Resultado interno y resultado del protocolo
+
+`draft` valida, comprueba el proyecto, normaliza y calcula el ID. Para un archivo nuevo genera texto y vuelve a reconocerlo antes de devolver `{id,text}`. Si ya existe una ficha con la misma huella devuelve `{id,existing}`. Un archivo incompatible produce `REVIEW_REQUIRED`.
+
+`propose` exige escritura en el proyecto, entrada válida, base con formato válido y rama coincidente. Carga el catálogo del commit actual. Una coincidencia idéntica puede devolver `{estado:"repetido",stored:false,id,rev,status,head}` antes de exigir igualdad entre base y cabeza. Para escribir exige igualdad y circunscribe los índices a raíz y fuentes. Tras la transacción devuelve `{estado:"borrador",stored:true,id,rev,status:"draft",head,commit}` con el nuevo commit como cabeza.
+
+Fuentes en [contributions.js L47–59](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/contributions.js#L47-L59), [contributions.js L105–124](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/contributions.js#L105-L124).

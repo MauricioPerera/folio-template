@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'mcp']
 task: folio_mcp
 intent: 'Delimitar herramientas, permisos, transportes, cursores y vínculos a la evidencia.'
 target: knowledge/architecture/mcp.md
-signature: 'toolsFor(access) → catálogo. callFolio(access, name, input) → resultado. mcp(request, env, access) → respuesta HTTP.'
+signature: 'toolsFor(access) → catálogo · callFolio(access,name,input={}) → resultado local · mcp(request,env,access) → Promise<Response>'
 test_command: 'python -m unittest knowledge/checks/test_mcp.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_mcp.py']
@@ -26,11 +26,13 @@ Delimitar herramientas, permisos, transportes, cursores y vínculos a la evidenc
 
 ## Interface
 
-toolsFor(access) → catálogo. callFolio(access, name, input) → resultado. mcp(request, env, access) → respuesta HTTP.
+toolsFor(access) → catálogo · callFolio(access,name,input={}) → resultado local · mcp(request,env,access) → Promise<Response>
 
 ## Invariants
 
 El catálogo base contiene cinco lecturas. La escritura añade propuestas de aportes. Las sugerencias requieren escritura y habilitación independiente. El cliente conserva el cursor de cambios. Las citas se agregan al resultado público.
+
+El catálogo de la conexión gobierna `tools/call`. Una herramienta ausente del catálogo se rechaza como parámetro inválido. Los errores de operación usan `isError`. Para agotar una lectura de cambios se conserva la consulta con el cursor devuelto y se sigue mientras `more` sea verdadero, incluso con `events:[]`. La revisión y la URL solo se incluyen en las condiciones de disponibilidad correspondientes.
 
 ## Examples
 
@@ -48,6 +50,8 @@ Compara el catálogo con los permisos efectivos de la conexión. Distingue el hi
 - `test_catalogos` — Contrasta los nombres y permisos de las siete operaciones en los dos transportes.
 - `test_citas` — Una cita de lector conserva versión y rechaza origen con ruta, página excesiva y retirada.
 - `test_stdio` — Ejecuta las siete pruebas originales de MCP, clientes, historial y enlaces.
+
+**Evidencia complementaria en [validación integral](../validacion.md), mcp y contract.** La cita en Chromium y la autenticación HTTP se comprueban por separado. El ZIP comprueba además el 401 tras retirar el acceso. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
 
 ## Constraints
 

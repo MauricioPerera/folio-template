@@ -28,3 +28,19 @@ class Aportes(unittest.TestCase):
     def test_ciclo(self):
         """Ejecuta las diez pruebas originales de aportes, identidad, revisión y corrección."""
         native('contributions', 10)
+
+    def test_orden_validacion(self):
+        """Da prioridad al adjunto y a la referencia antes de comprobar la cantidad."""
+        node(r"""
+        import {validateContribution} from './web/contributions.js'
+        const origen={tipo:'entrada',clave:'uno',revision:'r1',observado:'2026-01-01T00:00:00.000Z'}
+        const a={proyecto:'p',entidad:'e',origen,datos:[]}
+        assert.equal(validateContribution({...a,entidad:'?',archivo:'x'}),'ATTACHMENT_NOT_ACCEPTED')
+        assert.equal(validateContribution({...a,origen:{...origen,referencia:'?'},datos:Array(7).fill({})}),'INVALID_REFERENCE')
+        assert.equal(validateContribution(a,true),'REFERENCE_REQUIRED')
+        assert.equal(validateContribution(a),'EMPTY_CONTRIBUTION')
+        const check=valor=>validateContribution({...a,datos:[{campo:'dato',valor}]})
+        assert.equal(check(0),null)
+        for (const s of [' a','a ','a'.repeat(48),'https://example.invalid'])assert.equal(check(s),'INVALID_CONTRIBUTION')
+        assert.equal(validateContribution(Object.create(null)),'INVALID_CONTRIBUTION')
+        """)

@@ -48,3 +48,13 @@ class Lector(unittest.TestCase):
                 'buildHumanCommit(', 'await planForm(', 'return publish(')
         ordered('@src/review.mjs', '!editingEnabled(env)||!context.policy.mobile||context.invalid',
                 'hash(form.contenido)!==grant.digest', 'const analysis=assess(', 'x.huella===grant.rev')
+
+    def test_permisos_asincronos(self):
+        """Espera ambos permisos antes de interpretar su valor."""
+        cloud_node(r"""
+        import {mayRead} from './src/reader-config.mjs'
+        import {suggestionAccess} from './src/suggestions.mjs'
+        const a=mayRead({READER_MODE:'off'},{}),b=suggestionAccess({prepare:()=>({first:async()=>null})},'ejemplo','demo')
+        assert(a instanceof Promise&&b instanceof Promise)
+        assert.deepEqual(await Promise.all([a,b]),[false,false])
+        """)

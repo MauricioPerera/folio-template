@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_trazabilidad.py
-tests_sha256: '0e3bb7ca0c916627c85e7b346a25b8dd9a7e4a9a351eeb4d0ab4fd7d5776ff4c'
+tests_sha256: '5adb91acae495363328dd14beb12f2655c85f38acfbcc9bc9bbda6494a484cf8'
 touch_only: ['knowledge/architecture/trazabilidad.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -32,6 +32,8 @@ git ls-tree y ZIP verificado → inventario de archivos. Markdown y rutas → re
 
 Cada archivo del perímetro declarado tiene una única entrada principal. Cada cita de código apunta a una revisión fija y a un intervalo existente. Los ejemplos se interpretan con los módulos del editor. Una diferencia de programa exige revisión antes de cambiar el mapa.
 
+El cotejo del producto incluye por separado HEAD, índice de Git y disco. Los enlaces externos de texto libre también deben apuntar a las revisiones aprobadas o a la entrega declarada.
+
 ## Examples
 
 - El mismo nombre de archivo del editor y del ZIP se resuelve contra dos orígenes identificados.
@@ -46,10 +48,12 @@ Verifica la revisión antes de aplicar las conclusiones a otro producto, rama o 
 `python -m unittest knowledge/checks/test_trazabilidad.py`
 
 - `test_archivos` — Compara las 290 entradas publicadas, sin rutas ausentes, repetidas ni asignaciones vacías.
-- `test_citas` — Comprueba los enlaces locales y los límites de cada intervalo de código citado.
+- `test_citas` — Comprueba los enlaces locales con sus secciones y los límites de cada intervalo de código citado.
 - `test_base` — Detecta cambios en el árbol de desarrollo y conserva íntegras las instrucciones del cuaderno.
 - `test_interfaces` — Coteja rutas GET y POST del editor y nombres del catálogo oficial y externo.
 - `test_ejemplos` — Lee el Markdown de ejemplo y acepta el aporte incluido con las funciones originales.
+- `test_indice` — Introduce un cambio solo en el índice en un repositorio temporal y comprueba su detección.
+- `test_destinos` — Comprueba destinos fijos y rechaza ramas, revisiones ajenas y etiquetas abreviadas.
 
 ## Constraints
 

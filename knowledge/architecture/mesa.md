@@ -30,3 +30,78 @@ El consumidor de [eventos](./pioneros.md) comunica al canal privado la revisión
 Véanse [Pioneros · soporte/editor/live.mjs L1–25](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/live.mjs#L1-L25), [Pioneros · soporte/editor/resumen.js L46–85](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/resumen.js#L46-L85) y [Pioneros · soporte/editor/resumen.js L86–151](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/resumen.js#L86-L151).
 
 [Contrato y pruebas](../contracts/mesa.md) · [Mapa de Folio](../index.md)
+
+## De candidato a página editable
+
+Las operaciones leen la cabeza de `main`. Un error al enumerar una carpeta y un rechazo al abrir una de sus entradas son verificaciones separadas.
+
+| Operación de `perform` | Condición y resultado interno |
+| --- | --- |
+| `folio_pages_list` | Devuelve `{base,items}`. Por entrada entrega `id` y `folder` si pasa el filtro de ID y es directorio `40000` o Markdown regular `100644`. No abre cada nota. |
+| `folio_page_read` | Comprueba ID, modo, blob de hasta 262 144 bytes y ausencia de papelera o aporte, también en padres. La profundidad debe ser menor de 12 desde cero. Devuelve `id,base,url,title,body,properties`. |
+| `folio_page_edit` | Una plantilla legible o un informe generado todavía fallan aquí. Se exige OKF sin `meta.run` ni `meta.template`, base vigente y sustitución distinta de una única coincidencia. Si había título explícito se conserva la línea inicial. |
+| `folio_page_create` | Requiere ID libre, título no vacío de una línea y cuerpo de tipo cadena. Genera un concepto en borrador. |
+| `folio_add_expense` | En `gastos-pioneros` una coincidencia devuelve `{stored:false,possibleDuplicate:true,existing,url}`. No escribe. |
+
+Una escritura válida devuelve `id,commit,stored:true,path,url,view` y `receipt` cuando hay una nueva fila de gasto. `callPage` serializa el resultado como JSON dentro del texto de `content[0]`. Si falla, devuelve `isError:true` y texto acotado, con tratamiento específico de `STALE_BASE`. No interpretar ese texto como una escritura confirmada.
+
+Fuentes en [Pioneros · soporte/eventos/pages.mjs L49–112](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/pages.mjs#L49-L112).
+
+## Qué tabla crea el agente
+
+Si se omiten ambos argumentos no se genera tabla. Se exigen filas rectangulares de cadenas o números finitos. Los encabezados son cadenas de hasta 80 unidades UTF-16, no vacías al recortar y únicas al pasarlas a minúsculas. El nombre se preserva. El primer campo es `title` y siempre se convierte en texto. Desde `c1` solo es numérica la columna en la que cada valor ya es un número. El resto se convierte en texto.
+
+Con columnas `Código, Importe, Estado` y filas `[7,3,"A"]` y `[8,"4","B"]`, los códigos y los importes quedan como cadenas. Se añade `status` con opciones Pendiente y Revisado. Todas las filas empiezan en Pendiente. El nombre visible es Estado Kanban si ya existe Estado, en otro caso Estado. El identificador de la base es nuevo y las filas se llaman `r0`, `r1` y así sucesivamente.
+
+Fuentes en [Pioneros · soporte/eventos/pages.mjs L16–24](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/pages.mjs#L16-L24).
+
+## Compartir y recorrer enlaces privados
+
+El botón de compartir requiere página y guardado correctos. Copia la URL actual o la muestra para copiar si falla el portapapeles. Actualizar guarda antes de recargar. Referencia añade una viñeta con URL HTTPS válida sin usuario ni contraseña. Normaliza la etiqueta, escapa el paréntesis de cierre en la URL y marca la nota como modificada.
+
+Desde una página raíz, un enlace Markdown con destino `tareas-pioneros.md` a un destino visible se convierte en la vista previa en una ruta con `pagina` e idioma. Un clic simple vuelve a comprobar el destino y navega. Un clic modificado conserva el comportamiento del navegador. Una imagen, un destino oculto como una página en papelera o un archivo que no termina en `.md` antes de la consulta o fragmento queda fuera de esa transformación. La vista previa conserva el Markdown almacenado.
+
+Fuentes en [Pioneros · soporte/editor/online.js L1–19](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/online.js#L1-L19), [Pioneros · soporte/editor/online.js L34–58](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/online.js#L34-L58).
+
+## Reconexión y edición simultánea
+
+Al abrir o reconectar el socket se cotejan las páginas aunque no haya llegado ningún aviso. Un mensaje válido consta de 40 hexadecimales minúsculos. Se conserva el último aviso. La espera tras cierre empieza en un segundo, añade menos de 500 ms aleatorios y dobla su base hasta 60 s. El cierre 4001 pide renovar la sesión y no rearma esa conexión.
+
+El guardado web espera 3 200 ms frente a 1 800 ms en local. Se aplaza la lectura si hay cambios sin guardar, guardado o lectura en curso, un diálogo abierto que no permite sincronizar o foco en una entrada de artículo, área de texto de artículo o elemento editable. Se vuelve a intentar al quedar libre, perder foco o cerrar. Tras cargar, se comprueban de nuevo reposo, objeto de página y revisión. Si difieren se conserva el aviso más reciente o el que disparó la lectura. Un error de lectura cierra el canal y muestra un aviso.
+
+Solo se refresca si varían cantidad o revisiones. Se restaura la posición de la ventana y los desplazamientos de tablas, columnas y navegación si se mantiene la página. El espacio de trabajo bloquea la sincronización si está ocupado, tiene cambios o una consulta en curso o si el proyecto no está en la vista prevista. Actualiza índice y cabeza, conserva la consulta abierta y recupera el proyecto seleccionado al redibujar. Una vista vuelve a localizar página y base por ID o posición, reaplica el plan y lo reinicia si falla. Si la base desapareció recompone el panel.
+
+Fuentes en [Pioneros · soporte/editor/resumen.js L84–151](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/resumen.js#L84-L151), [Pioneros · soporte/editor/build.py L35–53](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/build.py#L35-L53), [Pioneros · soporte/editor/build.py L60–108](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/build.py#L60-L108).
+
+## Cómo leer los indicadores
+
+La mesa exige las bases visibles de tareas y proyectos. Cuenta como terminada la fila cuyo estado coincide con `workflow.done` o, si falta, con la última opción. Cuenta aparte En revisión y las de prioridad Alta sin terminar. Cada proyecto recibe las filas que contienen su ID. Una fila ya final con requisito abierto suma como terminada en este indicador. Comprobar bloqueos corresponde al flujo de tareas.
+
+En Gastos solo entran filas Registrado con moneda admitida por `Intl`, fecha presente y total numérico finito positivo. Las demás suman a «por revisar». Cada moneda tiene selector propio, meses en orden descendente y selección manual conservada mientras exista. La suma redondea cada fila a las unidades mínimas de la moneda, y el promedio divide esa suma por la cantidad de comprobantes. Se compara con el mes calendario inmediatamente anterior en UTC. Se muestra diferencia y, si la suma previa es distinta de cero, porcentaje con un decimal. Las categorías se ordenan por importe descendente y una vacía cae en Otros.
+
+Si en enero hay 10 MXN y en febrero 15 de Viajes y 5 sin categoría, febrero muestra 20, promedio 10 y variación +100 %. Una fila con importe cero se aparta. Un gasto en EUR en febrero sin registros de enero en EUR queda sin comparativo, incluso si hay pesos en enero.
+
+Fuentes en [Pioneros · soporte/editor/resumen.js L27–81](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/resumen.js#L27-L81), [web/workflow.js L43–47](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/workflow.js#L43-L47).
+
+## API del editor web
+
+Las rutas son relativas a `/api/`. Se comprueban origen de destino, Access y titular. `live` exige GET desde el mismo origen y actualización a WebSocket. Un POST requiere además Origin coincidente y tipo exacto `application/json`. El fallo de acceso da 403, los otros métodos de API ordinaria dan 405.
+
+| Petición | Resultado o límite |
+| --- | --- |
+| GET `setup` y `assistant` | `{setup:[]}` y `{}` respectivamente. |
+| GET `pages` y `okf` | Páginas con configuración, advertencias, rama y cabeza, o resumen de la vista previa. |
+| GET `history` y `version` | ID válido o 400. Hasta 100 commits de main y los 50 cambios más recientes de contenido existente en la ruta. Una revisión anterior a esa ventana o sin el archivo da 404 aunque la versión siga en Git. |
+| GET `project-changes` | Usa el commit indicado o, para una semana, la referencia previa a siete días o la más antigua disponible. Si no encuentra base da 409. |
+| GET `contributions` | Salvo `latest` exige cabeza vigente o 409. Entrega catálogo y comparación, ficha actual o actividad con límite 10 por ficha y 30 general. Ficha ausente da 404. |
+| POST `save`, `comparison`, `work`, `decision`, `okf` | Guardado, comparación, procedimiento, decisión o mantenimiento. Solo `save` reabre una vez tras `STALE_BASE` del commit, relee y comprueba la revisión de la nota. Otro conflicto de base se informa con 409. |
+
+Una ruta ordinaria GET desconocida da 404 y una operación POST local no disponible da 400. Un tamaño declarado superior a 1 048 576 bytes o adjuntos en el cuerpo da 413. El almacén admite blobs leídos de hasta 2 000 000 bytes. `light` limita el texto guardado a 262 144 bytes UTF-8, sin NUL ni patrones de binario. También se verifica en Markdown distinto de los índices al publicar. Los errores ajenos a los 4xx y al conflicto reconocido se presentan como 500.
+
+Fuentes en [Pioneros · soporte/editor/worker.mjs L11–108](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/worker.mjs#L11-L108), [Pioneros · soporte/editor/storage.mjs L7–39](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/storage.mjs#L7-L39), [Pioneros · soporte/editor/storage.mjs L48–64](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/storage.mjs#L48-L64), [Pioneros · soporte/editor/storage.mjs L85–100](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/storage.mjs#L85-L100).
+
+## Comprobación de una edición abierta
+
+El control ejecuta `resumen.js` sobre una página de laboratorio con un canal y un documento en memoria. Recibe un aviso con cambios sin guardar, comprueba que tampoco se consulta al guardar, libera la edición y exige una sola lectura de esa revisión. Cambia de página durante otra lectura y verifica que se posponga el refresco. La aceptación de un socket y la caducidad en Access son pruebas externas.
+
+Fuentes en [Pioneros · soporte/editor/resumen.js L84–151](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/resumen.js#L84-L151).

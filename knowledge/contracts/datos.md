@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'datos']
 task: folio_datos
 intent: 'Seguir la identidad de una fila, el valor calculado, el filtro de la vista y el efecto de una regla.'
 target: knowledge/architecture/datos.md
-signature: 'decodeDatabase → visibleRows → summarize · taskGraph → saveTask → encodeDatabase'
+signature: 'decodeDatabase(value) → base | null · visibleRows({schema,rows},read) → filas · summarize(rows,group,op,measure,read) → grupos · taskGraph(rows,done) → grafo · saveTask(db,draft) → {record,applied} · encodeDatabase({schema,rows}) → texto'
 test_command: 'python -m unittest knowledge/checks/test_datos.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_datos.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_datos.py
-tests_sha256: '051087d3152ea09281d36027861182a5de6cc12a751e08e1e7a25bc1d517fb1a'
+tests_sha256: 'c1ef2aaed0c690bb25ecf290439d8ef555e7f3a4986a15a1e045b6367058e00f'
 touch_only: ['knowledge/architecture/datos.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,17 +26,19 @@ Seguir la identidad de una fila, el valor calculado, el filtro de la vista y el 
 
 ## Interface
 
-decodeDatabase → visibleRows → summarize · taskGraph → saveTask → encodeDatabase
+decodeDatabase(value) → base | null · visibleRows({schema,rows},read) → filas · summarize(rows,group,op,measure,read) → grupos · taskGraph(rows,done) → grafo · saveTask(db,draft) → {record,applied} · encodeDatabase({schema,rows}) → texto
 
 ## Invariants
 
 El esquema ocupa la primera línea del bloque y cada fila otra. Los campos calculados se derivan del catálogo actual. Una nueva finalización bloqueada se rechaza antes de sustituir las filas. Las reglas se evalúan durante el guardado.
 
+El decodificador devuelve `null` al rechazar una entrada. Un destino que no se puede resolver durante un cálculo produce un objeto `Error` en la lectura. El filtro y la ordenación tratan el error como vacío. `saveTask` prepara todos los cambios en memoria y solo sustituye filas tras validar el grafo entero. El plan de una consulta temporal conserva el esquema persistido.
+
 ## Examples
 
 - Dos filas con el mismo título se distinguen por ID.
 - Una medida inválida se separa del promedio. Una fila sin medida sí cuenta para el recuento.
-- Al quitar el último bloqueo se puede ejecutar una regla ready.
+- Completar la última tarea pendiente puede disparar `ready` si sigue vinculada. Quitar todos los requisitos deja `requires.size` en cero y omite esa regla.
 
 ## Do / Don't
 
@@ -49,6 +51,8 @@ Antes de editar una vista temporal, vuelve a identificar la base y la fila. Dist
 - `test_database_and_math` — Ejecuta las pruebas nativas de esquema, tipos, relaciones y errores de cálculo.
 - `test_rule_edges` — Prueba ciclos, desbloqueo y la prohibición de saltar requisitos mediante una regla.
 - `test_views` — Exige las siete vistas y distingue recuento, error y valor finito.
+- `test_disparadores` — Quitar la última dependencia y cambiar de estado por regla no encadena disparadores nuevos.
+- `test_base_heredada_y_vista` — Carga un esquema heredado, resuelve una relación ausente y compara la vista filtrada con sus medidas e intervalos.
 
 ## Constraints
 

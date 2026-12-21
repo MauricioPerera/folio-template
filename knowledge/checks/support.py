@@ -102,15 +102,16 @@ def course_node(program, *files):
             dest = Path(folder) / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(read('+soporte/' + name).encode('utf-8'))
-        for name in ['okf.js', 'vendor/yaml/yaml.js', 'vendor/marked/marked.js']:
-            dest = Path(folder) / 'eventos' / '.official' / 'core' / 'web' / name
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            dest.write_bytes(cloud()['core/web/' + name])
+        for name, body in cloud().items():
+            if (name.startswith('core/web/') and name.endswith('.js')) or name in ('src/git.mjs', 'src/common.mjs'):
+                dest = Path(folder) / 'eventos' / '.official' / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(body)
         return node(program, folder)
 
 
 def native(file, count, pattern=None):
-    """Re-run upstream checks. Missing, skipped or skipped-by-filter cases are not a pass."""
+    """Run the nonvisual path. TAP counts cannot prove browser execution. See integral.py."""
     args = ['node', '--test', '--test-reporter=tap']
     if pattern:
         args.append('--test-name-pattern=' + pattern)

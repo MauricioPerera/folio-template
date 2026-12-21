@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'editor']
 task: folio_editor
 intent: 'Distinguir el borrador en pantalla, la revisión del archivo y el alcance de cada solicitud local.'
 target: knowledge/architecture/editor.md
-signature: 'changed → flush → POST /api/save → save({id, text, rev, asset, assisted}) → page(id, text)'
+signature: 'changed(event) → edición local. flush() → guardado asíncrono. POST /api/save recibe id, text, rev, asset y assisted opcionales estos dos últimos. save({id,text,rev,asset,assisted}) → {id,text,rev} o error.'
 test_command: 'python -m unittest knowledge/checks/test_editor.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_editor.py']
@@ -26,7 +26,7 @@ Distinguir el borrador en pantalla, la revisión del archivo y el alcance de cad
 
 ## Interface
 
-changed → flush → POST /api/save → save({id, text, rev, asset, assisted}) → page(id, text)
+changed(event) → edición local. flush() → guardado asíncrono. POST /api/save recibe id, text, rev, asset y assisted opcionales estos dos últimos. save({id,text,rev,asset,assisted}) → {id,text,rev} o error.
 
 ## Invariants
 
@@ -49,6 +49,8 @@ Distingue la huella del texto de la cabeza de Git. Relee antes de conciliar una 
 - `test_setup_and_origin` — Diferencia los remotos de la plantilla, incluidas variantes SSH.
 - `test_save_end_to_end` — Ejecuta el guardado, historial, conflicto y recuperación en la prueba HTTP original.
 - `test_single_writer_and_limits` — Revisa la temporización, el envío en serie y los límites de la solicitud.
+
+**Evidencia complementaria en [validación integral](../validacion.md), folio.** El caso rápido puede volver tras las solicitudes HTTP. Para acreditar edición visual se exigen los puntos de recarga de Chromium. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
 
 ## Constraints
 

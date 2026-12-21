@@ -25,3 +25,9 @@ La [tabla de interfaces](../data_models/interfaces.md) separa las rutas locales,
 El control comprueba archivos de desarrollo y fuentes distribuidas. Las conclusiones sobre el comportamiento se limitan a las condiciones documentadas. La recepción real de un webhook, la identidad de una cuenta y el resultado de una acción de Dot requieren comprobación operativa en el destino correspondiente. Consulta [los controles de integridad](./inventario.md).
 
 [Contrato y pruebas](../contracts/trazabilidad.md) · [Mapa de Folio](../index.md)
+
+## Tres comparaciones y dos tipos de cita
+
+`test_base` compara la revisión de producto con HEAD, el índice preparado para commit (`git diff --cached`) y el árbol de trabajo. Se desactivan la detección de renombres y los filtros externos de diferencias. Por eso restaurar únicamente el archivo en disco no oculta la modificación preparada. El perímetro es el contenido versionado. Se permiten `knowledge/`, la guía de desarrollo en AGENTS y el flujo de KDD. La parte del cuaderno de AGENTS se contrasta por separado y el inventario comprueba la huella del flujo en disco.
+
+`test_citas` verifica los enlaces Markdown en línea. Una cita de código con intervalo debe concordar con archivo, revisión y límites. Un enlace externo sin intervalo se admite únicamente en las revisiones completas fijadas de Folio, KDD y Pioneros, el índice fijado de Ladybird o la página y el ZIP oficiales de la distribución. Un enlace a main con texto libre falla independientemente del sello de la ficha. La prueba de intervalos comprueba posiciones. Para evaluar si el texto aún explica esas líneas hace falta revisar su contenido.

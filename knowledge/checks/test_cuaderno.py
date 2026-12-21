@@ -30,3 +30,19 @@ assert.equal(parseNote(recordChange('---\ntype: Nota\n---\nNueva','a',p,true,at)
                 'finally{release()}', 'function commitChanges(', 'if(expected&&', 'dirty.some(',
                 'if(!pending.size) return 0', 'atomic(path,bytes', "scoped(['commit','--only'",
                 'if(!readBytes(path)?.equals(pending.get(path))) continue', 'if(onCommit)')
+
+    def test_atribucion_y_rutas(self):
+        """Las diferencias cosméticas no renuevan generated y las rutas permanecen locales."""
+        node(r"""
+        import {parseNote,patchNote,recordChange,newConcept,resolveLink,validId} from './web/okf.js'
+        const prev=parseNote(newConcept('Una',{},['un texto'],{generated:{by:'human:prueba',at:'2026-02-01T00:00:00Z'}}))
+        const whitespace=patchNote(prev,{status:'draft'},'# Una\n\nun    texto \n')
+        const at='2026-02-04T00:00:00Z'
+        const next=s=>parseNote(recordChange(s,'nota',prev,false,at))
+        assert.deepEqual(next(whitespace).data.generated,prev.data.generated)
+        assert.deepEqual(next(whitespace+'nueva línea').data.generated,{by:'human:local',at})
+        for (const bad of ['x/Com¹.txt','lpt2','a.','x/ b','archivo ','x/'.repeat(10)+'a'.repeat(100)+'/'+'b'.repeat(80)]) assert.equal(validId(bad),false,bad)
+        assert.equal(resolveLink('a/b','#local'),'a/b')
+        assert.equal(resolveLink('a/b','/otro.md?q=1'),'otro')
+        for (const s of ['../../x.md','a%2fb.md','//example.invalid/x','%ZZ']) assert.equal(resolveLink('a/b',s),null,s)
+        """)

@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_comparaciones.py
-tests_sha256: '98e12ccb20ee44aa554e6588b6b3d1d468788e7455cc7c451b64d5f8e2e25886'
+tests_sha256: '3ef4d2901640cba4056d595a2250678ac1e874d25c9d058af186028fe8f643c5'
 touch_only: ['knowledge/architecture/comparaciones.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -32,6 +32,8 @@ assess(records, context, hash) → groups y summary. readComparison(project, pol
 
 El criterio se fija por proyecto, entidad, tipo de origen y campo. Un grupo conserva la decisión solo mientras coinciden la huella y todas las pruebas id y rev. Una propuesta requiere además la misma decisión previa.
 
+Solo una decisión humana modifica la política de un grupo. Un proceso puede sugerir sobre un grupo pendiente. Una repetición idéntica por el mismo autor puede resolverse sin escribir antes de volver a comparar la base con HEAD. La primera muestra no agota la evidencia cuando hay continuación.
+
 ## Examples
 
 - Dos compras clasificadas como eventos con claves diferentes se evalúan por separado.
@@ -48,6 +50,7 @@ Verifica primero la configuración. Separa propuesta y decisión confirmada. El 
 - `test_criterio` — Distingue discrepancia, vigencia y eventos independientes sobre los mismos datos.
 - `test_huella` — Prueba la estabilidad ante reordenación y la sensibilidad a una nueva revisión.
 - `test_decisiones` — Ejecuta las seis pruebas originales con decisiones, paginación y Git local.
+- `test_muestra_mixta` — Comprueba 46 observaciones con 23 valores distintos, mezcla de tipos y una elección fuera de la primera muestra.
 
 ## Constraints
 

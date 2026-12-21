@@ -28,3 +28,49 @@ class Actualizaciones(unittest.TestCase):
     def test_recuperacion(self):
         """Reproduce ocho cortes en dos componentes y tres controles de recuperación del original."""
         native('recovery', 11)
+
+    def test_volver_con_cambios(self):
+        """Contrasta el estado sin recibo y la vuelta con trabajo posterior en dos archivos."""
+        node(r"""
+        import {hash} from './scripts/release.mjs'
+        import {planRecovery,planUndo,planUpdate,installPlan} from './scripts/update-engine.mjs'
+        import {execFileSync} from 'node:child_process'
+        import {tmpdir} from 'node:os'
+        import {mkdtempSync,rmSync,mkdirSync,writeFileSync} from 'node:fs'
+        import {join} from 'node:path'
+        const tmp=mkdtempSync(join(tmpdir(),'folio-recibo-'))
+        try {
+          process.env.FOLIO_UPDATE_HOME=join(tmp,'history')
+          const dir=join(tmp,'editor')
+          mkdirSync(join(dir,'notes'),{recursive:true})
+          const git=(...args)=>execFileSync('git',args,{cwd:dir,windowsHide:true,stdio:'pipe'})
+          const put=(path,value)=>writeFileSync(join(dir,path),value)
+          const pkg=version=>JSON.stringify({name:'folio-local',type:'module',version})+'\n'
+          const before={'package.json':pkg('0.9.0'),'server.js':'const old=1\n'}
+          const after={'package.json':pkg('0.10.0'),'server.js':'const next=1\n'}
+          const hashes=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,hash(v)]))
+          const release={format:1,component:'editor',version:'0.10.0',files:hashes(after),
+            compatibility:{notes:1,extensions:1,migrations:[]},bases:{'0.9.0':hashes(before)}}
+          const payload=new Map(Object.entries(after).map(([k,v])=>[k,Buffer.from(v)]))
+          git('init','-qb','main')
+          git('config','user.name','Folio Prueba')
+          git('config','user.email','folio@example.invalid')
+          git('config','core.autocrlf','false')
+          for(const [path,data] of Object.entries(before))put(path,data)
+          put('notes/a.md','# Uno\n')
+          git('add','.')
+          git('commit','-qm','Inicial')
+          assert.deepEqual(planRecovery(dir),{action:'recover',status:'current',mode:'none',component:'editor',
+            changes:[],preserve:[],blocked:[]})
+          assert.throws(()=>planUndo(dir),/NO_UNDO/)
+          const result=installPlan(dir,planUpdate(dir,release),release,payload)
+          assert.equal(result.status,'applied')
+          assert.equal(result.files,2)
+          assert.equal(planUndo(dir).status,'ready')
+          put('notes/a.md','# Dos\n')
+          assert.ok(planUndo(dir).blocked.some(x=>x.reason==='GIT_STATE'))
+          put('server.js','const another=2\n')
+          git('commit','-qam','Otra versión')
+          assert.deepEqual(planUndo(dir).blocked,[{path:'server.js',reason:'CONFLICT'}])
+        } finally {rmSync(tmp,{recursive:true,force:true,maxRetries:3})}
+        """)

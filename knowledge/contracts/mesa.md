@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'mesa']
 task: folio_mesa
 intent: 'Ubicar las ampliaciones web de la clase 05, la escritura de páginas y los cálculos visibles para la persona.'
 target: knowledge/architecture/mesa.md
-signature: 'perform(env, ...) → página o commit. expense(body, args) → duplicate o row y body. FolioLive.fetch(request) → canal o publicación.'
+signature: 'perform(env, name, a) → Promise de listado, lectura, coincidencia o escritura según la operación. callPage(env, p) → Promise de contenido MCP. expense(body, args) → duplicate o row y body. FolioLive.fetch(request) → respuesta asíncrona.'
 test_command: 'python -m unittest knowledge/checks/test_mesa.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_mesa.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_mesa.py
-tests_sha256: '46ff3b915a0fe5a2bde2eae781e59de6d08c6f6bd7a98ee25ac683c88917b383'
+tests_sha256: '057b4b13e902c7dcb2769aad442d0159f61aebd9317e629337f54bd1e61903f3'
 touch_only: ['knowledge/architecture/mesa.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,11 +26,13 @@ Ubicar las ampliaciones web de la clase 05, la escritura de páginas y los cálc
 
 ## Interface
 
-perform(env, ...) → página o commit. expense(body, args) → duplicate o row y body. FolioLive.fetch(request) → canal o publicación.
+perform(env, name, a) → Promise de listado, lectura, coincidencia o escritura según la operación. callPage(env, p) → Promise de contenido MCP. expense(body, args) → duplicate o row y body. FolioLive.fetch(request) → respuesta asíncrona.
 
 ## Invariants
 
 El conector comprueba la base y vuelve a leer el commit escrito. Una fila incierta exige revisión. Los totales separan monedas. La vista aplaza el refresco mientras haya edición en curso.
+
+Listar no prueba que se pueda abrir o modificar una nota. El resultado de escritura se acepta tras la relectura. La respuesta de posible duplicado no incluye un commit nuevo. La [matriz del editor](../architecture/mesa.md) distingue las rutas web, los límites y la selección conservada al actualizar.
 
 ## Examples
 
@@ -48,6 +50,8 @@ Relaciona cada capacidad adicional con su módulo de Pioneros. Conserva la disti
 - `test_paginas` — La plantilla contiene los cinco destinos y la edición compara base, texto y commit.
 - `test_gastos` — Ejecuta el registro de gastos con la plantilla oficial del curso, revisión y duplicado.
 - `test_actualizacion` — Contrasta la publicación del hash y las condiciones que protegen ediciones locales.
+- `test_plantilla` — Contrasta listado, lectura y rechazo de edición de una plantilla con un árbol de laboratorio.
+- `test_aviso_ocupado` — Entrega un evento durante edición y guardado, comprueba reanudación, descarte de una respuesta tardía y cierre 4001 con DOM y socket locales.
 
 ## Constraints
 

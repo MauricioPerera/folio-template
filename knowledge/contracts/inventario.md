@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'inventario']
 task: folio_inventario
 intent: 'Verificar los contratos obligatorios antes del descubrimiento y cotejar los identificadores y huellas de los métodos ejecutados por KDD.'
 target: knowledge/architecture/inventario.md
-signature: 'python -B -m knowledge.checks.test_inventario --preflight all. python -B -m knowledge.checks.test_inventario --receipt RUTA.'
+signature: 'python -B -m knowledge.checks.test_inventario con --preflight projects, --preflight all o --receipt RUTA.'
 test_command: 'python -m unittest knowledge/checks/test_inventario.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_inventario.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_inventario.py
-tests_sha256: 'e5f239346400156b560908b547c2a6b083eda46e16c41e801391fbdb7ba87114'
+tests_sha256: '9418de698db4d9e0d1dc4d79d864b49d0e2978b70b489875f3a7052af265341d'
 touch_only: ['knowledge/architecture/inventario.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,11 +26,11 @@ Verificar los contratos obligatorios antes del descubrimiento y cotejar los iden
 
 ## Interface
 
-python -B -m knowledge.checks.test_inventario --preflight all. python -B -m knowledge.checks.test_inventario --receipt RUTA.
+python -B -m knowledge.checks.test_inventario con --preflight projects, --preflight all o --receipt RUTA.
 
 ## Invariants
 
-El inventario declara 22 obligaciones y 70 casos concretos. No se admite un contrato ausente, una prueba omitida o repetida, una ruta intercambiada ni una huella de método distinta del comprobante. Los cambios intencionados se revisan junto a la fuente.
+El inventario declara 22 obligaciones y 90 casos concretos. No se admite un contrato ausente, una prueba omitida o repetida, una ruta intercambiada ni una huella de método distinta del comprobante. Los cambios intencionados se revisan junto a la fuente.
 
 ## Examples
 

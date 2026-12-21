@@ -22,3 +22,40 @@ El editor separa edición de tablas, código y medios. Mermaid y las variantes d
 Los casos originales ejercitan cambios de idioma en escritorio y móvil, rotación y persistencia. [test/i18n.test.js L94–178](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/test/i18n.test.js#L94-L178) · [test/mobile.test.js L10](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/test/mobile.test.js#L10)
 
 [Contrato y pruebas](../contracts/bloques.md) · [Mapa de Folio](../index.md)
+
+## Rechazo atómico de un lote
+
+`test_exchange` ejecuta ambas pruebas de transferencia. El caso de servidor envía juntas una página nueva y otra con ID ya ocupado. Exige 409 y vuelve a pedir las páginas. Solo debe quedar la inicial, incluso si el conflicto aparecía después de la creación propuesta. El recorrido visual de exportación requiere el laboratorio integral.
+
+Fuentes en [test/transfer.test.js L17–40](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/test/transfer.test.js#L17-L40), [server.js L187–211](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L187-L211).
+
+## Posiciones y equivalencia del Markdown
+
+`parseBlocks(lines,starts)` devuelve bloques. Si se proporciona el arreglo `starts` añade el índice de línea de cada bloque, empezando en cero. Una cerca de tres líneas seguida de una tabla produce `[0,3]`. Un hilo válido asociado al bloque anterior no crea otra posición. Un comentario malformado se conserva. Las posiciones son del texto de entrada y permiten aplicar ediciones parciales sin recalcular offsets desde el texto normalizado.
+
+La salida representa la misma casilla marcada tanto si se escribió X como x, y usa x minúscula. En código cercado conserva el carácter y el lenguaje. Usa al menos tres signos y uno más que la mayor secuencia interna de ese carácter. Una cerca de cinco virgulillas sin secuencias internas se reduce a tres. Las tablas se vuelven a codificar con la sintaxis del escritor y separadores de tres guiones. Comprobar contenido y estructura tras analizar de nuevo.
+
+Fuentes en [web/blocks.js L4–9](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/blocks.js#L4-L9), [web/blocks.js L19–39](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/blocks.js#L19-L39), [web/blocks.js L41–92](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/blocks.js#L41-L92), [web/assistant.js L249–278](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/assistant.js#L249-L278), [test/blocks.test.js L5–25](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/test/blocks.test.js#L5-L25).
+
+## Cómo se prepara un lote
+
+| Entrada | Transformación previa al POST |
+| --- | --- |
+| Markdown OKF | Conserva el concepto y omite rutas reservadas. Si un original colisiona sin distinguir mayúsculas con una ruta ocupada, se propone `importacion-` seguido de ocho caracteres de UUID y barra para todo el conjunto OKF. Las rutas inválidas o repetidas pueden tomar ID nuevo con advertencia. |
+| Clásico y otros Markdown | Reconoce títulos, normaliza enlaces y conserva como texto las propiedades YAML no interpretadas cuando corresponda. Si el destino usa OKF puede generar conceptos. |
+| CSV y TSV | Reconoce separador, comillas y saltos. La primera fila sirve de encabezado. No se deben inferir tipos a partir de ceros iniciales. |
+| HTML | Convierte el artículo o documento a Markdown sin scripts ni diseño original. Una exportación Offidia incrustada usa su conversor. |
+| Offidia | Convierte páginas activas. Bases como texto y filas también como páginas. Advierte si faltan archivos o se simplifica un bloque. No transfiere historial, reglas, comentarios ni ajustes. |
+| ZIP y archivos | Abre ZIP hasta dos niveles. Omite segmentos ocultos y `__MACOSX`. Rechaza ruta repetida, más de 600 entradas o más de 40 MiB según la contabilidad de extracción. |
+
+Se remapean padres, referencias a bases, propietarios de bloques compartidos y vínculos internos. Se retira `trash`. Al reescribir rutas OKF se conserva el sufijo de consulta o ancla. También se adaptan `resource`, `computation`, `superseded_by` y los recursos de `attester`, `executor` y `sources`. Una referencia local ausente o demasiado grande puede conservarse con advertencia sin agregar el adjunto. El lote preparado tiene como máximo 250 páginas más archivos deduplicados. Si una ruta sigue ocupada al recibir el lote, el servidor lo rechaza sin aplicar el resto.
+
+Fuentes en [web/formats.js L89–164](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/formats.js#L89-L164), [web/formats.js L175–257](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/formats.js#L175-L257), [web/formats.js L279–340](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/formats.js#L279-L340), [server.js L187–211](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L187-L211).
+
+## Elegir qué compartir
+
+CSV usa los campos y todas las filas de la base, con valores calculados y mensajes de error. Un filtro que deja visible solo Norte no excluye Sur del archivo. Los campos van entre comillas, las comillas internas se duplican y se usan BOM y finales CRLF. HTML y PDF son representaciones estáticas. El ZIP de contenido reúne páginas activas y adjuntos referenciados sin papelera ni historial. La lectura de un adjunto ausente puede interrumpir la exportación. Para recuperar la historia confirmada de la rama corresponde el bundle.
+
+Fuentes en [web/formats.js L32–43](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/formats.js#L32-L43), [web/transfer.js L27–104](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/transfer.js#L27-L104), [web/transfer.js L178–207](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/transfer.js#L178-L207), [web/database.js L115–127](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/database.js#L115-L127), [web/app.js L359–370](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/app.js#L359-L370).
+
+El recorrido integral `knowledge/checks/recorrido.mjs` ([ejecución](../validacion.md#comprobación-integral-con-navegador-y-git)) intenta importar dos notas con un destino nuevo y otro ocupado. Comprueba el rechazo 409, la cabeza idéntica y la ausencia de archivos nuevos o modificados.

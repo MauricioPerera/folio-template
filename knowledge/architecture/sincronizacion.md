@@ -26,3 +26,34 @@ Las decisiones por ruta se preparan en un índice temporal. Una historia diverge
 `backup` rechaza un clon superficial o una cabeza sin rama. Empaqueta `HEAD` y la referencia de la rama activa en un directorio temporal, verifica el bundle y lo transmite como `folio.bundle` sin caché. Elimina los temporales al cerrar. El alcance es la historia alcanzable desde esas referencias. Las ediciones sin confirmar, otras ramas independientes y credenciales de servicios quedan fuera. Verifica la copia en una carpeta aislada antes de usarla sobre un cuaderno. Véanse [server.js L224–244](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L224-L244) y [actualizaciones](./actualizaciones.md).
 
 [Contrato y pruebas](../contracts/sincronizacion.md) · [Mapa de Folio](../index.md)
+
+## Demostrar la restauración
+
+Antes de transmitir `/api/backup` exige rama activa e historial completo. En dos clones temporales el control de servidor pide la descarga y exige 409 ante historial superficial o HEAD separado. `test_respaldo` comprueba el orden en el código. La comprobación positiva pertenece al caso de transferencia del [laboratorio integral](../validacion.md). Descarga el bundle desde el editor, lo clona aparte y coteja rama main, cabeza, dos commits y contenido de la nota. `otra.txt` debe seguir preparado en el origen y quedar fuera del clon.
+
+Fuentes en [test/transfer.test.js L96–112](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/test/transfer.test.js#L96-L112), [server.js L224–244](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L224-L244).
+
+## El índice después de integrar
+
+El servidor activa `syncing`, toma el bloqueo del cuaderno para `sync` y lo libera incluso si la operación falla. Cuando recibe `applied:true` ya están integradas las notas. Llama entonces a `refreshManaged()`, que devuelve cero si falta el índice raíz o no es gestionado en el árbol de trabajo o en la instantánea. La nueva transacción puede producir otro commit. El campo `indexed` indica la cantidad escrita, incluido cero.
+
+Si la regeneración lanza una excepción, el servidor conserva `applied:true`, marca `indexWarning:true` y libera `syncing` al salir. La interfaz pide revisar en Mapa y revisión y ofrece abrir el cuaderno. Si no hay aviso recarga directamente. Al contrastar las dos cabezas hay que contar el posible commit local de índices.
+
+Fuentes en [server.js L351–362](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L351-L362), [notebook.js L309–313](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/notebook.js#L309-L313), [web/sync-ui.js L79–85](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/sync-ui.js#L79-L85).
+
+## Comandos Git del adaptador de Cloudflare
+
+`npm run remoto -- <operación>` trabaja en `cuaderno` con `main`. Tras crear, las demás operaciones validan el repositorio de Artifacts, su rama predeterminada y la URL HTTPS exacta de la cuenta, el espacio y el nombre configurados. La autenticación para Git es temporal, específica del remoto y dura 120 segundos.
+
+| Operación | Precondición | Efecto |
+| --- | --- | --- |
+| `crear` | Espacio sin repositorios | Crea el remoto vacío con rama predeterminada main y termina. |
+| `iniciar` | Sin copia local ni envíos, bundle de la huella esperada | Clona la semilla elegida por argumento, variable o ruta fija. Comprueba commit y árbol, pide escritura y verifica de nuevo la ausencia de referencias antes de publicar. |
+| `clonar` | Sin copia local | Pide lectura y clona main. Ambas altas locales desactivan la conversión automática de fines de línea. |
+| `estado` | Copia y rama válidas, admite cambios locales | Pide lectura y obtiene origin/main incluso si solo se quiere comparar. Muestra ambas cabezas y tolera que difieran. |
+| `bajar` | Copia limpia | Obtiene el remoto con lectura y solo integra por avance directo. |
+| `subir` | Copia limpia | Obtiene con permiso de escritura y exige que origin/main sea antecesor de HEAD antes de publicar main. |
+
+En una copia existente comprueba el directorio, `.git`, ambas direcciones de origin y la rama. Con historias divergentes fallan tanto el avance directo como la comprobación de ascendencia. No se combinan automáticamente esas historias. Salvo `crear` se comprueba el repositorio con `fsck --strict`. Salvo `crear` y `estado` se sincroniza la copia del lector y se exige igualdad final. En el modo propio del editor `--conectar` comprueba ambas URL y main y concede a sus procesos Git escritura durante 1.800 segundos.
+
+Fuentes en [ZIP · scripts/remote.mjs L8–18](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · scripts/remote.mjs L24–80](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · scripts/editor.mjs L11–28](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).

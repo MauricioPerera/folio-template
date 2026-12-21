@@ -94,3 +94,17 @@ Una restauración de la rama Git permite recuperar las versiones incluidas en es
 Esquemas en [ZIP · schema.sql L1–42](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/suggestions.mjs L3–19](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [Pioneros · soporte/eventos/schema.sql L1–5](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/schema.sql#L1-L5), [Pioneros · soporte/contexto/contexto.sql L1–12](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/contexto/contexto.sql#L1-L12) y [Pioneros · soporte/textos/schema.sql L1–7](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/textos/schema.sql#L1-L7).
 
 [Interfaces](./interfaces.md) · [Mapa KDD](../index.md)
+
+El ID opcional de la base admite de 1 a 64 minúsculas ASCII, cifras o guiones. `layout`, si aparece, es un objeto de cadenas. Un campo empieza con letra minúscula y continúa con letras, cifras o guiones. Se excluyen `id` y las propiedades propias de Object.prototype. La selección `status` y el campo `group` deben existir y ser de selección. Sus opciones son únicas y no vacías. Cada fila tiene un ID de cadena no vacía, título textual y un estado permitido. Una relación guarda IDs de filas distintos y su campo declara un destino página/base. Los valores derivados no se escriben como celdas de entrada. [Carga y resolución](../architecture/datos.md).
+
+La [copia de extensiones](../architecture/actualizaciones.md) conserva por tabla `name`, `schema`, `rows` y la definición opcional `link`. Cada fila sigue el orden de columnas del esquema. El cotejo bidireccional con el cuaderno depende de `link`.
+
+La [configuración del proyecto](../architecture/proyectos.md) reúne `owner, goal, unit, anchor, metric, current, target, notes, tasks` en `x-folio.project`. El ancla contiene base y fila. La métrica añade campo. Cada base elegida declara ruta, fecha o cadena vacía y bandera para todas las filas. La bandeja de seguimiento se identifica con `inbox`.
+
+La [identidad del evento de aporte](../architecture/mcp.md) depende de commit e ID de ficha. La revisión del archivo puede cambiar sin transición semántica. La posición cuenta eventos elegibles después de aplicar las condiciones de cada lectura.
+
+Para [la proyección remota](../architecture/nube.md) la clave de D1 combina alcance y huella de ruta más objeto. El contenido anterior puede persistir tras retirada. La pertenencia al árbol y el estado de la ficha se comprueban por separado.
+
+## Formularios del lector
+
+En `reader_forms`, `ticket` es la huella de la prueba del navegador y `scope` la autorización de edición o su derivación para resolver. `expires` cuenta segundos desde la época. `target`, `base` y `rev` identifican objeto y versiones. `seed` y `observed` pueden heredarse. `created` fija la fecha de cada emisión. `digest` está vacío al capturar y contiene la huella de la propuesta al confirmar. `planned` parte de NULL y admite una única identidad de commit por ticket. El texto revisado viaja en el formulario. Véase [la secuencia de guardado](../architecture/lector.md#confirmar-un-borrador-y-recuperar-la-respuesta).

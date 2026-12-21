@@ -30,7 +30,7 @@ templateFiles() → Map de rutas y bytes. editorFiles → lista gestionada. seed
 
 ## Invariants
 
-El empaquetado usa una lista explícita y lee objetos de una revisión limpia. Regenera las notas iniciales a partir de los ejemplos. El editor omite el contenido del cuaderno. El paquete de Cloudflare incluye una semilla pública fija.
+El generador de plantilla exige limpias las rutas seleccionadas y lee sus objetos de Git. Regenera las notas iniciales desde los ejemplos. La actualización del editor omite el cuaderno. El empaquetador de Cloudflare lee su propia lista desde disco, comprueba los datos y la configuración y agrega una semilla pública fija.
 
 ## Examples
 

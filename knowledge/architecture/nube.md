@@ -29,8 +29,66 @@ Fuentes en [ZIP · schema.sql L1–42](https://github.com/MauricioPerera/folio-t
 
 ## Dos escritores
 
-El aporte del agente se construye como inserción. Solo la vía humana puede reemplazar el objeto exacto que revisó. El segundo escritor debe actualizar su vista si su base cambió. La escritura construye blobs y árboles, conserva los objetos que siguen iguales y publica una sola referencia mediante Git. Comprueba el valor anunciado y entrega base y destino juntos. Si la confirmación no es concluyente vuelve a leer la cabeza. Un rechazo de base, un error de publicación y una repetición idéntica tienen significados distintos. La credencial efímera para escribir se solicita por 60 segundos y se intenta revocar al terminar.
+El aporte del agente se construye como inserción. Solo la vía humana puede reemplazar el objeto exacto que revisó. El segundo escritor debe actualizar su vista si su base cambió. La escritura construye blobs y árboles, conserva los objetos que siguen iguales y publica una sola referencia mediante Git. Comprueba el valor anunciado y entrega base y destino juntos. Solo vuelve a leer la cabeza si ya recibió un informe interpretable al que falta alguna confirmación esperada. Un rechazo de base, un error de publicación y una repetición idéntica tienen significados distintos. La credencial efímera para escribir se solicita por 60 segundos y se intenta revocar al terminar.
 
 Véanse [ZIP · src/git.mjs L53–100](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/git.mjs L117–154](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/indexes.mjs L5–44](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0) y [reintentos](./aportes.md).
 
 [Contrato y pruebas](../contracts/nube.md) · [Mapa de Folio](../index.md)
+
+## Pruebas de publicación y capacidad
+
+El control rápido recorre los límites del árbol, archivos y reconstrucción del índice. El [laboratorio integral](../validacion.md) somete la misma base a dos clientes del SDK. Uno escribe. El otro observa `STALE_BASE`, relee y concilia su propio aporte. Se comprueban dos commits, dos fichas y consistencia del repositorio. La importación de doce fichas requiere más de un lote de hidratación. El caso valida `INDEX_BUSY`, la continuación y la conservación de índices manuales. La prueba de paginación adicional hace cinco commits sin aportes y uno con aporte. El cursor de la primera página vacía lleva al cambio.
+
+Fuentes en [ZIP · src/catalog.mjs L32–101](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/worker.test.mjs L25–77](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/git.mjs L117–149](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+## Cuándo se contrasta la rama después de publicar
+
+El anuncio debe incluir la base exacta de la rama y la capacidad `report-status`. La base distinta da `STALE_BASE`. La ausencia de esa capacidad da `GIT_ERROR`. En el envío se comunica base y commit previsto para actualizar una sola referencia. Con informe decodificado y ambos acuses, `unpack ok` y `ok refs/heads/main`, se devuelve el commit.
+
+| Situación posterior al envío | Resultado |
+| --- | --- |
+| Informe decodificado incompleto y main en el commit previsto | Se reconoce la escritura. |
+| Informe decodificado incompleto y main aún en la base | `GIT_ERROR`. |
+| Informe decodificado incompleto y otra cabeza, incluida la falta de cabeza | `STALE_BASE`. |
+| Transporte, estado HTTP, tipo de respuesta o decodificación fallidos antes de obtener el informe | Se puede salir sin esa relectura. El protocolo traduce un fallo Git a `stored:null`. |
+
+Una respuesta incierta requiere cotejar revisión y contenido antes de volver a proponer el mismo cambio. El intento de revocar el permiso efímero corre al salir incluso si hubo error.
+
+Fuentes en [ZIP · src/git.mjs L101–154](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/protocol.mjs L65–72](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+El [contrato de eventos](./mcp.md) distingue el límite de historia, el tramo de cinco commits, la posición interna y la continuación de una página vacía.
+
+## Pertenencia y permanencia en la proyección
+
+El alcance es la huella de `v1`, nombre del repositorio e ID de proyecto separados por saltos LF. Para cada entrada se calcula la clave de la huella sobre ID lógico, espacio y hash del blob. La clave primaria de `projection` es `(scope,oid)`, con `oid` igual a esa clave calculada. El valor `data` es JSON de la ficha breve o el texto `null`.
+
+En cada instantánea se recorre raíz, notes y fuentes. Una carpeta faltante aporta lista vacía. Una entrada de carpeta sin modo 40000 y tipo árbol da `NOT_AVAILABLE` si falla cualquiera de esas dos condiciones. Un árbol ausente o con identificador inválido da error Git. En fuentes solo cuentan blobs 100644 con nombre de aporte y 64 dígitos hexadecimales minúsculos. Los otros elementos pueden contar para el tope general de entradas. La capacidad de 512 se mide sobre archivos candidatos antes de interpretar el cuerpo.
+
+Se reutiliza la memoria de la llamada y se consulta D1 por alcance y claves vigentes. Un blob ausente falla. Un cuerpo demasiado grande o que no se reconoce puede quedar representado por nulo. La inserción `INSERT OR IGNORE` se hace antes de avisar de más trabajo. `records` filtra nulos. Quitar el archivo lo excluye de la instantánea aunque D1 aún conserve el objeto. Retirar la ficha puede dejar versión retirada y objetos anteriores en la proyección y la historia. Vaciar la proyección es mantenimiento opcional del índice derivado. No es parte de una retirada ni de una revisión corriente.
+
+Fuentes en [ZIP · src/catalog.mjs L32–102](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · schema.sql L20–26](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · docs/OPERACION.md L10](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · docs/OPERACION.md L57](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+## Índices gestionados y único cambio de rama
+
+`indexesFor` solo considera el índice raíz existente y gestionado. El índice de fuentes puede comenzar sin archivo si la carpeta está vacía. En una carpeta ya poblada y sin índice se conserva la situación. Un índice existente requiere modo 100644, blob disponible de hasta 256 KiB y marca con huella correcta del cuerpo. La raíz admite y conserva cabecera YAML y el índice de fuentes exige ausencia de esa cabecera. Si no se reconocen ambos índices se omiten los cambios de índice.
+
+El enlace a la carpeta se ubica en Carpetas y el del nuevo aporte en Notas. Se añade la sección ausente. Una línea sin destino interpretable, una decodificación fallida o un destino ya incluido evita reescribir esa sección. Los enlaces se ordenan por ruta decodificada, se escapa el título y se recalcula la marca del cuerpo.
+
+`buildCommit` exige ruta libre. El reemplazo humano exige la huella exacta del blob revisado en la instantánea y en la entrada regular actual y no admite actualización simultánea de índices. Una comparación solo escribe el archivo validado de criterios o de propuestas según el actor. Se rechazan nombres duplicados en un árbol, cambios de modo incompatibles, identificadores y entradas no permitidas. Los objetos inalterados mantienen su ID. Se crean los objetos necesarios y un commit con padre en la base. Se entrega `{base,commit,pack}` con paquete Git v2 sin deltas. La publicación compara la referencia anunciada, exige informe de estado y solicita una sola actualización de `refs/heads/main` con base y destino. El tratamiento de los acuses se describe en la misma ficha.
+
+Fuentes en [ZIP · src/indexes.mjs L5–44](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/git.mjs L6–99](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/git.mjs L117–149](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+## Qué demuestra cada laboratorio
+
+Las pruebas usan las fuentes y dependencias de la [guía de ejecución](../validacion.md). Para interpretar una diferencia hay que identificar qué capa intervino.
+
+| Entorno | Datos y transporte | Frontera de la comprobación |
+| --- | --- | --- |
+| MCP local | `test/mcp.test.js` crea un directorio temporal con Faro, otro proyecto, una ficha ajena y una nota privada ficticias e índices generados. Copia módulos del editor y el servidor, prepara Git en `main`, inicia `scripts/mcp.mjs` en un proceso por sesión y comprueba JSON-RPC por líneas, texto, contenido estructurado y errores. | Es el proceso local con Git real. Al cerrar acaba la entrada, espera salida limpia, cierra las sesiones y elimina solo el árbol temporal previsto. |
+| Adaptador | `test/lab.mjs` compila el Worker con esbuild en memoria o usa el candidato entregado. Miniflare local monta KV, D1 con `schema.sql` y Artifacts. El remoto Git debe ser HTTP de bucle local. Git usa identidad ficticia, configuración aislada y llamadas asíncronas. La salida del Worker se restringe al remoto de prueba. | Si se pide semilla y existe el bundle, se comprueba su SHA-256 y se clona la rama `main`. Si se omite o falta, se crea una historia mínima de Faro con índice. Se publica en el remoto efímero. Un ensayo con historia mínima no verifica la semilla completa. |
+| Cliente MCP del ZIP | El SDK comprueba el desafío 401, recurso, emisor y S256. Registra un retorno temporal de bucle local, comprueba el consentimiento pendiente, autoriza en D1 local, intercambia código y renueva. Comprueba las cinco, seis o siete herramientas según permisos y consume HTTP mediante `dispatchFetch`. | El SDK y el protocolo son los del paquete. La aprobación en D1 y la concesión opcional sustituyen al titular de una cuenta real. La identidad `demoReader` de Access se inyecta aparte cuando corresponde. |
+| Formularios y navegador | El cliente directo extrae ticket y contenido del HTML, publica y coteja estado, CSP, caché y redirección. El puente efímero del navegador acepta GET y POST bajo `/f/`, traduce origen y destino entre bucle local y el dominio reservado. Permite interrumpir una sesión o descartar una redirección ya emitida. | El navegador sigue los 303. La identidad y el transporte de Cloudflare son locales. El ensayo acredita la respuesta a la interrupción dentro del laboratorio. Quedan fuera DNS, una instalación remota de Access y la cuenta de un agente. |
+
+Al acabar se cierran clientes, servidor efímero y navegador de prueba, se libera Miniflare y se elimina el temporal. Si falla la semilla, coteja paquete y bundle. Si falla el transporte, verifica remoto local, procesos Git y puerto. Para una diferencia de interfaz, conserva el nombre TAP, el código HTTP y los puntos de ejecución del navegador. Un caso omitido no demuestra el recorrido.
+
+Fuentes en [test/mcp.test.js L20–91](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/test/mcp.test.js#L20-L91), [ZIP · test/lab.mjs L13–100](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/sdk.mjs L9–61](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/mobile.test.mjs L118–157](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/mobile-browser.test.mjs L25–78](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).

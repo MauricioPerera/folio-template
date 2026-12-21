@@ -19,16 +19,16 @@ El servidor HTTP de escritorio escucha en loopback y comprueba `Host` y `Origin`
 | GET `/api/assistant` | Sin argumentos | Modelo y origen si hay proveedor, sin clave |
 | GET `/api/okf` | Sin argumentos | Resumen de revisión de notas e índices |
 | GET `/api/pages` | Sin argumentos | Páginas, avisos, modo de índices, rama y cabeza |
-| GET `/api/contributions` | `project` y `head`, salvo lectura por `latest` | Fichas, entradas inválidas y comparación. `record` trae diez versiones, `activity` hasta treinta cambios, `cursor` continúa |
+| GET `/api/contributions` | `project` siempre, `head` salvo cuando se pide `latest` con el ID de ficha | Fichas, entradas inválidas y comparación. `record` trae diez versiones, `activity` hasta treinta cambios, `cursor` continúa |
 | GET `/api/project-changes` | `head` actual, `project`, `since`, `lang` | Diferencias del proyecto entre revisiones |
 | GET `/api/history` | `id` válido | Hasta 50 pares de commit e instante para la ruta |
 | GET `/api/version` | `id` y `commit` | Contenido de la ruta en la revisión solicitada |
-| POST `/api/save` | `id`, `text`, `rev`, opcionalmente `asset` y `assisted` | Página y revisión actualizadas. Sin cambio devuelve la misma página |
+| POST `/api/save` | `id`, `text`, `rev`, opcionalmente `asset` y `assisted` | Página y revisión actualizadas. 400 para entrada o adjunto inválidos, 413 por texto excesivo y 409 por conflicto. Si el texto coincide se omite el adjunto |
 | POST `/api/import` | `pages` y `assets` opcional | Lote de 1 a 250 elementos, al menos una página |
 | POST `/api/work` | `preview` o `save` para `project`, `procedure`, `run`, `contribution`, `correction` o `review` | Vista previa con clave, hora y cambios. Confirmación con revisión y clave vigentes |
 | POST `/api/decision` | `preview` o `save`, `id` y hasta 24 referencias | Construye y confirma una decisión con sus fuentes |
-| POST `/api/comparison` | `preview` o `save`, `rules` o `decision` | Criterios del proyecto o resolución humana |
-| POST `/api/okf` | `action` y `revision` del diagnóstico | Actualiza índices o migra páginas clásicas |
+| POST `/api/comparison` | `project,head,branch,kind,data,action` y `at,key` al confirmar. `kind` distingue `rules` y `decision` | Previa con `before,after` y clave. Guardado con `commit,head,branch,summary` |
+| POST `/api/okf` | `action` y `revision` del diagnóstico | `refresh` para índices o `migrate` para convertir e indexar. Base obsoleta o cambios en notas dan 409 |
 | POST `/api/assistant` | Solicitud preparada para el proveedor | Obtiene respuesta con el contexto seleccionado |
 | POST `/api/sync` | `status`, `compare`, `apply` o `push` y estado esperado | Consulta o actúa sobre la rama que se comparó |
 | POST `/api/backup` | Petición del editor | Descarga un bundle Git verificado de la rama |
@@ -60,16 +60,16 @@ La guía 05 comprueba catorce herramientas cuando están presentes las siete ofi
 
 | Herramienta añadida | Condición y efecto |
 | --- | --- |
-| `folio_pages_list` | Carpeta del cuaderno, devuelve base y destinos editables o carpetas |
+| `folio_pages_list` | Carpeta del cuaderno, devuelve base y candidatos por nombre y modo. Leer y editar requieren validación adicional |
 | `folio_page_read` | ID de página, texto, propiedades, título, base y URL privada |
-| `folio_page_create` | Base actual, ID nuevo, título y cuerpo, tabla opcional |
+| `folio_page_create` | Base actual, ID nuevo, título y cuerpo, tabla opcional con primera columna textual y estado adicional |
 | `folio_page_edit` | Base actual, ID y sustitución de una coincidencia única |
-| `folio_add_expense` | Base y campos del comprobante, devuelve recibo o posible duplicado |
+| `folio_add_expense` | Base y campos del comprobante, devuelve escritura con receipt o stored=false con possibleDuplicate y existing |
 | `folio_event_status` | Estado y caducidad del receptor, última entrega y detalle reciente autorizado |
 | `folio_renew_events` | Verificación y renovación del receptor existente |
-| `folio_read_text` | Lectura de un texto autorizado por ID, con revisión y cuerpo |
+| `folio_read_text` | Lectura de un texto autorizado por ID, con revisión y cuerpo. En contexto privado también se puede pedir `folio_search` con solo `q` igual al ID completo |
 | `folio_propose_text` | El puente envía base, aporte y texto para la ingesta privada |
-| `folio_media_receipts` | Solo el puente pide candidatos o comprueba huellas de candidatos admisibles |
+| `folio_media_receipts` | El puente con escritura y sin rol Dot envía `checks` vacío para descubrir candidatos o pares `key,sha` para cotejarlos. Respuesta v4 en orden de entrada |
 
 La compilación de la 06 restringe la vista del puente a `folio_contract`, `folio_propose_text`, `folio_read_text` y `folio_media_receipts`. El editor externo acepta la parte publicada de la API de páginas y restringe archivos. En `save`, ante cambio de base, puede recargar y repetir con revisión de la página. El canal `/api/live` transmite la revisión, mientras que el evento `folio.notebook.changed` alimenta a Dot.
 
@@ -90,3 +90,13 @@ Fuentes en [Pioneros · guias/05.txt L49–53](https://github.com/MauricioPerera
 Catálogos de errores en [web/contributions.js L41–63](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/contributions.js#L41-L63) y [ZIP · src/common.mjs L7–12](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
 
 [Mapa KDD](../index.md) · [Fuentes por contrato](./fuentes.md)
+
+En [decisiones](../architecture/evidencia.md), `preview` y `save` comparten destino, revisión, referencias y cuerpo. La clave incorpora cabeza, rama y escrituras previstas. Una referencia de fila usa `{id,rev,block,row}` y se transforma a procedencia por página al guardar.
+
+El [comparativo de proyectos](../architecture/proyectos.md) recibe la revisión de referencia y devuelve `revisions,since,existed,total,changes`. La lista seleccionable y la lista de diferencias tienen topes independientes de cien.
+
+En [sugerencias de comparación](../architecture/comparaciones.md), una repetición idéntica y vigente del mismo autor puede devolver `stored:false` pese a una base anterior bien formada. La propuesta y la decisión humana conservan atribuciones distintas.
+
+Los [transportes y resultados del MCP](../architecture/mcp.md) distinguen negociación, metadatos, error RPC, error de operación, campos condicionales, límites por página y destino de cada enlace.
+
+El [despacho de citas, edición y resolución](../architecture/lector.md#rutas-del-lector-y-respuestas) detalla los verbos, el orden de la consulta y los estados de error de `/f`. Los dos analizadores reciben `URL`. La ruta `resolver` exige idioma incluso si el lector ya recuerda uno.

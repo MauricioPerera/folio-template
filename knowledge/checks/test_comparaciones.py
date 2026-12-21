@@ -34,3 +34,20 @@ class Comparaciones(unittest.TestCase):
     def test_decisiones(self):
         """Ejecuta las seis pruebas originales con decisiones, paginación y Git local."""
         native('comparison', 6)
+
+    def test_muestra_mixta(self):
+        """Mantiene separados el número y su grafía, y vincula una elección fuera de página."""
+        node(r"""
+        import {sample,rankedEvidence} from './web/comparison.js'
+        const evidencias=Array.from({length:46},(_,i)=>({id:String(i).padStart(2,'0'),
+          origen:{observado:'2026-10-01T00:00:00.000Z'},valor:i%23===22?'3':i%23,repeticiones:2}))
+        const order=rankedEvidence(evidencias)
+        assert.equal(new Set(order.slice(0,23).map(e=>e.valor)).size,23)
+        const g={evidencias,decision:{elegida:order.at(-1).id}}
+        const page=sample(g)
+        assert.deepEqual([page.valoresEnPagina,page.siguienteEvidencia],[20,20])
+        assert.ok(!page.evidencias.includes(page.fuenteElegida))
+        assert.equal(page.fuenteElegida.id,g.decision.elegida)
+        assert.equal(sample(g,40).siguienteEvidencia,null)
+        assert.deepEqual([0,20,40].flatMap(i=>sample(g,i).evidencias),order)
+        """)

@@ -23,3 +23,49 @@ const agg=op=>summarize(rows,status,op,{},r=>r.x)
 assert.deepEqual(agg('avg').map(g=>[g.name,g.value,g.errors]),[['uno',-2,1]])
 assert.equal(agg('count')[0].value,4)
 """)
+
+    def test_disparadores(self):
+        """Distingue quitar el último requisito de terminarlo y evita reglas encadenadas."""
+        node(r"""
+        import {saveTask} from './web/workflow.js'
+        const fields=['status','title'].map(id=>({id,name:id,type:id==='status'?'select':'text',options:['Abierta','B','C','Hecha']}))
+        const rule=(event,field,value,when)=>({event,field,value,when,enabled:true})
+        const db={schema:{fields,workflow:{done:'Hecha',rules:[rule('ready','title','libre'),rule('status','status','C','B'),rule('status','title','en-c','C')]}},rows:[{id:'1',title:'A',status:'Abierta'},{id:'2',title:'B',status:'Abierta',_task:{after:['1']}}]}
+        const without=saveTask(db,{...db.rows[1],_task:{after:[]}})
+        assert.equal(without.record.title,'B')
+        const order=saveTask(db,{...db.rows[1],status:'B'})
+        assert.equal(order.record.status,'C')
+        assert.equal(order.record.title,'B')
+        """)
+
+    def test_base_heredada_y_vista(self):
+        """Carga sin ID, destino ausente, orden descendente y cortes en año bisiesto."""
+        node(r"""
+        import {newDatabase,decodeDatabase,encodeDatabase,visibleRows} from './web/database.js'
+        import {calculations} from './web/calculations.js'
+        import {monthInfo,span,summarize} from './web/views.js'
+        const db=newDatabase(), {schema,rows}=db
+        delete schema.id
+        const link={id:'enlace',name:'Enlace',type:'relation',target:'proyecto/base-1'}
+        const measure={id:'coste',name:'Coste',type:'number'}
+        schema.fields.push(link,measure)
+        const group=schema.fields[1], status=group.options[0]
+        rows.push({id:'1',title:'Uno',status,enlace:['a']})
+        const loaded=decodeDatabase(encodeDatabase(db))
+        assert.equal(loaded.schema.id,undefined)
+        assert.ok(calculations(new Map())(loaded,loaded.rows[0],link) instanceof Error)
+        assert.equal(decodeDatabase(encodeDatabase(db)+'\n'),null)
+        const read=(r,f)=>r[f.id]
+        const members=[undefined,2,new Error(),-5,5,7].map((coste,i)=>({coste,status,title:i===5?'Otro':'Uno'}))
+        members[4].status=group.options[1]
+        schema.sort={field:'coste',dir:'desc'}
+        schema.filters=[{field:'title',op:'has',value:'UN'},{field:'status',op:'eq',value:status}]
+        const selected=visibleRows({schema,rows:members},read)
+        assert.deepEqual(selected,[members[1],members[3],members[0],members[2]])
+        assert.equal(summarize(selected,group,'sum',measure,read)[0].value,-3)
+        const m=monthInfo('2024-02')
+        assert.equal(m.offset,3)
+        assert.deepEqual(span('2024-01-31','2024-03-01',m),{left:1,width:29})
+        assert.deepEqual(span('2024-02-29',undefined,m),{left:29,width:1})
+        assert.equal(span('2024-02-21','2024-02-02',m),null)
+        """)

@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'aportes']
 task: folio_aportes
 intent: 'Determinar cuándo una propuesta crea un borrador, recupera la ficha existente o requiere revisión.'
 target: knowledge/architecture/aportes.md
-signature: 'validateContribution(input, requireReference) → código o null. draft(state, input, by, at, requireReference) → existente o texto.'
+signature: 'validateContribution(input,requireReference=false) → código o null · draft(state,input,by,at,requireReference=false) → {id,existing} o {id,text} · propose(access,input,base) → resultado de persistencia'
 test_command: 'python -m unittest knowledge/checks/test_aportes.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_aportes.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_aportes.py
-tests_sha256: 'd1ec7b985b5d525946b52f7817902f6789c75ff9a18e7715fce6b036dab8eb7e'
+tests_sha256: 'a4fda2efd28e4952de94d271aeeeb3d08481a5027e08733ee668d0bfbda973ef'
 touch_only: ['knowledge/architecture/aportes.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,7 +26,7 @@ Determinar cuándo una propuesta crea un borrador, recupera la ficha existente o
 
 ## Interface
 
-validateContribution(input, requireReference) → código o null. draft(state, input, by, at, requireReference) → existente o texto.
+validateContribution(input,requireReference=false) → código o null · draft(state,input,by,at,requireReference=false) → {id,existing} o {id,text} · propose(access,input,base) → resultado de persistencia
 
 ## Invariants
 
@@ -34,7 +34,7 @@ Un aporte pertenece a un solo proyecto. La identidad depende de la entidad y de 
 
 ## Examples
 
-- Reordenar datos o volver a consultar a otra hora devuelve repetido y stored=false.
+- Al reordenar datos o repetir la consulta en otro instante, `draft` devuelve `{id,existing}`. `propose` traduce esa salida a `estado=repetido` y `stored=false` con revisión y cabeza actuales.
 - Dos importes distintos con la misma clave y revisión generan REVIEW_REQUIRED. Una nueva revisión tiene otra identidad.
 
 ## Do / Don't
@@ -48,6 +48,7 @@ Comprueba el origen y la huella por separado. Mantén las credenciales, adjuntos
 - `test_formato` — Comprueba la revisión exclusiva, los campos y la referencia obligatoria.
 - `test_orden_de_reintento` — La comparación de contenido precede al rechazo por cabeza obsoleta en ambas rutas.
 - `test_ciclo` — Ejecuta las diez pruebas originales de aportes, identidad, revisión y corrección.
+- `test_orden_validacion` — Verifica prioridades cuando el aporte infringe más de una regla y el tipo de objeto no es ordinario.
 
 ## Constraints
 

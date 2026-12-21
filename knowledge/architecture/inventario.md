@@ -20,3 +20,17 @@ Empieza por la [correspondencia de fuentes](./trazabilidad.md). Sigue el [proced
 La lógica de empaquetado enumera explícitamente sus entradas en [scripts/template-files.mjs L5–39](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/scripts/template-files.mjs#L5-L39). Mantén la validación de desarrollo fuera del editor y de las instalaciones del curso.
 
 [Contrato y pruebas](../contracts/inventario.md) · [Mapa de Folio](../index.md)
+
+## Qué exige cada fase
+
+| Opción de `knowledge.checks.test_inventario` | Requisito y alcance |
+| --- | --- |
+| `--preflight projects` | El flujo manual de GitHub lo usa antes de la acción y la prueba de revisiones lo repite. Exige los objetos commit de Folio y Pioneros y la identidad de los tres ZIP. No necesita el checkout local del validador. |
+| `--preflight all` | Añade la revisión fijada de KDD. Exige que sea HEAD en el directorio del validador y que sus scripts versionados en disco coincidan. No exige que el checkout del curso esté en la rama fijada, ya que se lee el objeto por revisión. |
+| `--receipt RUTA` | Hace primero `all`. Verifica esquema, rutas de contrato distintas, identidad, unicidad y huella de cada método. No vuelve a ejecutar el producto. |
+
+Las opciones son mutuamente excluyentes. La preparación habilita las verificaciones posteriores. No sustituye las pruebas ni el cotejo independiente de sus resultados. Véanse [el flujo manual](../../.github/workflows/kdd-knowledge.yml) y el control de inventario `knowledge/checks/test_inventario.py` ([ejecución](../validacion.md)).
+
+## Evidencia independiente del comprobante
+
+El cotejo de 90 métodos cubre los 22 módulos declarados. Las huellas compartidas incluyen el ejecutor de laboratorio y sus tres scripts adicionales. Ejecutarlos requiere preparar por separado el navegador y el adaptador. La existencia de esas huellas solo acredita la identidad del código de prueba. Consulta los recuentos TAP y los puntos de ejecución en [la guía de validación](../validacion.md#comprobación-integral-con-navegador-y-git).

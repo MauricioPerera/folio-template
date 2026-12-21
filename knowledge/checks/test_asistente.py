@@ -5,7 +5,7 @@ from knowledge.checks.support import native, node, ordered
 class Asistente(unittest.TestCase):
     def test_edits(self):
         """Prueba texto seguro para añadir y edición parcial sin proveedor."""
-        native('assistant', 2, 'Contexto, propuestas|Ediciones parciales')
+        native('assistant', 3)
 
     def test_reject_unselected_ids(self):
         """Exige IDs elegidos y únicos antes de construir una edición."""

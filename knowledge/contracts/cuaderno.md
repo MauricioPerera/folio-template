@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'cuaderno']
 task: folio_cuaderno
 intent: 'Seguir una página desde el archivo de trabajo hasta la revisión confirmada, con su procedencia e índices.'
 target: knowledge/architecture/cuaderno.md
-signature: 'parseNote(text, id) → describe(entries) → withIndexes(changes) → transaction(changes, message, settings)'
+signature: 'parseNote(text, id) → nota. describe(entries) → catálogo. withIndexes(changes, committed?) → mapa de cambios. transaction(changes, message, settings) → resultado de transacción.'
 test_command: 'python -m unittest knowledge/checks/test_cuaderno.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_cuaderno.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_cuaderno.py
-tests_sha256: '57a7963b93d4dc3c6f6e62912de84eed3f8e67bd9139106277f7c113904e649e'
+tests_sha256: '06d67dbd77d11e2273752522f66cb5469367343a615bf8b1b995dd74054dcd68'
 touch_only: ['knowledge/architecture/cuaderno.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,7 +26,7 @@ Seguir una página desde el archivo de trabajo hasta la revisión confirmada, co
 
 ## Interface
 
-parseNote(text, id) → describe(entries) → withIndexes(changes) → transaction(changes, message, settings)
+parseNote(text, id) → nota. describe(entries) → catálogo. withIndexes(changes, committed?) → mapa de cambios. transaction(changes, message, settings) → resultado de transacción.
 
 ## Invariants
 
@@ -49,6 +49,7 @@ Consulta la vista previa antes de migrar. Conserva claves ajenas, aportes e índ
 - `test_header_path_and_review` — Valida rutas, preservación de metadatos y vigencia en el instante de corte.
 - `test_clean_commit_and_manual_index` — Ejecuta índices manuscritos y la conversión OKF sobre Git temporal.
 - `test_transaction_order` — Comprueba el orden del bloqueo, comparación, commit acotado y restauración.
+- `test_atribucion_y_rutas` — Controla espacios, estado, texto nuevo, dispositivos reservados y enlaces relativos o absolutos.
 
 ## Constraints
 

@@ -34,3 +34,47 @@ La actualización del adaptador local y el cambio de tráfico tienen confirmacio
 La recuperación del adaptador conserva un bundle y las tablas seleccionadas con sus huellas y contexto de destino. Su prueba usa una restauración aislada y comprueba filas, enlaces y Git. La clave vive separada, protegida con DPAPI en Windows o controles de propietario y modo en otros sistemas. El alcance está definido por las tablas suministradas. El comprobante del programa local, el bundle de [sincronización](./sincronizacion.md) y esta copia remota cubren cosas diferentes. Véanse [ZIP · scripts/recovery.mjs L131–188](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0) y [ZIP · scripts/sealed.mjs L45–79](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
 
 [Contrato y pruebas](../contracts/actualizaciones.md) · [Mapa de Folio](../index.md)
+
+## Qué cubre el ensayo de tráfico
+
+Los fallos del actualizador local y los del despliegue son dos ensayos distintos. El [laboratorio integral](../validacion.md) ejecuta `maintenance.test.mjs` y su máquina de despliegue de 14 casos aislados. Se inyectan cambios de datos antes o después de subir y tras activar. Con una operación pendiente no se permite deshacer. Un plan obsoleto falla y un plan recalculado puede retomar la candidata propia ya subida o activa sin subirla otra vez. Si interviene otro despliegue se exige `DRIFT`. Un fallo de salud solo repone la versión anterior si aún se controla el tráfico. El ensayo usa memoria y dobles locales para el proveedor, sin modificar una cuenta.
+
+Fuentes en [ZIP · scripts/deployment.mjs L137–195](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/deployment-lab.mjs L111–180](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/maintenance.test.mjs L71–86](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/maintenance.test.mjs L154–160](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+## Reanudar un cambio de tráfico
+
+La revisión coteja perfil instalado, destino, configuración, extensiones, candidata, versión más reciente, recursos y comprobante del plan anterior. Con un intento pendiente, deshacer devuelve `PENDING`. Para seguir se inspecciona la versión subida, sus módulos y recursos, y se exige estabilidad del despliegue.
+
+- `uploaded` exige el estado inicial con la candidata como última versión. Se comprueban de nuevo versión activa, despliegue y última versión antes de dirigir tráfico a la candidata. Se registra la activación y se valida el resultado.
+- `active` exige que la versión activa y su estado coincidan con la activación guardada. Solo repite la comprobación posterior. Este camino no vuelve a conmutar ni entra en la reversión de `switchTraffic`.
+- `DRIFT` indica que ya no se cumple la comparación exigida. Si falla una validación durante la conmutación y ya intervino otro despliegue, se propaga el fallo sin pisarlo. Si aún se tiene la candidata y la misma última versión, se relee y compara antes de reactivar la inicial. `ROLLED_BACK` identifica un retorno comprobado, con el estado recuperado. `ROLLBACK` indica que la comprobación de retorno no coincidió. Un fallo de la operación de activación también puede propagarse directamente.
+
+Tras un retorno comprobado se revisa salud y perfil antes de registrar el recibo de reversión. En éxito se cotejan de nuevo el perfil y el estado en servicio antes de guardar el nuevo perfil. La vuelta remota exige versión anterior compatible, mismos enlaces y entorno de ejecución, mismas extensiones y recursos sin cambios.
+
+Fuentes en [ZIP · scripts/deployment.mjs L81–98](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · scripts/deployment.mjs L103–132](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · scripts/deployment.mjs L175–195](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · scripts/deployment.mjs L235–263](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/deployment-lab.mjs L119–175](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+## Qué tablas entran en una copia recuperable
+
+`tableInfo` admite identificadores validados y excluye `pairing`, `connections`, `reader_forms`, `projection` y `folio_suggestion_grants`. Las columnas en orden y la clave primaria no vacía en su orden deben coincidir con la definición. Los tipos permitidos son TEXT, INTEGER y REAL. Guarda también nulabilidad y posición en la clave.
+
+`readTables` pagina de 50 en 50 por clave, con un máximo de 10.000 filas por tabla. Admite nulos, texto y números finitos cuyo valor absoluto no supere `Number.MAX_SAFE_INTEGER`. Verifica el recuento al terminar. Este control acredita el total, no una instantánea transaccional entre páginas.
+
+Cuando hay contrato de enlace, sus cuatro columnas de proyecto, nota, huella y cuerpo son distintas. El nombre del campo debe ser válido y la longitud del prefijo estar entre 20 y 64. Se verifica proyecto, formato de ID de aporte y huella completa del texto. La pareja de nota y prefijo debe ser única entre los cuerpos. Al recorrer las fichas del proyecto en main se omiten las retiradas. Debe existir cuerpo para cada referencia del campo y ficha activa para cada cuerpo. Sin contrato de enlace esta comprobación devuelve cero.
+
+Fuentes en [ZIP · scripts/recovery.mjs L65–97](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · scripts/recovery.mjs L101–128](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+## Qué actualización se puede deshacer
+
+`planUndo` busca el recibo más reciente en los directorios con nombre de intento válido, en orden lexicográfico inverso. Omite directorios sin recibo. Comprueba instalación y componente del primero encontrado. Una inconsistencia de identidad produce `RECEIPT`. La ausencia de actualización previa o un destino distinto de la versión actual produce `NO_UNDO`. Una recuperación pendiente se atiende antes.
+
+En el editor, operación Git abierta, cambios sin confirmar, historial superficial o rama distinta añaden `GIT_STATE`. El commit debe tener formato válido y ser antecesor del actual. Una ruta gestionada ausente o cuyo contenido difiera del instalado añade `CONFLICT`, aun si se confirmó después en Git. Cada archivo compatible se restaura si había versión anterior o se quita si había sido agregado. La presencia de bloqueos impide aplicar el plan.
+
+Fuentes en [scripts/update-engine.mjs L136–168](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/scripts/update-engine.mjs#L136-L168).
+
+## Forma del plan y del resultado de instalación
+
+Las llamadas públicas de planificación reciben la ruta y, para actualizar, la entrega validada. Un plan normal distingue acción, componente, instalación, versiones, estado observado, cambios, preservación y bloqueos. `status` vale `blocked` si hay bloqueos, `ready` si hay cambios aplicables y `current` si no quedan cambios. `plan` identifica el contenido revisado. Una operación interrumpida puede sustituir el plan normal por el de recuperación bloqueado.
+
+`planRecovery(directory)` sin operación devuelve exactamente `{action:"recover",status:"current",mode:"none",component,changes:[],preserve:[],blocked:[]}`. Con operación abierta añade formato, instalación, origen y destino, estado, bloqueo, plan previo y rutas preparadas. Su modo depende del corte y el plan puede quedar bloqueado. `installPlan(directory,plan,release,files)` usa la entrega y el mapa de rutas a bytes para la actualización. Al deshacer toma los originales del recibo. Recalcula el plan y falla con `STALE` si cambió la huella o dejó de ser aplicable. Verifica que la instalación esté cerrada, abre el archivo de respaldo y toma el bloqueo. En éxito devuelve `{status:"applied",action,version,files,backup,commit,verified:true,checks:{history,program,protectedTree}}`. Aquí `files` es una cantidad. En recuperación aplicada se devuelve acción, estado `recovered`, modo, versión, verificación y cantidad.
+
+Fuentes en [scripts/release.mjs L31–45](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/scripts/release.mjs#L31-L45), [scripts/update-engine.mjs L74–84](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/scripts/update-engine.mjs#L74-L84), [scripts/update-engine.mjs L214–226](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/scripts/update-engine.mjs#L214-L226), [scripts/update-engine.mjs L339–388](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/scripts/update-engine.mjs#L339-L388), [scripts/update-engine.mjs L448–471](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/scripts/update-engine.mjs#L448-L471), [scripts/update-engine.mjs L514–515](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/scripts/update-engine.mjs#L514-L515).

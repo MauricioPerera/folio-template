@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'sincronizacion']
 task: folio_sincronizacion
 intent: 'Determinar cuándo se puede integrar, enviar o recuperar el historial confirmado de la rama activa.'
 target: knowledge/architecture/sincronizacion.md
-signature: 'sync({action, target, branch, key, head, remote, choices}) → estado, comparación, applied o sent. backup(res) → folio.bundle.'
+signature: 'sync({action, target, branch, key, head, remote, choices}) → promesa de estado, comparación, {applied:true} o envío · POST /api/sync añade indexed o indexWarning si applied · backup(res) → transmite folio.bundle'
 test_command: 'python -m unittest knowledge/checks/test_sincronizacion.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_sincronizacion.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_sincronizacion.py
-tests_sha256: 'eda184bd554519659d6ac2d054313339c13908d9a30f3635b87a58b0fae90d8e'
+tests_sha256: 'a7199216a444c8550a992d296509dc5dcf8433390d5f9bf1cbf2db9705eadd14'
 touch_only: ['knowledge/architecture/sincronizacion.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,11 +26,13 @@ Determinar cuándo se puede integrar, enviar o recuperar el historial confirmado
 
 ## Interface
 
-sync({action, target, branch, key, head, remote, choices}) → estado, comparación, applied o sent. backup(res) → folio.bundle.
+sync({action, target, branch, key, head, remote, choices}) → promesa de estado, comparación, {applied:true} o envío · POST /api/sync añade indexed o indexWarning si applied · backup(res) → transmite folio.bundle
 
 ## Invariants
 
 La operación vuelve a verificar destino, rama, cabeza y limpieza. La integración valida rutas y detecta decisiones incompatibles. La copia requiere historial completo y rama activa.
+
+La aplicación y la regeneración posterior de índices son transacciones distintas. `indexWarning` puede acompañar a `applied:true`. La advertencia obliga a revisar los índices antes del envío, sin repetir la integración ya confirmada.
 
 ## Examples
 
@@ -48,6 +50,10 @@ Comprueba el destino tanto para leer como para enviar. Trata el bundle como hist
 - `test_origen` — Ejecuta los cuatro controles originales de primer inicio, plantilla y puerto.
 - `test_integracion` — Dos copias temporales prueban diferencias, conflictos y protección de cambios locales.
 - `test_respaldo` — La rama y la profundidad se comprueban antes de generar, verificar y transmitir la copia.
+- `test_respaldo_incompleto` — Prueba por HTTP que un clon superficial y una cabeza sin rama impiden la copia con 409.
+
+**Evidencia complementaria en [validación integral](../validacion.md), sync y transfer.** Ambas vistas de sincronización y clon del bundle, comprobando rama, cabeza, contenido y exclusión del archivo ajeno. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
+- `test_indice_tras_aplicar` — Integra entre dos copias y comprueba tanto el commit del índice como la advertencia sin deshacer las notas.
 
 ## Constraints
 

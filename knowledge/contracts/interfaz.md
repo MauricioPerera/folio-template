@@ -49,6 +49,8 @@ Distingue el estado en pantalla del commit confirmado. Las pruebas del navegador
 - `test_guardado` — Preserva el orden de guardado, nueva edición, reintento y apertura de una cita anterior.
 - `test_vistas` — Ejecuta las tres pruebas puras de persistencia de vistas, calendario y gráficos.
 
+**Evidencia complementaria en [validación integral](../validacion.md), i18n.** Edición antes y después del cambio de idioma, conflicto, valor en Git y recarga en pantalla estrecha. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
+
 ## Constraints
 
 PARAR y reportar si una edición local se pierde al cambiar de idioma o una cita histórica presenta otra revisión como si fuera la solicitada. Consulta [la validación](../validacion.md).

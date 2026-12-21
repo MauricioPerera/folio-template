@@ -14,27 +14,27 @@ from knowledge.checks.support import BASE, CLOUD, K, PACKAGE, PI, PION, ROOT, TO
 
 # Approved names are independent of module discovery. Keep class and method names explicit.
 REQUIRED = {
-    'actualizaciones': 'Actualizaciones compatibilidad actualizacion recuperacion',
-    'aportes': 'Aportes formato orden_de_reintento ciclo',
+    'actualizaciones': 'Actualizaciones compatibilidad actualizacion recuperacion volver_con_cambios',
+    'aportes': 'Aportes formato orden_de_reintento ciclo orden_validacion',
     'asistente': 'Asistente edits reject_unselected_ids provider',
     'autorizacion': 'Autorizacion solicitud concesion acceso',
-    'bloques': 'Bloques roundtrip exchange display_language',
-    'comparaciones': 'Comparaciones criterio huella decisiones',
-    'contexto': 'Contexto ensamble lectura recibos',
-    'cuaderno': 'Cuaderno header_path_and_review clean_commit_and_manual_index transaction_order',
-    'datos': 'Datos database_and_math rule_edges views',
+    'bloques': 'Bloques roundtrip exchange display_language normalizaciones posiciones_y_remapeo',
+    'comparaciones': 'Comparaciones criterio huella decisiones muestra_mixta',
+    'contexto': 'Contexto ensamble lectura recibos segundo_compartido',
+    'cuaderno': 'Cuaderno header_path_and_review clean_commit_and_manual_index transaction_order atribucion_y_rutas',
+    'datos': 'Datos database_and_math rule_edges views disparadores base_heredada_y_vista',
     'distribucion': 'Distribucion entregas semilla seleccion',
     'editor': 'Editor setup_and_origin save_end_to_end single_writer_and_limits',
     'evidencia': 'Evidencia evidence_suite checked_citations reference_version',
     'interfaz': 'Interfaz idioma guardado vistas',
-    'lector': 'Lector identidad rutas confirmacion',
+    'lector': 'Lector identidad rutas confirmacion permisos_asincronos',
     'mcp': 'MCP catalogos citas stdio',
-    'mesa': 'Mesa paginas gastos actualizacion',
-    'nube': 'Nube paridad capacidad concurrencia',
-    'pioneros': 'Pioneros destino revisiones entrega',
-    'proyectos': 'Proyectos relationships recipes new_report',
-    'sincronizacion': 'Sincronizacion origen integracion respaldo',
-    'trazabilidad': 'Trazabilidad archivos citas base interfaces ejemplos',
+    'mesa': 'Mesa paginas gastos actualizacion plantilla aviso_ocupado',
+    'nube': 'Nube paridad capacidad concurrencia umbral relectura',
+    'pioneros': 'Pioneros destino revisiones entrega receptor',
+    'proyectos': 'Proyectos relationships recipes new_report comparativo_y_medida',
+    'sincronizacion': 'Sincronizacion origen integracion respaldo respaldo_incompleto indice_tras_aplicar',
+    'trazabilidad': 'Trazabilidad archivos citas base interfaces ejemplos indice destinos',
     'inventario': 'Inventario obligaciones casos alcance revisiones guia',
 }
 
@@ -47,37 +47,41 @@ PACKAGES = {
 # Each digest covers contract (except test seal), architecture and the test module.
 # The inventory's own module is sealed solely in its contract to avoid a circular digest.
 REVIEWED = {
-    'actualizaciones': 'c4e7ee3aca15bdbb751552a055667b17550cf9d70ce17e72654b0bdbd093eb93',
-    'aportes': 'e106a1060f54598e1f529b87eb334fb436bcd931af795c3550d9a660756446ff',
-    'asistente': 'fcbb1c84bdd9c4d20b7c3563677c2f6aa87320ea846b7537e95ee86659625fb3',
-    'autorizacion': '66b9d3bcefc57ee1e313a8272edadc9c3ae4af4463585934898b71cdecd67b54',
-    'bloques': 'abb006fe514d27e2b87f48e327e50f084f41b3fe4624214999edb17afbba55e5',
-    'comparaciones': 'a22c2beb24af42ca292adc8859bfefc9675456c9fb94f3a712e7b27e1099103d',
-    'contexto': 'bdc7430739514a3dbd35e67a8f4737267bc42a36937e6ee73b43f399ea08cbe6',
-    'cuaderno': 'cde02b20332fde74cd391a97b04d67f6999246711356b9a74a44a67cff851987',
-    'datos': 'bc0ba59212ca47254b5fe80e9e4d5c8bd0913aadeb91db144e8d84eaf1638068',
-    'distribucion': '9c6adb16c05dd4b4562f2e6e0776112f5512ac86e1a9880fc0264a7111209e55',
-    'editor': '10d28256931537024f8a837c78ff0520ca32ad9a81d1895307aad76c7c28e02c',
-    'evidencia': 'edab87224614fa332e8e59857414e7ed50f9d22ee4e6c1cc105261d91eb0b29f',
-    'interfaz': 'dbeb9584d1dff111c1b27a097f6217abbfd469816afdf7d38ea12eb97f86a9ff',
-    'inventario': 'ef93664e6b143488d6e948a165dcdce1415ded5bdb22088dc2fe24fb2521890c',
-    'lector': 'e724a31464ce9a9f3a93f1b550068893be3fcb4db8779e96ec7b520e0a91a641',
-    'mcp': 'f1b16046cede989ad5db1fb936f9fde3cf97d9ad984a7ba339cf6cceff45c181',
-    'mesa': '8b182c8bc7ee24b4355e31129686803f6fd2b7d51f0d7624d942b0e31d98003d',
-    'nube': '060e2fe9e28a79672984eabdaf5bb1e0f7c1a59a95a75346688f691f0b44d201',
-    'pioneros': 'e065ec3dbf214622e40cc63a64e557c0c75c9de207224586bb6513bb7ec64b63',
-    'proyectos': 'd80e51d3166ef64dc34ed8f71c7349f397878044e649ddb6037405cc32bf5415',
-    'sincronizacion': 'b2820df9a51ecb433a694274683ad492de55a543f5e916406cca3309d3bf95c7',
-    'trazabilidad': 'dcb037446d33bf12f9cd998fa68eb26d758c9322ac7cdb146aa161bfa51dbadc',
+    'actualizaciones': '843ae8f09ab6cc25693a75f52053b1580b850f238c3b4daaa4cb4e5ab1676b04',
+    'aportes': 'e0b04c6e4098e09d6287b9c2132d5d7e0edf0ef904cd59b486c1cf7efa359be7',
+    'asistente': 'ee3c88e718acd8e14a86885ccc44cc66b4841cd23215909d6ba585349e43c0a8',
+    'autorizacion': '474f043e237f57b1cdc3e371788f41f78848d4dc3d7835f6830ec2652fbab9ef',
+    'bloques': '40bdbf4db43bfcc80c42b6b45499b843ed75dead9656d256423b5d6b7d5f5c11',
+    'comparaciones': '41793567cd12e82d200d870727354ad44c6bc0822c4cbb86317edbaae5184c2b',
+    'contexto': '8e89c2704424c8433d13177a388f9a9a567d3078dcd60c298f7786d9def47aed',
+    'cuaderno': '5fb2d4c3aaedac0c1c499bac1902c434b78c037af05f566abfe1c63ed6047bd9',
+    'datos': 'cf1c1fa2fe6937c95f2c06f09f66a70eebe2443f367d7f8388fa31ddd81bd09e',
+    'distribucion': '0bdc8dc24369870cdbdcaa43b4c711eef2a0fe6adc6d685e169d78e579759762',
+    'editor': '5e1a62b1935517930adbceeed14806a5c8f58b3156f831c2d276a6ba03ee3300',
+    'evidencia': '3852ebc3562eadfd12c5dc16dfd20bc896d45fabbb1ceb871da296cfe1573531',
+    'interfaz': '2a8342cdb122369c68b5526751ecaf09c6449020ede766ef20ca336a31694874',
+    'inventario': '30c0b85e83ca3cc61d26217551c2e9033c9ffd0552e2c93e044fb42dbc5916bf',
+    'lector': '9e2878d1276d79f566b0e093dd681f03909bdd34759df115783a88176a2c86fc',
+    'mcp': '12cb1caa3ad80c9935885f8356728ab03a62ff619807b7b59fe5b9d291fe5cbf',
+    'mesa': '1902cac839f096f0ea1906d9eee4ab50e7db056eff0bd1379b2976ab177ffc25',
+    'nube': 'fca8af92e04a88442b6120a393c355033a1376225bf6de055dcfabbba6de9695',
+    'pioneros': 'ee677875727d1cda2f244b97e0d51e5abcf468dbcec05bf21db896ddc199273c',
+    'proyectos': '148b700f949aba41932a3b9d4ce40f92cef4c6e5e63b136768153e9b95879812',
+    'sincronizacion': 'e20616a04f01bff5a58b14b368c0ca86804b7f11192fc8c858777325b4fb89c7',
+    'trazabilidad': '365fafe676bf84be9d3647e2b67d4580a68f0aa9a81bea4db6e1990b437cc1ff',
 }
 
 SHARED = {
-    'knowledge/checks/support.py': 'ff62c93f9c3b87be2f3501341fae78ac93b0aa5fa1033bf8ec89d385acacf88c',
-    'knowledge/data_models/formatos.md': '8abeab2062f7ec053554b711df2ec9653536825b2acd128d89cb0d8cae217ef6',
-    'knowledge/data_models/interfaces.md': 'aaee5227e6688ccb4b70f54256514b41afa441908aefaff4a3f8d1e780f6c23a',
-    'knowledge/data_models/fuentes.md': 'df0ed73cd6f73bd77b80cf312b983238ab39df17d6e345142eae327ecd794714',
-    'knowledge/index.md': '200e83f93d89f7d48a917876790bb6bd76d0755c47290c0424db6ddc0bdf7b7e',
-    'knowledge/validacion.md': '315e5e151d7e33a72784d94331d88afabab84e785cf5840eea726d30545136a0',
+    'knowledge/checks/integral.py': '0fe53f6996cb0c3d2e366d2d34bd4637577ccf49e078dfcbfef51f7764d4f068',
+    'knowledge/checks/entregas.mjs': '83fd5787ce25a0ea0fe51d928feab41f1ff37c1af9d940bcf16d29ab923a8346',
+    'knowledge/checks/paginacion.mjs': '1aa6615b1ebd64be88ba3955105e45d46581a3846c50ebf9405af873591dc10f',
+    'knowledge/checks/recorrido.mjs': '73ddfe552c087d97e90bcff27abaa1ea5e860405b2a1bc19110d28cdaaacf637',
+    'knowledge/checks/support.py': '30bb6f8bc3dae5c06a86a161625dfe75853f66834b37ff6d90b99321ea4ed513',
+    'knowledge/data_models/formatos.md': '6ab5483a4bf9be39ff98260a0d2799275ec385146c6d573fcfba8b678d5f8b98',
+    'knowledge/data_models/interfaces.md': 'a89d8f65d5106335a20fbbf80633444b3f3fc6328311921d19ce6ec8c7b3e466',
+    'knowledge/data_models/fuentes.md': '6653a328df7728e75557d347f11cc41972a5ce5658547b5ab65de98452cd37f9',
+    'knowledge/index.md': '3458b85d17da0dfaa53aae1dfbea2a35225f7762073e401b9375fefd54adffbd',
+    'knowledge/validacion.md': '828d4d659f29c855f3bdc06c9f257dbc995c5bd8a2625dbf15a1dc69e1a94857',
     '.github/workflows/kdd-knowledge.yml': '46d861235ad4fae3fd13f118cdb3f383c056fc8476fb9172ffd76fce57b85beb',
 }
 
@@ -151,11 +155,11 @@ class Inventario(unittest.TestCase):
         """Exige el conjunto revisado de páginas, fichas y módulos antes del descubrimiento."""
         self.assertEqual(len(REQUIRED), 22)
         self.assertEqual(set(REQUIRED), set(REVIEWED))
-        self.assertEqual(sum(len(required(slug)) for slug in REQUIRED), 70)
+        self.assertEqual(sum(len(required(slug)) for slug in REQUIRED), 90)
         for folder in ['architecture', 'contracts']:
-            self.assertEqual({p.name for p in (K / folder).rglob('*.md')}, {s + '.md' for s in REQUIRED})
-        self.assertEqual({p.name for p in (K / 'checks').glob('test_*.py')}, {'test_' + s + '.py' for s in REQUIRED})
-        self.assertEqual({p.name for p in (K / 'data_models').glob('*.md')},
+            self.assertEqual({p.relative_to(K / folder).as_posix() for p in (K / folder).rglob('*.md')}, {s + '.md' for s in REQUIRED})
+        self.assertEqual({p.relative_to(K / 'checks').as_posix() for p in (K / 'checks').rglob('test_*.py')}, {'test_' + s + '.py' for s in REQUIRED})
+        self.assertEqual({p.relative_to(K / 'data_models').as_posix() for p in (K / 'data_models').rglob('*.md')},
                          {'fuentes.md', 'formatos.md', 'interfaces.md'})
 
     def test_casos(self):
@@ -211,7 +215,7 @@ class Inventario(unittest.TestCase):
             self.assertIn(f'(./architecture/{slug}.md)', entry)
             self.assertIn(f'(./contracts/{slug}.md)', entry)
         guide = read('knowledge/validacion.md')
-        for item in ('--preflight all', 'validate_contracts.py', 'validate_okf.py', '--oracle-receipt',
+        for item in ('--preflight projects', '--preflight all', 'knowledge.checks.integral', 'validate_contracts.py', 'validate_okf.py', '--oracle-receipt',
                      '--receipt', 'FOLIO_PW', 'FOLIO_BROWSER', 'check:template', 'KDD_FOLIO_ZIP',
                      'KDD_PIONEROS', BASE, PION, VALIDATOR, *PACKAGES.values()):
             self.assertIn(item, guide)
