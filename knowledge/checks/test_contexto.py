@@ -18,6 +18,13 @@ class Contexto(unittest.TestCase):
         ordered('+soporte/eventos/roles06.mjs', 'next_page_token', 'SHA-256 completo', 'DOT_GRANT', 'BRIDGE_GRANT')
         ordered('+guias/06.txt','Si solo falla Folio','a los 2, 5, 15 y 60 minutos sin volver a subirlo',
                 'pendiente por evento de mensaje', '30 segundos, 2, 5 y 15 minutos', 'un reintento pendiente por evento')
+        policy = read('+guias/06.txt').split('INICIO DE POLÍTICA PARA DOT', 1)[1].splitlines()[1]
+        for term in ('evento MCP auténtico', 'source=whatsapp', 'containerId=personal',
+                     'policy_version=2', 'privacy_checked=true', 'temporal=false', 'view_once=false',
+                     'ladybird_origin igual al origen verificado', 'link_checked=true', 'status=ready',
+                     '/ladybird/auto-attachments/', 'expires_at en milisegundos', 'No sigas redirecciones',
+                     'recovery_of', 'message_at e ID'):
+            self.assertIn(term, policy)
         self.assertRegex(read('+guias/06.txt').splitlines()[0], r'Revisión 23$')
 
     def test_lectura(self):
@@ -125,3 +132,143 @@ class Contexto(unittest.TestCase):
         await assert.rejects(ask([{key:clave,sha:'a'}]))
         db.close()
         """,'eventos/recibos.mjs','contexto/contexto.sql')
+
+    def test_album(self):
+        """Prueba la selección y el lector de celdas publicados sobre modelos en memoria."""
+        import ast
+        import re
+        from knowledge.checks.support import node
+        script = read('+soporte/album.py')
+        # El instalador no se ejecuta. Tomamos los dos literales de su lector y el patrón original.
+        assignments = {a.targets[0].id: a.value for a in ast.parse(script).body
+                       if isinstance(a, ast.Assign) and isinstance(a.targets[0], ast.Name)}
+        js = ast.literal_eval(assignments['common']) + '\n' + ast.literal_eval(assignments['source'].right)
+        pattern = re.search(r'fullmatch\(r"([^"]+)"', script)[1]
+        for key in ['album:1', 'album:99', 'album:100']:
+            self.assertIsNotNone(re.fullmatch(pattern, key))
+        for key in ['album:0', 'album:01', 'album:101', 'album:1x']:
+            self.assertIsNone(re.fullmatch(pattern, key))
+        node(r"""
+        import {createHash} from 'node:crypto'
+        const data=Buffer.alloc(196609,42), hash=createHash('sha256').update(data).digest('base64')
+        const row={isConnected:true,querySelector:()=>({closest:()=>({dataset:{id:'grupo'}})})}
+        const msg={id:{remote:'local',_serialized:'foto'},parentMsgKey:{id:'grupo'},filehash:hash,
+          type:'image',size:data.length,mediaData:{mediaBlob:new Blob([data])}}
+        const rows=[{...msg,id:{remote:'otro',_serialized:'otra'}},{...msg,parentMsgKey:{id:'otro'}},msg]
+        const api={Chat:{getActive:()=>({id:'local'})},Msg:{getModelsArray:()=>rows,get:id=>id==='foto'?msg:null}}
+        const window={require:()=>api},document={querySelectorAll:()=>[row]}
+        async function readPhoto(cell,offset=0,expected=null,chat='local',pos=1){
+        """ + js + r"""
+        }
+        const a=await readPhoto(1),b=await readPhoto(1,196608,a.token)
+        assert.equal(a.token,'foto')
+        assert.equal(a.size,196609)
+        assert.equal(Buffer.from(a.part,'base64').length,196608)
+        assert.deepEqual(Buffer.concat([a,b].map(c=>Buffer.from(c.part,'base64'))),data)
+        assert.equal(await readPhoto(2),null)
+        assert.equal(await readPhoto(1,0,'sustituida'),null)
+        assert.equal(await readPhoto(1,0,null,'otro'),null)
+        for(const patch of [{isViewOnce:true},{isViewOnceV2:true},{isViewOnceV2Extension:true},
+          {isEphemeral:true},{ephemeralDuration:1},{chat:{ephemeralDuration:1}},{filehash:''},
+          {type:'document'},{size:33554433}]){
+          const previous={...msg}
+          Object.assign(msg,patch)
+          assert.equal(await readPhoto(1),null)
+          for(const k of Object.keys(patch))delete msg[k]
+          Object.assign(msg,previous)
+        }
+        row.isConnected=false
+        assert.equal(await readPhoto(1),null)
+        """)
+
+    def test_propuesta(self):
+        """Aísla el adaptador opcional y ejecuta preparación, revisión y caducidad con SQLite."""
+        import tempfile
+        from pathlib import Path
+        from knowledge.checks.support import cloud, node
+        recipe = read('+soporte/eventos/clase06.mjs')
+        self.assertNotIn('cambios.mjs', recipe)
+        self.assertNotIn('folio_propose_update', recipe)
+        self.assertNotIn('contexto/adaptar.mjs', recipe)
+        self.assertIn('of adapt(local)', read('+soporte/textos/instalar.mjs'))
+        self.assertNotIn('src/cambios.mjs', cloud())
+        with tempfile.TemporaryDirectory(prefix='folio-variante-') as folder:
+            root = Path(folder)
+            for name, payload in cloud().items():
+                if name.startswith(('src/', 'core/')) or name in ('scripts/recovery.mjs', 'package.json'):
+                    p = root / name
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    p.write_bytes(payload)
+            for name in ('adaptar.mjs', 'cambios.mjs', 'contexto.mjs', 'contexto.sql'):
+                (root / name).write_text(read('+soporte/contexto/' + name), encoding='utf8', newline='\n')
+            node(r"""
+            import {adapt} from './adaptar.mjs'
+            import {readFileSync,writeFileSync} from 'node:fs'
+            import {DatabaseSync} from 'node:sqlite'
+            const source=f=>readFileSync(f,'utf8').replaceAll('\r\n','\n')
+            const changes=adapt(source)
+            assert.equal(JSON.parse(changes.get('package.json')).version,'0.12.0')
+            assert.ok(changes.get('src/protocol.mjs').includes('...proposalTools(access,base)'))
+            assert.ok(changes.get('src/store.mjs').includes('if(update)return await prepareChange'))
+            for(const [path,data] of changes){
+              assert.match(path,/^(?:src\/[\w-]+\.mjs|scripts\/recovery\.mjs|package\.json)$/)
+              writeFileSync(path,data)
+            }
+            const {prepareChange,reviewChange,proposalTools}=await import('./src/cambios.mjs')
+            const {toolsFor}=await import('./core/queries.mjs')
+            const {mobileRoute}=await import('./src/mobile.mjs')
+            const {readerScope,editorScope}=await import('./src/reader-config.mjs')
+            const {noteId,parseRecord}=await import('./src/catalog.mjs')
+            const {contributionText}=await import('./core/web/contributions.js')
+            const db=new DatabaseSync(':memory:')
+            db.exec(source('contexto.sql'))
+            const env={PROJECT:'proyectos/prueba',ORIGIN:'https://folio.example.org',READER_MODE:'enabled',
+              READER_OWNER:'d'.repeat(64),READER_AUDIENCE:'k'.repeat(32),WRITES:'true',
+              ESTADO:{prepare:sql=>({bind:(...p)=>({first:()=>db.prepare(sql).get(...p),
+                run:()=>db.prepare(sql).run(...p)})})}}
+            env.READER_SCOPE=readerScope(env)
+            env.READER_EDITOR=editorScope(env)
+            const access={write:true,project:env.PROJECT,grants:[{mod:{id:'pioneros-textos'},grant:{dot:true}}]}
+            const base=toolsFor(access)
+            assert.equal(proposalTools(access,base)[0].name,'folio_propose_update')
+            assert.deepEqual(proposalTools({...access,write:false},base),[])
+            assert.deepEqual(proposalTools({...access,grants:[]},base),[])
+            const at='2026-01-02T00:00:00.000Z'
+            const old={proyecto:env.PROJECT,entidad:'faro',relaciones:[{tipo:'parte',entidad:'sede'}],
+              origen:{tipo:'manual',clave:'entrada',observado:at,revision:'r1'},datos:[{campo:'capacidad',valor:12}]}
+            const id=noteId(old)
+            const text=contributionText(old,id,'process:ensayo',at)
+            const item=parseRecord(text,id,env.PROJECT)
+            assert.ok(item)
+            const ctx={env,state:{files:new Map([[id,{hash:'c'.repeat(40)}]])},
+              repo:{readBlob:async()=>new Blob([text])},index:{hydrate:async()=>{},record:()=>item}}
+            const input={id,rev:item.rev,datos:[{campo:'capacidad',valor:18}]}
+            await assert.rejects(prepareChange(ctx,{...access,write:false},input),{code:'OUT_OF_SCOPE'})
+            await assert.rejects(prepareChange({...ctx,env:{...env,WRITES:'false'}},access,input),{code:'OUT_OF_SCOPE'})
+            await assert.rejects(prepareChange(ctx,access,{...input,rev:'f'.repeat(64)}),{code:'REVIEW_REQUIRED'})
+            await assert.rejects(prepareChange(ctx,access,{...input,datos:old.datos}),{code:'INVALID_CONTRIBUTION'})
+            await assert.rejects(prepareChange(ctx,access,{...input,fuente:'fuentes/aporte-'+'f'.repeat(64)}),
+              {code:'INVALID_SOURCE'})
+            const start=Math.floor(Date.now()/1000)
+            const result=await prepareChange(ctx,access,input)
+            assert.equal(result.estado,'pendiente de aprobación')
+            assert.equal(result.id,id)
+            assert.equal(result.rev,item.rev)
+            assert.ok(result.expires>=start+86400 && result.expires<=Math.floor(Date.now()/1000)+86400)
+            const route=mobileRoute(new URL(result.url))
+            assert.equal(route.action,'propuesta')
+            assert.equal(mobileRoute(new URL(result.url+'?lang=es')),null)
+            const pending=await reviewChange(ctx,route.id)
+            assert.deepEqual(pending.data,{...old,datos:input.datos})
+            assert.equal(pending.item.rev,item.rev)
+            assert.equal(pending.item.datos[0].valor,12)
+            assert.equal(db.prepare('SELECT count(*) AS n FROM folio_changes').get().n,1)
+            await assert.rejects(reviewChange({...ctx,env:{...env,PROJECT:'otro'}},route.id),{code:'NOT_AVAILABLE'})
+            const current=item.rev
+            item.rev='0'.repeat(64)
+            await assert.rejects(reviewChange(ctx,route.id),{code:'NOT_AVAILABLE'})
+            item.rev=current
+            db.exec('UPDATE folio_changes SET expires=0')
+            await assert.rejects(reviewChange(ctx,route.id),{code:'NOT_AVAILABLE'})
+            db.close()
+            """, folder)

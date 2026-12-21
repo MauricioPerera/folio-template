@@ -17,6 +17,12 @@ assert.equal(parseNote(patchNote(p,{status:'draft'}),'a').data.extra,42)
 const at='2026-01-02T00:00:00Z'
 const a=assessment({generated:{by:'process:test',at},verified:[{by:'human:a',at:'2026-01-01T00:00:00Z'}],stale_after:at},Date.parse(at))
 assert.deepEqual([a.trust,a.freshness],['unverified','stale'])
+const review=[{by:'human:prueba',at}]
+for(const [generated,want] of [[{at},'human'],[{by:'process:prueba',at:'mal'},'unverified']]){
+  const state=assessment({generated,verified:review})
+  assert.equal(state.trust,want)
+  assert.ok(state.warnings.includes('Autor o fecha de generación incompletos.'))
+}
 assert.equal(parseNote(recordChange('---\ntype: Nota\n---\nNueva','a',p,true,at),'a').data.generated.by,'process:folio-assistant')
 """)
 
@@ -45,4 +51,21 @@ assert.equal(parseNote(recordChange('---\ntype: Nota\n---\nNueva','a',p,true,at)
         assert.equal(resolveLink('a/b','#local'),'a/b')
         assert.equal(resolveLink('a/b','/otro.md?q=1'),'otro')
         for (const s of ['../../x.md','a%2fb.md','//example.invalid/x','%ZZ']) assert.equal(resolveLink('a/b',s),null,s)
+        """)
+
+    def test_enlaces(self):
+        """Contrasta el orden y la deduplicación de recursos y enlaces, incluso sin destino."""
+        node(r"""
+        import {noteLinks} from './web/okf.js'
+        const data={resource:'a.md',superseded_by:'b.md',computation:'c.md',
+          executor:{resource:'d.md'},attester:{resource:'e.md'},
+          sources:[{resource:'f.md'},null,{resource:'./a.md#parte'},{resource:'https://example.org'}]}
+        const lines=['[Otra vez](b.md) y [nuevo](g.md)','',
+          '| [Encabezado](h.md) |','|---|','| [Celda](i.md) |','',
+          '- uno','  - [interno](j.md)','','[misma](#titulo) y [ausente](../sin-nota.md)',
+          '![imagen](imagen.md) y `[literal](codigo.md)`','',
+          '```','[excluido](ejemplo.md)','```']
+        const refs=noteLinks({data,lines},'base/uno')
+        assert.ok(refs instanceof Set)
+        assert.deepEqual([...refs],[...'abcdefghij'].map(c=>'base/'+c).concat('base/uno','sin-nota'))
         """)

@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'cuaderno']
 task: folio_cuaderno
 intent: 'Seguir una página desde el archivo de trabajo hasta la revisión confirmada, con su procedencia e índices.'
 target: knowledge/architecture/cuaderno.md
-signature: 'parseNote(text, id) → nota. describe(entries) → catálogo. withIndexes(changes, committed?) → mapa de cambios. transaction(changes, message, settings) → resultado de transacción.'
+signature: 'parseNote(text, id) → nota. describe(entries) → catálogo. withIndexes(changes, committed?) → mapa de cambios. transaction(changes, message, {auto=true, expected?, onCommit?}={}) → número de rutas escritas. noteLinks(note, id) → Set de IDs resueltos.'
 test_command: 'python -m unittest knowledge/checks/test_cuaderno.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_cuaderno.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_cuaderno.py
-tests_sha256: '06d67dbd77d11e2273752522f66cb5469367343a615bf8b1b995dd74054dcd68'
+tests_sha256: '85c09ea3d7a4a99c896f2ee5a9cdf4c080b06abf1b053df552e79739f458c94b'
 touch_only: ['knowledge/architecture/cuaderno.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,11 +26,13 @@ Seguir una página desde el archivo de trabajo hasta la revisión confirmada, co
 
 ## Interface
 
-parseNote(text, id) → nota. describe(entries) → catálogo. withIndexes(changes, committed?) → mapa de cambios. transaction(changes, message, settings) → resultado de transacción.
+parseNote(text, id) → nota. describe(entries) → catálogo. withIndexes(changes, committed?) → mapa de cambios. transaction(changes, message, {auto=true, expected?, onCommit?}={}) → número de rutas escritas. noteLinks(note, id) → Set de IDs resueltos.
 
 ## Invariants
 
 Una nota clásica puede tener título sin YAML. Un concepto OKF requiere un tipo de texto no vacío. La revisión de una persona solo cuenta para la generación vigente. La transacción conserva los cambios preparados en rutas ajenas y rechaza destinos sucios.
+
+`noteLinks` reúne recursos estructurados y enlaces Markdown antes de distinguir destinos inexistentes e inversas. Las imágenes por sí solas y el texto de código no crean asociaciones.
 
 ## Examples
 
@@ -50,6 +52,7 @@ Consulta la vista previa antes de migrar. Conserva claves ajenas, aportes e índ
 - `test_clean_commit_and_manual_index` — Ejecuta índices manuscritos y la conversión OKF sobre Git temporal.
 - `test_transaction_order` — Comprueba el orden del bloqueo, comparación, commit acotado y restauración.
 - `test_atribucion_y_rutas` — Controla espacios, estado, texto nuevo, dispositivos reservados y enlaces relativos o absolutos.
+- `test_enlaces` — Contrasta los recursos estructurados con enlaces GFM, tablas y listas, imágenes, código y destinos repetidos.
 
 ## Constraints
 

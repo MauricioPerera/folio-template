@@ -116,3 +116,9 @@ El [contrato de extensiones](./autorizacion.md) explica la concesión por conexi
 ## Pruebas de pertenencia
 
 El laboratorio de paginación `knowledge/checks/paginacion.mjs` ([ejecución](../validacion.md#comprobación-integral-con-navegador-y-git)) cruza entidad, campo, vecindad y consulta con acentos y separadores. Una ficha retirada sale de la búsqueda ordinaria y se conserva en una revisión anterior. Si se elimina físicamente, la pertenencia actual impide verla incluso al buscar en aquel commit. Al reincorporarse el mismo ID, el historial deja ver una desaparición con aporte nulo seguida de un alta. Se comprueban por separado la revisión presente en una retirada y la revisión ausente en la desaparición.
+
+## Orden de los cambios dentro de un commit
+
+El editor incorpora en orden las rutas de `git log --raw --no-renames` del primer padre. Al invertir la lista de commits para MCP conserva la secuencia interna de cada uno. El adaptador forma la unión de ID anteriores y posteriores, ordena los ID de modo ascendente con `sort()` y selecciona las diferencias de objeto. Cada vía descarta primero las transiciones sin cambio semántico y, en el historial, las que no corresponden a la entidad o al alcance actual. Solo entonces incrementa la posición. Si la página ya está llena, el siguiente evento elegible activa el corte y conserva como cursor el del último entregado. Llegar al máximo exacto sin otro evento elegible no activa por sí solo ese corte.
+
+Fuentes en [contributions.js L196–215](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/contributions.js#L196-L215), [contributions.js L254–274](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/contributions.js#L254-L274), [ZIP · src/store.mjs L69–89](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).

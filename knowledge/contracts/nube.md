@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_nube.py
-tests_sha256: '7b16e8c8e3dec333f49e587df0db0ddcf2965c71293d88898dc60332ea69be3e'
+tests_sha256: '8e646ab5f8cc0ebd0343007f36f90f2c96c06267060875eda9c9bd9a361727ae'
 touch_only: ['knowledge/architecture/nube.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -53,7 +53,7 @@ Comprueba la rama, el proyecto visible y la huella de objeto antes de atribuir u
 - `test_umbral` — Ejecuta 512 y 513 fichas, árboles de 2 500 y 2 501 entradas, límite de blob y continuación de hidratación tras INDEX_BUSY.
 - `test_relectura` — Contrasta confirmación, informe incompleto, revisión propia, base sin avance, avance ajeno, decodificación fallida y limpieza con transporte local.
 
-**Evidencia complementaria en [validación integral](../validacion.md), worker.** Dos clientes escriben desde la misma base y el perdedor concilia. Se comprueba la hidratación de una importación y la continuación de páginas de eventos. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
+**Evidencia complementaria en [validación integral](../validacion.md), worker.** Dos clientes escriben desde la misma base y B concilia el aporte pendiente de cualquiera de los dos. Se comprueba la hidratación de una importación y la continuación de páginas de eventos. El comprobante de métodos por sí solo no acredita el recorrido visual ni la ejecución del adaptador.
 
 ## Constraints
 

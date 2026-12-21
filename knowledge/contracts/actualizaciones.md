@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'actualizaciones']
 task: folio_actualizaciones
 intent: 'Separar actualización de archivos gestionados, recuperación local y activación del Worker.'
 target: knowledge/architecture/actualizaciones.md
-signature: 'verifyCatalog(envelope,component,key=PUBLIC_KEY) → release · planUpdate(directory,release) y planUndo(directory) → plan · installPlan(directory,plan,release,files) → recibo · planRecovery(directory) → plan de recuperación'
+signature: 'verifyCatalog(envelope,component,key=PUBLIC_KEY) → release · planUpdate(directory,release,token) y planUndo(dir,token) → plan · installPlan(directory,plan,release,files) → recibo · planRecovery(directory) → plan de recuperación'
 test_command: 'python -m unittest knowledge/checks/test_actualizaciones.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_actualizaciones.py']
@@ -26,7 +26,7 @@ Separar actualización de archivos gestionados, recuperación local y activació
 
 ## Interface
 
-verifyCatalog(envelope,component,key=PUBLIC_KEY) → release · planUpdate(directory,release) y planUndo(directory) → plan · installPlan(directory,plan,release,files) → recibo · planRecovery(directory) → plan de recuperación
+verifyCatalog(envelope,component,key=PUBLIC_KEY) → release · planUpdate(directory,release,token) y planUndo(dir,token) → plan · installPlan(directory,plan,release,files) → recibo · planRecovery(directory) → plan de recuperación
 
 ## Invariants
 

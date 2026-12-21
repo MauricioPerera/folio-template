@@ -44,3 +44,29 @@ class Aportes(unittest.TestCase):
         for (const s of [' a','a ','a'.repeat(48),'https://example.invalid'])assert.equal(check(s),'INVALID_CONTRIBUTION')
         assert.equal(validateContribution(Object.create(null)),'INVALID_CONTRIBUTION')
         """)
+
+    def test_representacion(self):
+        """Los dos ejemplos completos de ficha coinciden en bytes con la salida original."""
+        import json
+        import re
+        from knowledge.checks.support import read
+        body = read('knowledge/architecture/aportes.md').split('## Texto canónico de las fichas generadas\n', 1)[1]
+        records = re.findall(r'\x60{3}text\n(.+?)\x60{3}', body, re.S)
+        self.assertEqual(len(records), 2)
+        node("const expected=" + json.dumps(records) + ";\n" + r"""
+        import {contributions,at} from './scripts/project-fixture.mjs'
+        import {noteId} from './contributions.js'
+        import {parseNote} from './web/okf.js'
+        import {contributionText,contributionRecord,validateContribution} from './web/contributions.js'
+        const {shop,ref}=contributions()
+        const entries=[shop,{...ref,origen:{tipo:'manual',clave:'registro',observacion:'obs1',
+          observado:at,referencia:ref.origen.referencia}}]
+        for(const [i,a] of entries.entries()){
+          const id=noteId(a)
+          assert.equal(validateContribution(a),null)
+          const body=contributionText(a,id,'process:prueba',at)
+          assert.deepEqual(Buffer.from(body),Buffer.from(expected[i]))
+          assert.equal(contributionRecord(parseNote(body,id),id,'r').id,id)
+          assert.equal(contributionRecord(parseNote(body.replace('Consulta del ','Consulta de '),id),id,'r'),null)
+        }
+        """)

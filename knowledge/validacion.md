@@ -11,7 +11,7 @@ El [mapa](./index.md) usa el [modo 2 de KDD](https://github.com/MauricioPerera/K
 
 ## 1. Preparar las revisiones públicas
 
-Usa un clon de desarrollo de `MauricioPerera/folio-template` con `knowledge/`, Git compatible con `merge-tree --write-tree`, Node 24 y Python 3.11. Ejecuta los comandos desde su raíz. Python usa la biblioteca estándar. El editor tiene su propia versión mínima de Node. La versión elegida aquí permite también ejecutar los controles SQLite de Pioneros.
+Usa un clon de desarrollo de `MauricioPerera/folio-template` con `knowledge/`, Git compatible con `merge-tree --write-tree`, Node 24 y Python 3.11. Ejecuta los comandos desde su raíz. Python usa la biblioteca estándar y necesita una compilación de `sqlite3` que admita `DELETE … RETURNING`. Tanto `projects` como `all` lo comprueban eliminando y leyendo una fila de una base en memoria. El control de autorización ejecuta después la sentencia real del adaptador. Esta condición es independiente de la biblioteca SQLite de Node. El editor tiene su propia versión mínima de Node. La versión elegida aquí permite también ejecutar los controles SQLite de Pioneros.
 
 Se preparan tres ZIP junto al repositorio y dos directorios vecinos. Si ya tienes las revisiones y los archivos, reutilízalos. Los siguientes comandos suponen destinos libres, sin un cuaderno personal ni configuración de despliegue. La descarga inicial requiere acceso a GitHub.
 
@@ -49,13 +49,15 @@ python -B ../KDD-validator/scripts/validate_test_commands.py knowledge/contracts
 python -B -m knowledge.checks.test_inventario --receipt ../folio-kdd-casos.json
 ```
 
-El inventario previo declara el conjunto obligatorio sin deducirlo de los archivos encontrados. El ejecutor registra los métodos de cada módulo Python. La última comprobación recalcula los identificadores y huellas de método con el mismo código de KDD. Espera **22 contratos y 90 métodos**. El flujo de GitHub usa `--preflight projects` para verificar las fuentes de los proyectos y las entregas antes de pedir al validador fijado que ejecute las pruebas. El cotejo del comprobante se hace en el procedimiento local.
+El inventario previo declara el conjunto obligatorio sin deducirlo de los archivos encontrados. El ejecutor registra los métodos de cada módulo Python. La última comprobación recalcula los identificadores y huellas de método con el mismo código de KDD. Espera **22 contratos y 98 métodos**. El flujo de GitHub usa `--preflight projects` para verificar las fuentes de los proyectos y las entregas antes de pedir al validador fijado que ejecute las pruebas. El cotejo del comprobante se hace en el procedimiento local.
 
 Las pruebas combinan ejecución directa de funciones, casos originales de Node, comprobaciones de código y ejemplos controlados. Los casos de SQLite, árboles de prueba y formularios no acreditan la entrega de mensajes reales ni el estado actual de una suscripción.
 
 ## 3. Ejecutar las pruebas propias de Folio
 
-Para el editor local de [contribución](../CONTRIBUTING.md) define `FOLIO_PW` con la ruta absoluta del módulo `playwright-core` y `FOLIO_BROWSER` con el archivo ejecutable de Chromium. Usa una copia de desarrollo sin cuentas personales. Sin esas variables puede haber omisiones o recorridos que terminen antes de abrir el navegador. Comprueba la evidencia de ejecución además del recuento.
+Antes de la primera prueba con navegador, comprueba las tres huellas del apartado 1. Extrae el ZIP oficial de Cloudflare en una carpeta aparte. Abre su raíz y ejecuta `npm ci --no-audit --no-fund`, o `npm.cmd ci --no-audit --no-fund` en PowerShell. Esta instalación proporciona `playwright-core` para las dos suites. Necesitas también un ejecutable de Chromium compatible.
+
+Vuelve a la raíz de desarrollo para probar el [editor local](../CONTRIBUTING.md). Define `FOLIO_KDD_CLOUD` con la ruta absoluta de la raíz extraída, `FOLIO_PW` con la ruta absoluta de su **directorio** `node_modules/playwright-core` y `FOLIO_BROWSER` con la ruta absoluta del archivo ejecutable de Chromium. El editor no instala Playwright. Usa una copia de desarrollo sin cuentas personales. Sin esas variables puede haber omisiones o recorridos que terminen antes de abrir el navegador. Comprueba la evidencia de ejecución además del recuento.
 
 ```sh
 npm run doctor
@@ -67,10 +69,9 @@ npm run check:template -- ../folio-kdd-plantilla
 
 `doctor` puede avisar de que el origen es la plantilla pública. La vista previa OKF no usa las opciones que escriben. El empaquetado exige las rutas seleccionadas limpias y confirmadas y un directorio nuevo fuera del repositorio. Contrasta los miembros de las distribuciones, sin exigir igualdad de las fechas internas de las compilaciones. Consulta [el alcance de la distribución](./architecture/distribucion.md).
 
-Para el adaptador verifica la huella del ZIP de Cloudflare antes de extraerlo en otra carpeta. Abre la raíz extraída y usa la configuración pública de ejemplo sin credenciales. El adaptador importa su propio `playwright-core` instalado por npm. Define `CHROME_PATH` con la ruta absoluta del ejecutable y `FOLIO_ENGINE` con `chromium`. Los casos de consentimiento y lector buscan `CHROME_PATH` o una instalación conocida. Las dos suites de formularios móviles también consultan `FOLIO_ENGINE` y la disponibilidad del navegador de Playwright. Ejecuta lo siguiente en el adaptador.
+Para el adaptador vuelve a la raíz extraída y preparada al inicio del apartado 3. Usa la configuración pública de ejemplo sin credenciales. El adaptador importa su propio `playwright-core` instalado por npm. Define `CHROME_PATH` con la ruta absoluta del ejecutable y `FOLIO_ENGINE` con `chromium`. Los casos de consentimiento y lector buscan `CHROME_PATH` o una instalación conocida. Las dos suites de formularios móviles también consultan `FOLIO_ENGINE` y la disponibilidad del navegador de Playwright. Ejecuta lo siguiente en el adaptador.
 
 ```sh
-npm ci --no-audit --no-fund
 npm run compilar
 npm test
 ```
@@ -79,7 +80,7 @@ La instalación de dependencias necesita el registro público. `compilar` hace u
 
 ### Comprobación integral con navegador y Git
 
-Vuelve a la raíz de la plantilla de desarrollo. Usa un directorio de evidencia nuevo fuera de los dos árboles. Mantén las rutas de los apartados anteriores. Define `FOLIO_KDD_CLOUD` con la ruta absoluta del adaptador extraído y preparado. `FOLIO_PW` puede apuntar a su subdirectorio `node_modules/playwright-core`. Las variables `FOLIO_BROWSER` y `CHROME_PATH` pueden apuntar al mismo ejecutable. Ejecuta en serie, sin un despliegue ni una sesión personal.
+Vuelve a la raíz de la plantilla de desarrollo. Usa un directorio de evidencia nuevo fuera de los dos árboles. Las cinco órdenes resuelven la ruta antes de escribir y rechazan destinos internos, incluso al probar solo el editor. Mantén las rutas de los apartados anteriores. Define `FOLIO_KDD_CLOUD` con la ruta absoluta del adaptador extraído y preparado. `FOLIO_PW` debe apuntar a un directorio absoluto de `playwright-core` como el preparado en el apartado 3. Las variables `FOLIO_BROWSER` y `CHROME_PATH` pueden apuntar al mismo ejecutable. Ejecuta en serie, sin un despliegue ni una sesión personal.
 
 ```sh
 python -B -m knowledge.checks.integral editor ../folio-evidencia
@@ -93,9 +94,9 @@ python -B -m knowledge.checks.integral entregas ../folio-evidencia
 | --- | ---: | --- |
 | editor | 123 | 54 posiciones V8 de las suites originales, incluidas ramas de navegador. |
 | cloudflare | 48 | 53 posiciones en el laboratorio del ZIP. Incluye navegación del lector, consentimiento y formularios reales de navegador. |
-| recorrido | 3 | Guardado, adjuntos, restauración, exportación y consola. Límites del proveedor HTTP local. Importación rechazada, consulta interrumpida, selección parcial de fuentes y cierre durante el guardado. |
+| recorrido | 3 | Guardado, adjuntos, restauración, exportación y consola. Límites del proveedor HTTP local. Importación rechazada, descarte en pantalla de una respuesta tardía al cambiar de alcance, selección de fuentes con casillas y una sola cita entre varias fuentes. Escape deja el diálogo abierto durante la petición de guardado. Se cierra después del commit. |
 | paginacion | 3 | Cinco commits sin evento y un aporte posterior. Confirmaciones repetidas antes y después de avanzar la rama. Filtros con acentos y separadores sobre una ficha retirada, eliminada y reincorporada. |
-| entregas | 2 | Diferencia entre disco y Git al empaquetar, tipos y tope por tabla con SQLite en memoria. |
+| entregas | 2 | Diferencia entre disco y Git al empaquetar, tipos y tope por tabla con SQLite en memoria. Se aceptan dos tablas de 10.000 filas en una llamada y se rechaza la fila 10.001 en la segunda. |
 
 El ejecutor integral `knowledge/checks/integral.py` coteja la lista de suites y exige TAP sin fallos, cancelaciones, pendientes ni omitidos. Para las dos suites originales localiza posiciones por archivo y desplazamiento UTF-16, usando el intervalo de cobertura V8 más específico que contiene cada posición. Es una lista de puntos seleccionados, no una medida de cobertura completa. Cada ejecución escribe el registro TAP y, tras comprobarlo, un JSON con los recuentos y puntos. Las tres suites suplementarias se encuentran en recorrido `knowledge/checks/recorrido.mjs`, paginación `knowledge/checks/paginacion.mjs` y entregas `knowledge/checks/entregas.mjs`. Estos resultados requieren dependencias propias y se conservan aparte del comprobante del apartado 2.
 

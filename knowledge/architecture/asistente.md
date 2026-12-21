@@ -32,7 +32,7 @@ El asistente del editor usa la configuración local. [Dot](./pioneros.md) trabaj
 
 ## Propuesta visible y consentimiento para guardar
 
-El caso nativo usa un proveedor HTTP de laboratorio. Sin modelo recibe 409 al enviar y con mensajes inválidos recibe 400 sin consultar al proveedor. La [ejecución integral](../validacion.md) abre la interfaz y comprueba un commit de partida al revisar la primera propuesta. Se descarta, se presenta otra y solo tras pulsar Aplicar y guardar en Git se cuentan dos commits. Restaurar con confirmación llega a tres. Examina también que los datos ajenos a la selección queden fuera de la primera petición.
+El caso nativo usa un proveedor HTTP de laboratorio. Sin modelo recibe 409 al enviar y con mensajes inválidos recibe 400 sin consultar al proveedor. La [ejecución integral](../validacion.md) abre la interfaz y comprueba un commit de partida al revisar la primera propuesta. Se descarta, se presenta otra y solo tras pulsar Aplicar y guardar en Git se cuentan dos commits. La edición parcial lleva a tres commits. Después de restaurar se coteja el texto con el original. La prueba nativa no vuelve a contar commits en ese punto. Véase [test/assistant.test.js L143–160](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/test/assistant.test.js#L143-L160). Examina también que los datos ajenos a la selección queden fuera de la primera petición.
 
 Fuentes en [test/assistant.test.js L54–180](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/test/assistant.test.js#L54-L180), [server.js L251–299](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L251-L299).
 
@@ -67,3 +67,9 @@ Fuentes en [web/assistant.js L11–34](https://github.com/MauricioPerera/folio-t
 ## Comprobar los dos límites de respuesta
 
 En el recorrido integral `knowledge/checks/recorrido.mjs` ([ejecución](../validacion.md#comprobación-integral-con-navegador-y-git)) una respuesta local con 32 000 caracteres válidos se acepta y con 32 001 falla. Un cuerpo JSON válido completado con espacios hasta 2 000 000 de bytes se acepta y con uno más falla. Se comprueba el rechazo de redirecciones y se inspecciona la opción de respuesta estructurada con y sin `structured`. La detección del puerto fijo se prueba leyendo solo la configuración. El proveedor de respuestas es temporal y tiene puerto aleatorio.
+
+## Datos que pasan de la respuesta a la revisión
+
+`excerpt(blocks)` entrega un texto de fragmentos unidos con LF. `proposal(text,blocks,target,value)` devuelve `{next,preview}` tanto para añadir contenido al final de la página como para sustituir una base serializada que se encuentra una sola vez. La segunda vista previa reúne valores de los registros creados. `editCatalog(text,lines)` devuelve los elementos numerados y una función ligada al original. `readEdits(reply,selection)` produce un `Map` de ID a cadena. La función `apply` consume cambios con campos `id` y `value`, comprueba la estructura y devuelve el texto reconstruido. Guardar exige otra operación.
+
+Fuentes en [web/assistant.js L7–34](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/assistant.js#L7-L34), [web/assistant.js L225–280](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/assistant.js#L225-L280), [web/assistant.js L288–302](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/assistant.js#L288-L302).

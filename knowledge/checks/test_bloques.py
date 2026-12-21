@@ -50,6 +50,20 @@ assert.deepEqual([selectLanguage('en','pt',['es']),selectLanguage(null,'pt',['en
         import {prepare} from './web/formats.js'
         import {parseNote,encodeNote,newConcept} from './web/okf.js'
         const starts=[]
+        // El mismo nombre dos veces en una estructura ZIP y en dos archivos sueltos.
+        globalThis.self=globalThis
+        await import('./web/vendor/fflate/umd/index.js')
+        globalThis.window={fflate:globalThis.fflate}
+        const enc=s=>new TextEncoder().encode(s)
+        const archive=fflate.zipSync({'a.md':enc('# Primera'),'b.md':enc('# Segunda')},{level:0})
+        for(let j=0;j<archive.length-3;j++){
+          if(archive[j]===98&&archive[j+1]===46&&archive[j+2]===109&&archive[j+3]===100)archive[j]=97
+        }
+        const zipped=await prepare([new File([archive],'lote.zip')],{parseNote,encodeNote})
+        assert.equal(zipped.pages.length,1)
+        assert.match(zipped.pages[0].text,/Segunda/)
+        const pair=['Uno','Dos'].map(title=>new File(['# '+title],'a.md'))
+        await assert.rejects(prepare(pair,{parseNote,encodeNote}),/Ruta repetida/)
         const blocks=parseBlocks(['~~~js','1','~~~','| a |','| --- |','| v |'],starts)
         assert.deepEqual(starts,[0,3])
         assert.deepEqual(blocks.map(b=>b.type),['fence','table'])
@@ -65,4 +79,22 @@ assert.deepEqual([selectLanguage('en','pt',['es']),selectLanguage(null,'pt',['en
         assert.equal(result.assets.length,0)
         assert.ok(result.warnings.some(w=>w.includes('missing.jpg')))
         assert.match(child.text,/missing\.jpg/)
+        """)
+
+    def test_csv(self):
+        """Fija separador, empates, citas, primeras líneas, relleno, rechazos y exportación."""
+        node(r"""
+        import {readCSV,writeCSV} from './web/formats.js'
+        assert.deepEqual(readCSV('\uFEFF"a,b,c";col\r\n"x""y";"l1\rl2"\rcorto\r'),
+          [['a,b,c','col'],['x"y','l1\nl2'],['corto','']])
+        assert.deepEqual(readCSV('x,y;z\tw\n1;2;3;4'),[['x','y;z\tw'],['1;2;3;4','']])
+        assert.deepEqual(readCSV('x;y\tz\nuno;dos;'),[['x','y\tz',''],['uno','dos','']])
+        assert.deepEqual(readCSV('a\tb\r\n\t2'),[['a','b'],['','2']])
+        assert.deepEqual(readCSV(' x \n'),[[' x ']])
+        assert.deepEqual(readCSV('\n'),[['']])
+        assert.throws(()=>readCSV('\uFEFF'))
+        assert.throws(()=>readCSV('"abierto'))
+        const sample=[['abc','a"b'],['c',null]]
+        assert.equal(writeCSV(sample),'\uFEFF"abc","a""b"\r\n"c",""\r\n')
+        assert.deepEqual(readCSV(writeCSV(sample)),[['abc','a"b'],['c','']])
         """)

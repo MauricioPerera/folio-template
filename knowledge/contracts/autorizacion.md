@@ -34,6 +34,8 @@ La solicitud aprobada se consume una sola vez. El token debe corresponder al rec
 
 La prueba liga la solicitud al consentimiento del proveedor. `suggestionAccess` se espera solo si ya se obtuvo escritura. Una promesa pendiente no acredita autorización.
 
+Con ID de formato válido y prueba no vacía, la única decisión que intenta aprobar es `approve`. Una decisión ausente sigue la vía de cancelación.
+
 ## Examples
 
 - Una solicitud pendiente que vence a los diez minutos exige empezar otra autorización.

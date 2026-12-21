@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'sincronizacion']
 task: folio_sincronizacion
 intent: 'Determinar cuándo se puede integrar, enviar o recuperar el historial confirmado de la rama activa.'
 target: knowledge/architecture/sincronizacion.md
-signature: 'sync({action, target, branch, key, head, remote, choices}) → promesa de estado, comparación, {applied:true} o envío · POST /api/sync añade indexed o indexWarning si applied · backup(res) → transmite folio.bundle'
+signature: 'sync({action, target, branch, key, head, remote, choices}) → promesa de estado, comparación, {applied:true} o {sent:true} · POST /api/sync añade indexed o indexWarning si applied · backup(res) → transmite folio.bundle'
 test_command: 'python -m unittest knowledge/checks/test_sincronizacion.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_sincronizacion.py']
@@ -26,13 +26,15 @@ Determinar cuándo se puede integrar, enviar o recuperar el historial confirmado
 
 ## Interface
 
-sync({action, target, branch, key, head, remote, choices}) → promesa de estado, comparación, {applied:true} o envío · POST /api/sync añade indexed o indexWarning si applied · backup(res) → transmite folio.bundle
+sync({action, target, branch, key, head, remote, choices}) → promesa de estado, comparación, {applied:true} o {sent:true} · POST /api/sync añade indexed o indexWarning si applied · backup(res) → transmite folio.bundle
 
 ## Invariants
 
 La operación vuelve a verificar destino, rama, cabeza y limpieza. La integración valida rutas y detecta decisiones incompatibles. La copia requiere historial completo y rama activa.
 
 La aplicación y la regeneración posterior de índices son transacciones distintas. `indexWarning` puede acompañar a `applied:true`. La advertencia obliga a revisar los índices antes del envío, sin repetir la integración ya confirmada.
+
+Para `apply` y `push` se reenvía `remote` exactamente, incluso `""` en la creación de rama. Sin retraso, `apply` devuelve la comparación. El [contrato de valores](../architecture/sincronizacion.md#valores-que-separan-estado-comparación-y-operación) distingue cada resultado.
 
 ## Examples
 

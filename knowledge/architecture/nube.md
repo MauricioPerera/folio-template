@@ -37,7 +37,7 @@ Véanse [ZIP · src/git.mjs L53–100](https://github.com/MauricioPerera/folio-t
 
 ## Pruebas de publicación y capacidad
 
-El control rápido recorre los límites del árbol, archivos y reconstrucción del índice. El [laboratorio integral](../validacion.md) somete la misma base a dos clientes del SDK. Uno escribe. El otro observa `STALE_BASE`, relee y concilia su propio aporte. Se comprueban dos commits, dos fichas y consistencia del repositorio. La importación de doce fichas requiere más de un lote de hidratación. El caso valida `INDEX_BUSY`, la continuación y la conservación de índices manuales. La prueba de paginación adicional hace cinco commits sin aportes y uno con aporte. El cursor de la primera página vacía lleva al cambio.
+El control rápido recorre los límites del árbol, archivos y reconstrucción del índice. El [laboratorio integral](../validacion.md) somete la misma base a dos clientes del SDK. Una primera escritura tiene éxito. El otro intento devuelve `STALE_BASE`. Se identifica el aporte pendiente por su posición. El cliente B vuelve a consultar la cabeza y reintenta ese aporte, tanto si falló A como si falló B. Se comprueban dos commits, dos fichas y consistencia del repositorio. La importación de doce fichas requiere más de un lote de hidratación. El caso valida `INDEX_BUSY`, la continuación y la conservación de índices manuales. La prueba de paginación adicional hace cinco commits sin aportes y uno con aporte. El cursor de la primera página vacía lleva al cambio.
 
 Fuentes en [ZIP · src/catalog.mjs L32–101](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/worker.test.mjs L25–77](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/git.mjs L117–149](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
 
@@ -92,3 +92,25 @@ Las pruebas usan las fuentes y dependencias de la [guía de ejecución](../valid
 Al acabar se cierran clientes, servidor efímero y navegador de prueba, se libera Miniflare y se elimina el temporal. Si falla la semilla, coteja paquete y bundle. Si falla el transporte, verifica remoto local, procesos Git y puerto. Para una diferencia de interfaz, conserva el nombre TAP, el código HTTP y los puntos de ejecución del navegador. Un caso omitido no demuestra el recorrido.
 
 Fuentes en [test/mcp.test.js L20–91](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/test/mcp.test.js#L20-L91), [ZIP · test/lab.mjs L13–100](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/sdk.mjs L9–61](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/mobile.test.mjs L118–157](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/mobile-browser.test.mjs L25–78](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+## Comprobar el origen antes de obtener permiso de escritura
+
+`publish` analiza la URL de `repo.info().remote`. Rechaza credenciales, consulta y fragmento. Admite HTTPS con nombre de host terminado en `.artifacts.cloudflare.net` y, para el simulador, HTTP con host `localhost`, `127.0.0.1` o `[::1]`. Un destino analizado fuera de ese conjunto falla con `GIT_ERROR` antes de `createToken("write",60)`. La petición de anuncio y la de escritura usan redirección manual. Un estado HTTP no exitoso o un tipo de respuesta que no empiece por el esperado provoca `GIT_ERROR`.
+
+Fuentes en [ZIP · src/git.mjs L117–138](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+## Cómo se obtiene el mismo identificador de commit
+
+La identidad Git se calcula sobre los bytes del tipo, espacio, longitud decimal en bytes, NUL y contenido. En un árbol se ordenan los nombres como bytes, anexando una barra para ordenar los subárboles. Se serializa cada entrada como modo, espacio, nombre, NUL y el identificador binario del objeto. Se rechazan duplicados de origen, nombres vacíos o con barra, NUL o carácter de sustitución, modos ajenos a `40000`, `100644`, `100755`, `120000` y `160000`, e identificadores inválidos. La actualización exige conservar el modo requerido.
+
+El contenido del commit tiene la forma `tree <raíz>\nparent <base>\nauthor <firma>\ncommitter <firma>\n\n<mensaje>\n`. Autor y confirmador usan la misma identidad, un espacio, segundos enteros de la fecha con `Math.floor(Date.parse(at)/1000)` y ` +0000`. El lector usa `created` de la confirmación para reproducir su plan.
+
+| Caso | Identidad | Mensaje literal |
+| --- | --- | --- |
+| Aporte MCP | `Folio MCP <folio@example.invalid>` | `Proponer aporte · <entidad>` |
+| Alta móvil | `Folio móvil <movil@example.invalid>` | `Crear borrador · <entidad>` |
+| Corrección móvil | `Folio móvil <movil@example.invalid>` | `Corregir borrador · <entidad>` |
+| Propuesta de aviso | `Folio MCP <folio@example.invalid>` | `Proponer revisión de aviso` |
+| Decisión móvil | `Folio móvil <movil@example.invalid>` | `Registrar decisión sobre aviso` |
+
+Fuentes en [ZIP · src/git.mjs L11–31](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/git.mjs L72–99](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/mobile-model.mjs L114–130](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).

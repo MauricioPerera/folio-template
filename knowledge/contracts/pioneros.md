@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_pioneros.py
-tests_sha256: 'b797f7cad1a7007a4e6367024d5429ea2376d6ca1b1eb7ffd23a4096e75c1054'
+tests_sha256: 'c319706f03b918435916cecf7b55b9f9fa288bfbb7d4cc38fd09346139f18106'
 touch_only: ['knowledge/architecture/pioneros.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -49,9 +49,9 @@ Separa registro, envío, recepción, ejecución y guardado. Consulta la activida
 
 - `test_destino` — El esquema real permite un receptor, un titular y una sola fila por evento.
 - `test_revisiones` — Ejecuta el comparador real sobre varios árboles de prueba y niega una fila modificada o parcial.
-- `test_entrega` — Verifica acuse, renovación, límites y reserva temporal de la entrega del conector.
+- `test_entrega` — Coteja de forma estática el orden de los controles de acuse, renovación, límites y reserva temporal de la entrega.
 - `test_receptor` — Ejecuta el Worker con SQLite local. Comprueba desafío, renovación, evento repetido, reserva bajo concurrencia, permiso, error y reintento aceptado.
 
 ## Constraints
 
-PARAR y reportar si un 2xx se toma como tarea realizada, se usa la hora de entrega para decidir o una asignación antigua sigue siendo elegible. Consulta [la validación](../validacion.md).
+PARAR y reportar si un 2xx se toma como tarea realizada, se usa la hora de entrega para decidir o se ejecuta una asignación ya tratada, anterior a la activación o invalidada por una transición posterior. Una asignación previa que conserva la cadena y la fila puede seguir siendo técnicamente elegible. Consulta [la validación](../validacion.md).

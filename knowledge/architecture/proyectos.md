@@ -130,3 +130,7 @@ Fuentes en [web/procedures.js L48–68](https://github.com/MauricioPerera/folio-
 `runNotes` devuelve mapa de actualizaciones, avisos y conjunto de entradas. `work` utiliza la instantánea confirmada y contrasta cabeza, rama, destinos, fuentes e índice de Git. La previa devuelve `at,key,head,branch,messages,changes` con ruta, texto y valor previo por archivo. La clave incluye cabeza, rama, instante, cambios y avisos. El guardado válido realiza una transacción y devuelve `page,pages,files,commit,kind`.
 
 Fuentes en [web/run.js L11–175](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/run.js#L11-L175), [server.js L124–186](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L124-L186).
+
+## Fuente de las referencias inversas
+
+Antes de construir las referencias inversas se llama a [noteLinks en el cuaderno](./cuaderno.md#qué-enlaces-cuentan-para-el-cuaderno-y-los-proyectos). Un destino repetido entra una vez por nota. El índice omite el propio documento y los destinos ausentes para las inversas. Véase [web/connections.js L26–31](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/connections.js#L26-L31).

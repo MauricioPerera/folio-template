@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_aportes.py
-tests_sha256: 'a4fda2efd28e4952de94d271aeeeb3d08481a5027e08733ee668d0bfbda973ef'
+tests_sha256: '44a2738b8f72d5dd7732bbd687a07dabcc1b6ae46afc96bcac765b6efd2d4e07'
 touch_only: ['knowledge/architecture/aportes.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -49,6 +49,7 @@ Comprueba el origen y la huella por separado. Mantén las credenciales, adjuntos
 - `test_orden_de_reintento` — La comparación de contenido precede al rechazo por cabeza obsoleta en ambas rutas.
 - `test_ciclo` — Ejecuta las diez pruebas originales de aportes, identidad, revisión y corrección.
 - `test_orden_validacion` — Verifica prioridades cuando el aporte infringe más de una regla y el tipo de objeto no es ordinario.
+- `test_representacion` — Compara byte a byte dos fichas completas con datos y relación o solo referencia. Un cambio en el texto generado impide reconocerlas.
 
 ## Constraints
 

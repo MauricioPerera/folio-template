@@ -1,8 +1,9 @@
 import json
 import re
 import unittest
+from functools import lru_cache
 
-from knowledge.checks.support import BASE, PION, ROOT, K, PI, VALIDATOR, cloud, git, node, read
+from knowledge.checks.support import BASE, PION, ROOT, K, PI, TOOLS, VALIDATOR, cloud, git, node, read
 
 
 URL = 'https://github.com/MauricioPerera/'
@@ -16,6 +17,17 @@ def tree(folder, commit, *paths):
     return git(folder, 'ls-tree', '-r', '--name-only', commit, '--', *paths).decode().splitlines()
 
 
+@lru_cache(maxsize=None)
+def destinations(project, revision):
+    root = {'folio-template': ROOT, 'pioneros-ia': PI, 'KDD': TOOLS}[project]
+    entries = git(root, 'ls-tree', '-rtz', revision).decode('utf8').rstrip('\x00').split('\x00')
+    result = {}
+    for line in entries:
+        meta, path = line.split('\t', 1)
+        result[path] = meta.split()[1]
+    return result
+
+
 def external(url):
     """Revisiones admitidas incluso si el enlace carece de etiqueta de intervalo."""
     versions = {'folio-template': BASE, 'pioneros-ia': PION, 'KDD': VALIDATOR}
@@ -26,10 +38,34 @@ def external(url):
     if not url.startswith(URL):
         return False
     fields = url[len(URL):].split('/', 3)
-    return (len(fields) >= 3 and fields[1] in ('blob', 'tree') and fields[0] in versions
-            and fields[2] == versions[fields[0]]
-            and (len(fields) == 4 or fields[1] == 'tree')
-            and not re.search(r'[%?#\\]|\.\.', fields[-1]))
+    if (len(fields) < 3 or fields[1] not in ('blob', 'tree') or
+            fields[0] not in versions or fields[2] != versions[fields[0]]):
+        return False
+    if len(fields) == 3:
+        return fields[1] == 'tree'
+    path = fields[3]
+    if not path or re.search(r'[%?#\\]|\.\.', path):
+        return False
+    return destinations(fields[0], fields[2]).get(path) == fields[1]
+
+
+def instructions_match(repo, base):
+    original = git(repo, 'show', base + ':AGENTS.md')
+    views = {
+        'HEAD': git(repo, 'show', 'HEAD:AGENTS.md'),
+        'índice': git(repo, 'show', ':AGENTS.md'),
+        'disco': (repo / 'AGENTS.md').read_bytes(),
+    }
+    for label, content in views.items():
+        body = content.decode('utf8').replace('\r\n', '\n')
+        guide = re.findall(r'(?m)^## Desarrollo del programa\n\n([^\n]+)\n\n', body)
+        if (len(guide) != 1 or 'knowledge/index.md' not in guide[0] or
+                'knowledge/validacion.md' not in guide[0]):
+            yield label
+            continue
+        without = re.sub(r'(?m)^## Desarrollo del programa\n\n[^\n]+\n\n', '', body)
+        if without != original.decode('utf8').replace('\r\n', '\n'):
+            yield label
 
 
 def product_changes(repo, base, allowed):
@@ -76,7 +112,9 @@ class Trazabilidad(unittest.TestCase):
         refs = {}
         for path in K.rglob('*.md'):
             total = 0
-            for label, url in LINK.findall(path.read_text('utf-8')):
+            body = path.read_text('utf-8')
+            prose = re.sub(r'^\x60{3,}[^\n]*\n.*?^\x60{3,}[ \t]*$', '', body, flags=re.S | re.M)
+            for label, url in LINK.findall(prose):
                 if not url.startswith('https://'):
                     relative, sep, fragment = url.partition('#')
                     local = (path.parent / relative).resolve() if relative else path
@@ -115,11 +153,7 @@ class Trazabilidad(unittest.TestCase):
             self.assertTrue((ROOT / file).is_file(), file)
             self.assertFalse((ROOT / file).is_symlink(), file)
         self.assertEqual(list(product_changes(ROOT, BASE, allowed)), [])
-        original = git(ROOT, 'show', BASE + ':AGENTS.md').decode()
-        current = read('AGENTS.md')
-        self.assertIn('knowledge/index.md', current)
-        self.assertIn('knowledge/validacion.md', current)
-        self.assertEqual(re.sub(r'## Desarrollo del programa\n\n[^\n]+\n\n', '', current), original)
+        self.assertEqual(list(instructions_match(ROOT, BASE)), [])
 
     def test_interfaces(self):
         """Coteja rutas GET y POST del editor y nombres del catálogo oficial y externo."""
@@ -185,5 +219,46 @@ class Trazabilidad(unittest.TestCase):
         for project, rev in [('folio-template', BASE), ('pioneros-ia', PION), ('KDD', VALIDATOR)]:
             prefix = URL + project + '/blob/'
             self.assertTrue(external(prefix + rev + '/README.md'))
+            self.assertFalse(external(prefix + rev + '/no-existe-folio-inventario.txt'))
+            self.assertFalse(external(URL + project + '/tree/' + rev + '/README.md'))
+            self.assertTrue(external(URL + project + '/tree/' + rev))
+        self.assertTrue(external(URL + 'folio-template/tree/' + BASE + '/web'))
+        self.assertFalse(external(URL + 'folio-template/blob/' + BASE + '/web'))
+        for project, rev in [('folio-template', BASE), ('pioneros-ia', PION), ('KDD', VALIDATOR)]:
+            prefix = URL + project + '/blob/'
             for other in ('main', 'HEAD', rev[:8], '0' * 40, rev + '/../../main'):
                 self.assertFalse(external(prefix + other + '/README.md'))
+
+    def test_instrucciones(self):
+        """Detecta instrucciones ajenas al cambio de desarrollo en una sola vista de Git."""
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory(prefix='kdd-instrucciones-') as tmp:
+            root = Path(tmp)
+            git(root, 'init', '-q', '-b', 'main')
+            git(root, 'config', 'core.autocrlf', 'false')
+            guide = root / 'AGENTS.md'
+            def commit():
+                git(root, 'add', 'AGENTS.md')
+                git(root, '-c', 'user.name=Folio', '-c', 'user.email=folio@example.invalid',
+                    '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=' + str(root / 'sin-hooks'),
+                    'commit', '-qm', 'Control de instrucciones')
+                return git(root, 'rev-parse', 'HEAD').decode().strip()
+            start = b'# Base\n\nInstrucciones de prueba.\n'
+            guide.write_bytes(start)
+            base = commit()
+            good = (b'## Desarrollo del programa\n\nknowledge/index.md y knowledge/validacion.md\n\n' + start)
+            bad = good.replace(b'prueba', b'otra')
+            guide.write_bytes(good)
+            commit()
+            self.assertEqual(list(instructions_match(root, base)), [])
+            guide.write_bytes(bad)
+            self.assertEqual(list(instructions_match(root, base)), ['disco'])
+            git(root, 'add', '--', 'AGENTS.md')
+            guide.write_bytes(good)
+            self.assertEqual(list(instructions_match(root, base)), ['índice'])
+            git(root, '-c', 'user.name=Folio', '-c', 'user.email=folio@example.invalid',
+                              '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=' + str(root / 'sin-hooks'),
+                              'commit', '-qm', 'Solo en la revisión')
+            git(root, 'add', '--', 'AGENTS.md')
+            self.assertEqual(list(instructions_match(root, base)), ['HEAD'])

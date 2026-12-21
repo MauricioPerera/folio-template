@@ -22,15 +22,15 @@ El servidor HTTP de escritorio escucha en loopback y comprueba `Host` y `Origin`
 | GET `/api/contributions` | `project` siempre, `head` salvo cuando se pide `latest` con el ID de ficha | Fichas, entradas inválidas y comparación. `record` trae diez versiones, `activity` hasta treinta cambios, `cursor` continúa |
 | GET `/api/project-changes` | `head` actual, `project`, `since`, `lang` | Diferencias del proyecto entre revisiones |
 | GET `/api/history` | `id` válido | Hasta 50 pares de commit e instante para la ruta |
-| GET `/api/version` | `id` y `commit` | Contenido de la ruta en la revisión solicitada |
-| POST `/api/save` | `id`, `text`, `rev`, opcionalmente `asset` y `assisted` | Página y revisión actualizadas. 400 para entrada o adjunto inválidos, 413 por texto excesivo y 409 por conflicto. Si el texto coincide se omite el adjunto |
-| POST `/api/import` | `pages` y `assets` opcional | Lote de 1 a 250 elementos, al menos una página |
+| GET `/api/version` | `id` y `commit` de 40 a 64 dígitos hexadecimales minúsculos | Contenido de la ruta en esa revisión. ID inválido 400, commit ausente o de formato incorrecto 404, objeto o ruta que Git no resuelve 500 |
+| POST `/api/save` | `id`, `text`, `rev`, opcionalmente `asset` y `assisted` | Página y revisión actualizadas. 400 al rechazar página o adjunto, 500 para JSON mal formado o cuerpo `null`, 413 por texto excesivo y 409 por conflicto. Si el texto coincide se omite el adjunto |
+| POST `/api/import` | `pages` y `assets` opcional | Lote de 1 a 250 elementos con al menos una página. Las páginas requieren destinos libres. Un adjunto existente debe ser regular, idéntico, rastreado y limpio |
 | POST `/api/work` | `preview` o `save` para `project`, `procedure`, `run`, `contribution`, `correction` o `review` | Vista previa con clave, hora y cambios. Confirmación con revisión y clave vigentes |
 | POST `/api/decision` | `preview` o `save`, `id` y hasta 24 referencias | Construye y confirma una decisión con sus fuentes |
 | POST `/api/comparison` | `project,head,branch,kind,data,action` y `at,key` al confirmar. `kind` distingue `rules` y `decision` | Previa con `before,after` y clave. Guardado con `commit,head,branch,summary` |
 | POST `/api/okf` | `action` y `revision` del diagnóstico | `refresh` para índices o `migrate` para convertir e indexar. Base obsoleta o cambios en notas dan 409 |
 | POST `/api/assistant` | Solicitud preparada para el proveedor | Obtiene respuesta con el contexto seleccionado |
-| POST `/api/sync` | `status`, `compare`, `apply` o `push` y estado esperado | Consulta o actúa sobre la rama que se comparó |
+| POST `/api/sync` | `status`, `compare`, `apply` o `push` y estado esperado | Devuelve [estado, comparación, integración o envío](../architecture/sincronizacion.md#valores-que-separan-estado-comparación-y-operación). Con rama remota ausente se usa `remote=""` |
 | POST `/api/backup` | Petición del editor | Descarga un bundle Git verificado de la rama |
 | POST `/api/updates` | Únicamente `action` igual a `review`, `undo` o `recover` | Muestra estado y plan. La aplicación del plan se realiza por CLI |
 
@@ -100,3 +100,7 @@ En [sugerencias de comparación](../architecture/comparaciones.md), una repetici
 Los [transportes y resultados del MCP](../architecture/mcp.md) distinguen negociación, metadatos, error RPC, error de operación, campos condicionales, límites por página y destino de cada enlace.
 
 El [despacho de citas, edición y resolución](../architecture/lector.md#rutas-del-lector-y-respuestas) detalla los verbos, el orden de la consulta y los estados de error de `/f`. Los dos analizadores reciben `URL`. La ruta `resolver` exige idioma incluso si el lector ya recuerda uno.
+
+## Variante del instalador de textos
+
+El catálogo anterior corresponde a las recetas de las clases. Por separado, `soporte/textos/instalar.mjs` puede incorporar `folio_propose_update({id,rev,datos,fuente?})`. Devuelve la revisión base y una URL temporal para la aprobación humana. Consulta [la preparación y sus errores](../architecture/contexto.md#propuestas-en-el-instalador-alternativo-de-textos). Esta operación queda fuera del recuento de la receta 06 y del catálogo oficial.

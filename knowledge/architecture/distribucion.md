@@ -38,3 +38,5 @@ El empaquetador del adaptador toma la versión de `package.json`. Comprueba el S
 Fuentes en [scripts/template-files.mjs L39–69](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/scripts/template-files.mjs#L39-L69), [ZIP · scripts/package.mjs L10–48](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
 
 El uso de la semilla y los permisos de Git se detallan en [operaciones de Artifacts](./sincronizacion.md).
+
+El [tratamiento de la semilla al actualizar](./actualizaciones.md#excepciones-de-la-semilla-del-adaptador) distingue el bundle vecino de desarrollo y la carpeta instalada.

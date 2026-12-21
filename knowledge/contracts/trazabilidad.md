@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_trazabilidad.py
-tests_sha256: '5adb91acae495363328dd14beb12f2655c85f38acfbcc9bc9bbda6494a484cf8'
+tests_sha256: '9b5e084349a949cf14001e8aef4b0ee6219f224507abc816d9f6f0e22959c458'
 touch_only: ['knowledge/architecture/trazabilidad.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -32,7 +32,7 @@ git ls-tree y ZIP verificado → inventario de archivos. Markdown y rutas → re
 
 Cada archivo del perímetro declarado tiene una única entrada principal. Cada cita de código apunta a una revisión fija y a un intervalo existente. Los ejemplos se interpretan con los módulos del editor. Una diferencia de programa exige revisión antes de cambiar el mapa.
 
-El cotejo del producto incluye por separado HEAD, índice de Git y disco. Los enlaces externos de texto libre también deben apuntar a las revisiones aprobadas o a la entrega declarada.
+El cotejo del producto incluye por separado HEAD, índice de Git y disco. Los enlaces externos de texto libre también deben apuntar a las revisiones aprobadas o a la entrega declarada. Las rutas de Folio, KDD y Pioneros deben existir en la revisión indicada y coincidir en tipo. Se comprueban las referencias del texto explicativo. En los ejemplos literales de fichas, el destino es parte de los bytes comparados.
 
 ## Examples
 
@@ -53,7 +53,8 @@ Verifica la revisión antes de aplicar las conclusiones a otro producto, rama o 
 - `test_interfaces` — Coteja rutas GET y POST del editor y nombres del catálogo oficial y externo.
 - `test_ejemplos` — Lee el Markdown de ejemplo y acepta el aporte incluido con las funciones originales.
 - `test_indice` — Introduce un cambio solo en el índice en un repositorio temporal y comprueba su detección.
-- `test_destinos` — Comprueba destinos fijos y rechaza ramas, revisiones ajenas y etiquetas abreviadas.
+- `test_destinos` — Comprueba objeto y tipo en destinos fijos y rechaza ramas, rutas ausentes, revisiones ajenas y etiquetas abreviadas.
+- `test_instrucciones` — Aísla modificaciones de las instrucciones del cuaderno en HEAD, en el índice o en disco.
 
 ## Constraints
 

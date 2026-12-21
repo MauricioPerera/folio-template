@@ -59,3 +59,15 @@ Fuentes en [web/app.js L423–441](https://github.com/MauricioPerera/folio-templ
 Al elegir una revisión se analiza su texto. `encodeNote` recibe el título y las líneas anteriores, `page.meta` actual y la nota actual como base de formato. Se mantienen así jerarquía, visibilidad y campos actuales ajenos al contenido restaurado. Si no hay cambio se oculta Restaurar. Si se acepta se abre el contenido compuesto, se marca pendiente y se invoca `flush` con la revisión actual. Un cambio significativo en una nota OKF puede renovar autor y fecha. No se mueve la rama al commit histórico.
 
 Fuentes en [web/app.js L1028–1064](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/app.js#L1028-L1064), [web/okf.js L151–162](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/okf.js#L151-L162), [web/okf.js L202–212](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/okf.js#L202-L212), [server.js L44–67](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L44-L67), [test/folio.test.js L59–67](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/test/folio.test.js#L59-L67).
+
+## Cuerpos erróneos en el guardado
+
+La ruta `/api/save` parsea JSON antes de llamar a `save`, que desestructura el argumento. Con el resto de requisitos satisfechos, un JSON mal formado o `null` provoca el 500 genérico. Una vez desestructurados los datos, la validación explícita de página o adjunto puede devolver 400.
+
+Fuentes en [server.js L36–45](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L36-L45), [server.js L364](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L364), [server.js L437–440](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L437-L440).
+
+## Distinción entre consultar una versión y abrir una cita
+
+Las rutas de historial y versión comprueban primero `id` y devuelven 400 si es inválido. El historial devuelve hasta 50 pares de cadenas, hash y tiempo de autor en segundos. En `/api/version`, `commit` admite de 40 a 64 hexadecimales minúsculos, incluidos los tamaños intermedios. Sin él o fuera de ese patrón responde 404. Si falla `git show` por objeto o ruta inexistentes se recibe el 500 genérico. El cliente de una cita con revisión distinta solo intenta recuperar hashes de exactamente 40 o 64 posiciones. Exige la revisión esperada antes de abrir la versión anterior en solo lectura.
+
+Fuentes en [server.js L426–440](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/server.js#L426-L440), [web/app.js L1152–1162](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/app.js#L1152-L1162).

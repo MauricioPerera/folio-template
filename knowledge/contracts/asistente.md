@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'asistente']
 task: folio_asistente
 intent: 'Separar el contexto enviado a un proveedor, la respuesta estructurada y los cambios que decide aplicar el usuario.'
 target: knowledge/architecture/asistente.md
-signature: 'excerpt / editCatalog → POST /api/assistant → readEdits o proposal → revisión → save'
+signature: 'excerpt(blocks) → texto. proposal(text, blocks, target, value) → {next, preview}. editCatalog(text, lines) → {items, apply}. readEdits(reply, selection) → Map de ID a texto. apply(changes) → texto reconstruido.'
 test_command: 'python -m unittest knowledge/checks/test_asistente.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_asistente.py']
@@ -26,7 +26,7 @@ Separar el contexto enviado a un proveedor, la respuesta estructurada y los camb
 
 ## Interface
 
-excerpt / editCatalog → POST /api/assistant → readEdits o proposal → revisión → save
+excerpt(blocks) → texto. proposal(text, blocks, target, value) → {next, preview}. editCatalog(text, lines) → {items, apply}. readEdits(reply, selection) → Map de ID a texto. apply(changes) → texto reconstruido.
 
 ## Invariants
 

@@ -62,7 +62,7 @@ Fuentes en [ZIP · src/worker.mjs L9–34](https://github.com/MauricioPerera/fol
 La página de consentimiento muestra los datos de la solicitud y permite autorizar o cancelar. Ningún secreto forma parte del ejemplo. La aprobación por terminal y la confirmación del navegador son etapas distintas.
 
 1. En la terminal del adaptador `npm run aprobar -- ID` aprueba lectura. Para lectura y borradores se usa la variante `--escritura`. Deben coincidir el ID, proyecto, intención exacta de escritura y vigencia. La escritura requiere además habilitación del servicio. Tras presentar el destino se exige `SI` literal y se vuelve a comprobar que se pudo marcar `allowed=1` antes de caducar.
-2. El navegador envía el formulario del mismo origen a `/authorize` con ID, handle y decisión. Origen o tipo incorrectos dan 403. Campos insuficientes dan 400. La cancelación deniega, elimina la fila correspondiente y devuelve 303. Una solicitud inexistente o vencida devuelve 410 y exige iniciar otra. Si falta aprobación devuelve 403 y permite completar primero el paso del titular.
+2. El navegador envía el formulario del mismo origen a `/authorize` con ID, handle y decisión. Origen o tipo incorrectos dan 403. Un ID que no tenga 32 dígitos hexadecimales minúsculos o un `handle` vacío da 400. Con ese par válido, omitir `decision` o usar cualquier valor distinto de `approve` deniega el consentimiento. Si el proveedor acepta la denegación se elimina por ID y huella del `handle` y se responde 303. Solo al aprobar se consulta el pendiente. Una solicitud de aprobación inexistente o vencida devuelve 410 y exige iniciar otra. Si falta aprobación devuelve 403 y permite completar primero el paso del titular.
 3. Se validan de nuevo proyecto, destino, autorización y alcance. Un cambio de permisos o el fallo de consumo dan 403. El consumo en D1, la finalización OAuth y el alta en `connections` son operaciones consecutivas, sin transacción conjunta. Si se interrumpe después de consumir, la solicitud no se puede usar dos veces. Comprobar la lista y la conexión efectiva antes de iniciar otra autorización. El éxito redirige con 303.
 4. `npm run aprobar -- lista` enumera las conexiones del proyecto con destino, alta UTC y capacidades. `--sugerencias` requiere conexión con borradores y escrituras habilitadas. `--sin-sugerencias` conserva los otros permisos. Un cambio efectivo requiere `SI`, se coteja la misma fila y se vuelve a listar para comprobar el resultado. Si ya está en ese estado se informa sin hacer cambio. El cliente debe actualizar su catálogo.
 5. `--revocar` elimina por ID la conexión indicada y comunica si se retiró una fila. La concesión de sugerencias tiene borrado en cascada. La ruta de autorización consulta la conexión vigente aunque el token de acceso siga en plazo.
@@ -80,3 +80,23 @@ Las herramientas extra se generan con catálogo base y concesión. Exigen prefij
 - En la ficha simple del lector se consultan los módulos instalados con `section(env,item,lang)`. Se incorporan las secciones que tengan título y texto de tipo cadena. Es una vía diferente de las concesiones del cliente MCP.
 
 Fuentes en [ZIP · src/auth.mjs L108–111](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/extensions.mjs L7–39](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/store.mjs L93–154](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/extension-api.mjs L1–4](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/reader.mjs L131–132](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+El consentimiento establece `Referrer-Policy: strict-origin` para que el formulario incluya el origen exigido. Véase la [matriz de cabeceras y vistas](./lector.md#cabeceras-y-señales-de-la-vista).
+
+## Veto de cambios por módulos instalados
+
+`canChange(previous,next,provider)` consulta los módulos instalados, incluso sin concesión para usar sus herramientas. Salta al proveedor de la operación y a los módulos sin `allowChange`. Cualquier otro veto detiene la escritura.
+
+- La propuesta MCP ordinaria se valida y luego se comprueba con anterior nulo. Una escritura personalizada primero se prepara, después se valida y al comprobarse se exceptúa el proveedor. El veto produce `INVALID_CONTRIBUTION`.
+- El lector móvil intenta recuperar antes el plan. Para una captura o confirmación evalúa procedencia y `canChange(item,data)` antes de comparar si el contenido ya existe. Un veto devuelve `READ_ONLY` con 409. En el alta no hay ficha anterior.
+- La sugerencia de resolución tiene su propia comprobación de permisos. La concesión de lectura de un módulo tampoco permite modificar las fichas que protege.
+
+Fuentes en [ZIP · src/extensions.mjs L29–31](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/store.mjs L95–105](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/mobile.mjs L107–124](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+## Cómo se interpretan los orígenes configurados
+
+La distribución parte de `ORIGIN=https://folio.invalid`, `CLIENT_ORIGINS=https://chatgpt.com,https://platform.openai.com`, `REPO=folio` y `PROJECT=proyectos/faro`. `REQUIRE_REFERENCE` vale `false`, `READER_MODE` vale `off` y `WRITES` vale `true` como cadenas. El origen inicial termina en `.invalid` y requiere configuración para servir.
+
+El filtro HTTP de `/mcp` compara un `Origin` no vacío con el propio o las entradas separadas por coma **sin recortar**. La validación de retorno HTTPS recorta cada entrada. Un espacio delante del segundo origen puede permitir su retorno de autorización pero producir 403 al consultar el MCP desde él.
+
+Fuentes en [ZIP · src/worker.mjs L12–23](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/auth.mjs L15–21](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · wrangler.json L14–21](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).

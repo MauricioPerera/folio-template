@@ -73,3 +73,105 @@ Fuentes en [web/contribution-panel.js L77–209](https://github.com/MauricioPere
 `propose` exige escritura en el proyecto, entrada válida, base con formato válido y rama coincidente. Carga el catálogo del commit actual. Una coincidencia idéntica puede devolver `{estado:"repetido",stored:false,id,rev,status,head}` antes de exigir igualdad entre base y cabeza. Para escribir exige igualdad y circunscribe los índices a raíz y fuentes. Tras la transacción devuelve `{estado:"borrador",stored:true,id,rev,status:"draft",head,commit}` con el nuevo commit como cabeza.
 
 Fuentes en [contributions.js L47–59](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/contributions.js#L47-L59), [contributions.js L105–124](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/contributions.js#L105-L124).
+
+## Texto canónico de las fichas generadas
+
+`contributionText(input,path,by,at)` obtiene `canonical(input)` y llama a `newConcept` con tipo `Documento`, estado `draft`, `generated` en orden `by` y `at`, el título y `x-folio.aporte`. El serializador YAML incluido usa `lineWidth:0` y `aliasDuplicateObjects:false`. El texto comienza por `---\n`, la salida YAML, `---\n# `, el título, dos LF, las líneas del cuerpo unidas por LF y un LF final.
+
+El título es `Aporte sobre <entidad> · <tipo> · <clave>`. El cuerpo enlaza al proyecto mediante `relativeLink`. Cada dato tiene el formato `- <campo> · <valor>`, seguido de espacio y unidad cuando existe, y del separador ` · ` y condición cuando existe. La sección Relaciones solo existe para una lista no vacía. Cada fila repite la entidad de origen. La etiqueta de fuente emplea `rev. ` con revisión u `obs. ` con observación. Tras la fecha de consulta siempre hay un punto. Los dos ejemplos fijan los espacios, los saltos y las variantes de datos y referencia.
+
+**Con datos y relación**
+
+```text
+---
+type: Documento
+status: draft
+generated:
+  by: process:prueba
+  at: 2026-12-15T14:00:00.000Z
+title: Aporte sobre oferta-f42 · taller · orden42
+x-folio:
+  aporte:
+    proyecto: proyectos/faro
+    entidad: oferta-f42
+    origen:
+      tipo: taller
+      clave: orden42
+      revision: r1
+      observado: 2026-12-15T14:00:00.000Z
+    datos:
+      - campo: plazo
+        valor: 35
+        unidad: días naturales
+        condicion: desde la aprobación
+      - campo: tiraje
+        valor: 500
+        unidad: copias
+    relaciones:
+      - tipo: producida-por
+        entidad: taller-sur
+---
+# Aporte sobre oferta-f42 · taller · orden42
+
+[Abrir proyecto](../proyectos/faro.md)
+
+## Datos aportados
+
+- plazo · 35 días naturales · desde la aprobación
+- tiraje · 500 copias
+
+## Relaciones
+
+- oferta-f42 → producida-por → taller-sur
+
+## Procedencia
+
+taller · orden42 · rev. r1
+
+Consulta del 2026-12-15T14:00:00.000Z.
+
+Extracto sin referencia de acceso.
+```
+
+**Solo referencia y observación**
+
+```text
+---
+type: Documento
+status: draft
+generated:
+  by: process:prueba
+  at: 2026-12-15T14:00:00.000Z
+title: Aporte sobre oferta-f42 · manual · registro
+x-folio:
+  aporte:
+    proyecto: proyectos/faro
+    entidad: oferta-f42
+    origen:
+      tipo: manual
+      clave: registro
+      observacion: obs1
+      observado: 2026-12-15T14:00:00.000Z
+      referencia: ref:archivo:obj42
+    datos: []
+---
+# Aporte sobre oferta-f42 · manual · registro
+
+[Abrir proyecto](../proyectos/faro.md)
+
+## Datos aportados
+
+Solo referencia. El contenido está pendiente de lectura.
+
+## Procedencia
+
+manual · registro · obs. obs1
+
+Consulta del 2026-12-15T14:00:00.000Z.
+
+Referencia externa ref:archivo:obj42
+```
+
+Reconocer la ficha exige título y líneas de cuerpo exactos, además de los controles de ruta, tipo, visibilidad y validez. Para poder corregirla se coteja también el documento íntegro. La prueba de representación reconstruye las dos fichas con los ejemplos de la plantilla.
+
+Fuentes en [web/contributions.js L101–143](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/contributions.js#L101-L143), [web/okf.js L5–6](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/okf.js#L5-L6), [web/okf.js L164–168](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/okf.js#L164-L168), [contributions.js L64–66](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/contributions.js#L64-L66).

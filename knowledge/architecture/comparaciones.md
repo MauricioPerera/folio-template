@@ -71,3 +71,9 @@ Fuentes en [contributions.js L41–46](https://github.com/MauricioPerera/folio-t
 ## Elección humana en el lector
 
 La [resolución móvil en dos pasos](./lector.md#aceptar-una-propuesta-o-decidir-desde-el-lector) vuelve a comprobar las evidencias y atribuye una sugerencia coincidente. El archivo de política solo cambia al confirmar. La decisión deja las fichas en su estado de verificación anterior. Una base que avanzó desde la vista previa exige revisar la comparación actual.
+
+## Preparar una pregunta con fuentes
+
+La opción «Preparar pregunta con fuentes» está disponible para grupos de hasta 23 evidencias y queda deshabilitada sin escritura. Reserva una referencia para la página de proyecto y agrega el ID y la revisión de cada evidencia. El máximo total es 24. Para grupos mayores se indica elegir las fuentes en Decisiones. La pregunta es un borrador que distingue vigencia de diferencia de valor. El título incluye campo y entidad y el cuerpo etiqueta cada fuente y dato. Preparar la pregunta deja la confirmación para el recorrido de decisiones.
+
+Fuentes en [web/contribution-panel.js L247–254](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/contribution-panel.js#L247-L254), [web/contribution-panel.js L269–274](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/web/contribution-panel.js#L269-L274).

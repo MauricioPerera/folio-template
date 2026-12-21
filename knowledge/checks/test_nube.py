@@ -71,6 +71,13 @@ class Nube(unittest.TestCase):
         """El informe decodificado incompleto permite relectura. Un fallo anterior no la provoca."""
         cloud_node(r"""
         import {publish} from './src/git.mjs'
+        for(const remote of ['http://example.invalid','https://example.invalid',
+          'https://a.artifacts.cloudflare.net/?q=x','https://a.artifacts.cloudflare.net/#h',
+          'https://example@a.artifacts.cloudflare.net/']){
+          let asked=false
+          await assert.rejects(publish({info:async()=>({remote}),createToken(){asked=true;throw Error()}},{}),{code:'GIT_ERROR'})
+          assert.equal(asked,false)
+        }
         const base='a'.repeat(40),commit='b'.repeat(40),branch='refs/heads/main'
         const pkt=s=>(Buffer.byteLength(s)+4).toString(16).padStart(4,'0')+s
         const change={base,commit,pack:Buffer.alloc(0)}

@@ -57,3 +57,20 @@ Fuentes en [server.js L351–362](https://github.com/MauricioPerera/folio-templa
 En una copia existente comprueba el directorio, `.git`, ambas direcciones de origin y la rama. Con historias divergentes fallan tanto el avance directo como la comprobación de ascendencia. No se combinan automáticamente esas historias. Salvo `crear` se comprueba el repositorio con `fsck --strict`. Salvo `crear` y `estado` se sincroniza la copia del lector y se exige igualdad final. En el modo propio del editor `--conectar` comprueba ambas URL y main y concede a sus procesos Git escritura durante 1.800 segundos.
 
 Fuentes en [ZIP · scripts/remote.mjs L8–18](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · scripts/remote.mjs L24–80](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · scripts/editor.mjs L11–28](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+## Valores que separan estado, comparación y operación
+
+`sync(input)` devuelve una promesa. El argumento contiene `action` y admite `target`. Para comparar, integrar o enviar se reenvían `target`, `branch`, `key` y `head` del estado leído. Para integrar o enviar también se exige `remote` exacto, incluso si es la cadena vacía.
+
+| Acción o condición | Resultado |
+| --- | --- |
+| `status` sin remotos ni selección | Solo `{branch,configured:false}`. |
+| `status` con destino | `{branch,configured:true,targets,target,destination,key}` más `blocked` si está bloqueado, o `head` y `dirty` en otro caso. La clave es SHA-256 del nombre, NUL y URL. |
+| `compare` | Estado válido más `remote`, `ahead`, `behind`, `conflicts` y `paths`. Si la rama remota no existe, `remote=""`, `behind=0` y `ahead` cuenta todos los commits locales. |
+| `apply` con `behind=0` | Devuelve la comparación con listas vacías. No hubo integración. |
+| `apply` con cambios pendientes de recibir | Si se completa devuelve `{applied:true}`. El servidor atiende los índices después. |
+| `push` | Con adelanto local y sin retraso devuelve `{sent:true}` tras enviar el commit y la rama comprobados. |
+
+Cada conflicto presentado tiene `path`, `local` y `remote`. En `apply` se exige `choices[path]` igual a `local` o `remote` por página. Si ambos lados de un índice derivado tienen el mismo encabezado gestionado no nulo, se elige internamente el local y se omite de la lista presentada. La resolución se construye con un índice temporal separado que se retira al terminar.
+
+Fuentes en [sync.js L30–54](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/sync.js#L30-L54), [sync.js L81–115](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/sync.js#L81-L115), [sync.js L130–170](https://github.com/MauricioPerera/folio-template/blob/fc1e0d01f55bc951a756df9c4130cea80d0df840/sync.js#L130-L170).

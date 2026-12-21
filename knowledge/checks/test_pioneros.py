@@ -67,7 +67,7 @@ class Pioneros(unittest.TestCase):
         """, 'eventos/changes.mjs')
 
     def test_entrega(self):
-        """Verifica acuse, renovación, límites y reserva temporal de la entrega del conector."""
+        """Coteja de forma estática el orden de los controles de acuse, renovación, límites y reserva temporal de la entrega."""
         ordered('+soporte/eventos/worker.mjs', "name='folio.notebook.changed'", 'AbortSignal.timeout(10000)',
                 "name:'folio_renew_events'", 'expires=unixepoch()+86400', 'await verifyAssignments(env,recent)',
                 'Math.min(86400,', 'INSERT OR REPLACE INTO receiver', 'async function drain(', 'LIMIT 10',

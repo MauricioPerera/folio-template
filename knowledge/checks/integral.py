@@ -83,8 +83,10 @@ def check_file(name, directory=False):
 
 def run(lab, dest):
     adapter = lab in ('cloudflare', 'paginacion', 'entregas')
-    cwd = Path(check_file('FOLIO_KDD_CLOUD', True)) if adapter else ROOT
-    if dest.is_relative_to(ROOT) or dest.is_relative_to(cwd):
+    package = Path(check_file('FOLIO_KDD_CLOUD', True))
+    cwd = package if adapter else ROOT
+    dest = Path(dest).resolve()
+    if dest.is_relative_to(ROOT) or dest.is_relative_to(package):
         raise ValueError('Guardar la evidencia fuera del repositorio y del adaptador')
     if adapter:
         for fn, payload in cloud().items():
