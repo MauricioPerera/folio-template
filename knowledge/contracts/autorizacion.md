@@ -1,0 +1,54 @@
+---
+type: 'Task Contract'
+title: 'Autorización de la conexión remota'
+description: 'Verificar qué enlaza la aprobación a proyecto y destino y qué permisos se comprueban en cada petición.'
+tags: ['folio', 'kdd', 'autorizacion']
+task: folio_autorizacion
+intent: 'Verificar qué enlaza la aprobación a proyecto y destino y qué permisos se comprueban en cada petición.'
+target: knowledge/architecture/autorizacion.md
+signature: 'allowedRedirect(uri, env) → boolean. authServer(env, handle) → proveedor. suggestionAccess(db, id, project) → boolean.'
+test_command: 'python -m unittest knowledge/checks/test_autorizacion.py'
+test_runner: python-unittest
+oracle_files: ['knowledge/checks/test_autorizacion.py']
+budget:
+  cyclomatic_max: 1
+  nesting_max: 1
+tests: knowledge/checks/test_autorizacion.py
+tests_sha256: 'd11fe8df02a42d5e70a2b32c9d44a75c1d7923703e9e8425c7900da8aef2590f'
+touch_only: ['knowledge/architecture/autorizacion.md']
+deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
+forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
+---
+
+## Intent
+
+Verificar qué enlaza la aprobación a proyecto y destino y qué permisos se comprueban en cada petición. Consulta [Autorización de la conexión remota](../architecture/autorizacion.md).
+
+## Interface
+
+allowedRedirect(uri, env) → boolean. authServer(env, handle) → proveedor. suggestionAccess(db, id, project) → boolean.
+
+## Invariants
+
+La solicitud aprobada se consume una sola vez. El token debe corresponder al recurso y al propietario. La conexión vigente en D1 restringe la escritura. Sugerir requiere una concesión separada vinculada a la misma conexión.
+
+## Examples
+
+- Una solicitud pendiente que vence a los diez minutos exige empezar otra autorización.
+- Tras retirar la conexión, una antigua concesión de sugerencias no habilita una conexión diferente.
+
+## Do / Don't
+
+Consulta únicamente el alcance autorizado. Las credenciales y los valores de formularios quedan fuera de este mapa. Las pruebas usan SQLite en memoria.
+
+## Tests
+
+`python -m unittest knowledge/checks/test_autorizacion.py`
+
+- `test_solicitud` — Ejecuta el SQL real de consumo único contra aprobación, caducidad, destino y repetición.
+- `test_concesion` — Comprueba con las consultas de Folio que cambiar fecha, destino o permiso invalida la concesión.
+- `test_acceso` — Vincula aprobación y recurso antes de evaluar los permisos actuales en el Worker.
+
+## Constraints
+
+PARAR y reportar si una petición sin conexión válida puede usar la ficha o conserva permisos revocados. Consulta [la validación](../validacion.md).

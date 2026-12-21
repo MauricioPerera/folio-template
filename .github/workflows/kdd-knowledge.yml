@@ -1,0 +1,56 @@
+name: KDD Folio
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  knowledge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Prepare pinned public sources outside the notebook
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e fc1e0d01f55bc951a756df9c4130cea80d0df840^{commit}
+          repo="$(mktemp -d "$RUNNER_TEMP/pioneros.XXXXXX")"
+          git -C "$repo" init --quiet
+          git -C "$repo" fetch --no-tags --depth=1 https://github.com/MauricioPerera/pioneros-ia.git 84e65bbc43b3599768c7e576e174e7ace7fb5e74
+          echo "KDD_PIONEROS=$repo" >> "$GITHUB_ENV"
+          dest="$(mktemp -d "$RUNNER_TEMP/folio.XXXXXX")"
+          cd "$dest"
+          for file in folio-0.11.0.zip folio-0.11.0-editor.zip folio-cloudflare-0.11.0.zip; do
+            curl --fail --silent --show-error --location --retry 3 --proto '=https' --proto-redir '=https' \
+              --output "$file" "https://github.com/MauricioPerera/folio-template/releases/download/v0.11.0/$file"
+          done
+          sha256sum --check - <<'SUMS'
+          34961313c2f55776326daefe31cb6785ad2053a214ea3c0575ec15ccceb4a031  folio-0.11.0.zip
+          888a5f7b6a8207e9080b1c0bfce47885dcd34d0efdadb08516b22fc15fca90a3  folio-0.11.0-editor.zip
+          da8cade84f48cf9a935dc166e4c5254583aae33f3f65bb767142637b7ab7a592  folio-cloudflare-0.11.0.zip
+          SUMS
+          echo "KDD_FOLIO_ZIP=$dest/folio-cloudflare-0.11.0.zip" >> "$GITHUB_ENV"
+      - name: Check obligations before discovering contracts
+        run: |
+          python -c 'import sys; assert sys.version_info[:2] == (3, 11)'
+          python -B -m knowledge.checks.test_inventario --preflight projects
+          python -B -m unittest knowledge/checks/test_inventario.py
+      - uses: MauricioPerera/KDD/.github/actions/validate-contracts@efd4a04f24264d510b2cca09373e52e4abed0cb5
+        with:
+          kdd-ref: efd4a04f24264d510b2cca09373e52e4abed0cb5
+          contracts-dir: knowledge/contracts
+          okf-dir: knowledge
+          run-test-commands: 'true'

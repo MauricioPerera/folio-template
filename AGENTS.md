@@ -2,6 +2,10 @@
 
 Estas instrucciones se aplican cuando el usuario pide consultar o modificar el cuaderno. Las tareas de desarrollo del programa tienen su propio alcance.
 
+## Desarrollo del programa
+
+Solo para trabajar en el código de Folio, abre `knowledge/index.md` en el repositorio de desarrollo o el [mapa KDD de la plantilla](https://github.com/MauricioPerera/folio-template/blob/main/knowledge/index.md). Consulta primero el contrato y las fuentes de la capacidad afectada. Distingue el editor local, el adaptador oficial de Cloudflare y las ampliaciones externas. Sigue `knowledge/validacion.md` antes y después de un cambio. Usa los ejemplos públicos para las pruebas.
+
 ## Aportes de agentes
 
 - Consulta `folio_discrepancies` con `estado: "todos"` para ver también ejemplos y decisiones. Distingue `valoresDistintos` de `total`. Para recorrer más evidencias usa `grupo`, `huella` y `desdeEvidencia` con el valor de `siguienteEvidencia`. Conserva cada URL completa. Si el usuario lo pide y el contrato indica `write: true` y `suggest: true`, `folio_propose_resolution` permite sugerir un estado y un motivo breve con `base`, `grupo` y `huella`. Solo una persona puede confirmar. Evita incluir texto privado en el motivo.
