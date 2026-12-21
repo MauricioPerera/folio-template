@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_pioneros.py
-tests_sha256: '3b8311b73551a6c5dd6c85b8420f111a625ab2293b4ddfc7f085d9046a644a9e'
+tests_sha256: '0d97b7b5a9b84abac3b2c564a38eea4547167098a4af36ef4872996c396bd3ca'
 touch_only: ['knowledge/architecture/pioneros.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

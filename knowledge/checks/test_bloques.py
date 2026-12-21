@@ -12,7 +12,8 @@ class Bloques(unittest.TestCase):
         native('transfer', 2)
         ordered('web/formats.js', '40*1024*1024', '++count>600', 'function prepare(', '10*1024*1024')
         ordered('server.js', 'function importBatch', 'pages.length+assets.length>250',
-                'pending.has(path)', 'bytes.length>10*1024*1024', "transaction(pending,'Importar '")
+                'pending.has(path)', 'if(assets.length) assetFolder()', 'for(const {name,data} of assets)',
+                'bytes.length>10*1024*1024', "transaction(pending,'Importar '")
 
     def test_display_language(self):
         """Verifica la precedencia de idioma y el retorno a español."""

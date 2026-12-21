@@ -43,7 +43,9 @@ class Autorizacion(unittest.TestCase):
     def test_acceso(self):
         """Comprueba el orden de las instrucciones que vinculan aprobación, recurso y permisos en el código del Worker."""
         ordered('@src/auth.mjs', "auth.codeChallengeMethod!=='S256'", "auth.resource!==env.ORIGIN+'/mcp'",
-                'clock()+600', 'if(!pending.allowed)', 'RETURNING id', 'oauth.completeAuthorization(',
-                'INSERT INTO connections', 'accessTokenTTL:3600', 'props.project!==env.PROJECT',
+                'clock()+600', 'if(!pending.allowed)', 'RETURNING id', 'if(!used) return failed(',
+                'oauth.completeAuthorization(', "userId:'owner'",'metadata:{connection:id},props,revokeExistingGrants:false',
+                'INSERT INTO connections', 'accessTokenTTL:3600', "pathname!=='/authorize'", 'return await finish(request,bindings)',
+                'catch{return failed(', 'props.project!==env.PROJECT',
                 'props.repo!==env.REPO', 'SELECT can_write FROM connections', 'if(!access) return unauthorized()',
                 "!!access.can_write&&env.WRITES==='true'&&auth.scope.includes(WRITE)", 'write&&await suggestionAccess(')

@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'datos']
 task: folio_datos
 intent: 'Seguir la identidad de una fila, el valor calculado, el filtro de la vista y el efecto de una regla.'
 target: knowledge/architecture/datos.md
-signature: 'decodeDatabase(value) → base | null · visibleRows({schema,rows},read=getValue) → filas · summarize(rows,group,op,measure,read) → grupos · taskGraph(rows,done) → grafo · saveTask(db,draft) → {record,applied} · encodeDatabase({schema,rows}) → texto'
+signature: 'decodeDatabase(value) → base | null · visibleRows({schema,rows},read=getValue) → filas · summarize(rows,group,op,measure,read) → lista de {name,value,rows,errors,color} · taskGraph(rows,done) → {nodes,order} · saveTask(db,draft) → {record,applied} · encodeDatabase({schema,rows}) → texto'
 test_command: 'python -m unittest knowledge/checks/test_datos.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_datos.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_datos.py
-tests_sha256: 'c1ef2aaed0c690bb25ecf290439d8ef555e7f3a4986a15a1e045b6367058e00f'
+tests_sha256: '62021abe904eed3db283655559ce858d64f5d6f103dc774b8fa3c45b6d18917d'
 touch_only: ['knowledge/architecture/datos.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,7 +26,7 @@ Seguir la identidad de una fila, el valor calculado, el filtro de la vista y el 
 
 ## Interface
 
-decodeDatabase(value) → base | null · visibleRows({schema,rows},read=getValue) → filas · summarize(rows,group,op,measure,read) → grupos · taskGraph(rows,done) → grafo · saveTask(db,draft) → {record,applied} · encodeDatabase({schema,rows}) → texto
+decodeDatabase(value) → base | null · visibleRows({schema,rows},read=getValue) → filas · summarize(rows,group,op,measure,read) → lista de {name,value,rows,errors,color} · taskGraph(rows,done) → {nodes,order} · saveTask(db,draft) → {record,applied} · encodeDatabase({schema,rows}) → texto
 
 ## Invariants
 
@@ -52,7 +52,7 @@ Antes de editar una vista temporal, vuelve a identificar la base y la fila. Dist
 - `test_rule_edges` — Prueba ciclos, desbloqueo y la prohibición de saltar requisitos mediante una regla.
 - `test_views` — Exige las siete vistas y distingue recuento, error y valor finito.
 - `test_disparadores` — Quitar la última dependencia y cambiar de estado por regla no encadena disparadores nuevos.
-- `test_base_heredada_y_vista` — Carga un esquema heredado, resuelve una relación ausente y compara la vista filtrada con sus medidas e intervalos.
+- `test_base_heredada_y_vista` — Carga un esquema heredado, diferencia base y fila ausentes y compara la vista filtrada con sus medidas e intervalos.
 
 ## Constraints
 

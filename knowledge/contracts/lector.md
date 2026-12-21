@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'lector']
 task: folio_lector
 intent: 'Distinguir el acceso humano del permiso del agente y proteger la revisión que se acaba de consultar.'
 target: knowledge/architecture/lector.md
-signature: 'readerReady(env), readerLive(env), editingEnabled(env) → boolean · mayRead(env,ctx) → Promise<boolean> · parseCitation(url: URL), mobileRoute(url: URL) → ruta o null'
+signature: 'readerReady(env), readerLive(env), editingEnabled(env) → boolean · mayRead(env,ctx) → Promise<boolean> · parseCitation(url: URL) → {id,view,version,number,lang?} o null · mobileRoute(url: URL) → {action,post,lang}, {action,id,version,lang,grupo?} o null'
 test_command: 'python -m unittest knowledge/checks/test_lector.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_lector.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_lector.py
-tests_sha256: '675303da89a1ad8a4eeb8f26b4503c2afd58527e2e979440d70f48323a894bd7'
+tests_sha256: 'a66d7798e5ded03621e5ac2028c241ec661a13a3d2db6305c1f3d4d7663adf62'
 touch_only: ['knowledge/architecture/lector.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,7 +26,7 @@ Distinguir el acceso humano del permiso del agente y proteger la revisión que s
 
 ## Interface
 
-readerReady(env), readerLive(env), editingEnabled(env) → boolean · mayRead(env,ctx) → Promise<boolean> · parseCitation(url: URL), mobileRoute(url: URL) → ruta o null
+readerReady(env), readerLive(env), editingEnabled(env) → boolean · mayRead(env,ctx) → Promise<boolean> · parseCitation(url: URL) → {id,view,version,number,lang?} o null · mobileRoute(url: URL) → {action,post,lang}, {action,id,version,lang,grupo?} o null
 
 ## Invariants
 

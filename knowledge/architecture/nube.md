@@ -128,3 +128,9 @@ Fuentes en [ZIP · src/git.mjs L8–15](https://github.com/MauricioPerera/folio-
 El control rápido de autorización ejecuta SQL en SQLite y coteja el recorrido de permisos en el código. El de confirmación del lector comprueba el orden de los controles. El de concurrencia ejecuta constructores de objetos Git y revisa los marcadores de publicación. La relectura rápida usa respuestas de transporte controladas. Para acreditar la respuesta HTTP tras revocar, la competencia de dos escritores y el recorrido de formularios se requieren las pruebas integrales del paquete, con sus respectivos puntos de ejecución.
 
 Fuentes en [ZIP · test/contract.test.mjs L41–84](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/worker.test.mjs L25–45](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · test/mobile.test.mjs L298–335](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).
+
+## Lectura de paquetes y acuses de Git
+
+El anuncio y el resultado del envío pasan por `lines`. Cada registro comienza con una longitud de cuatro hexadecimales minúsculos que incluye los cuatro bytes de la propia longitud. Se salta `0000`. Las longitudes 1 a 3, los prefijos inválidos y un tramo que exceda los bytes disponibles fallan con `GIT_ERROR` antes de cotejar la rama otra vez. El contenido se interpreta como UTF-8 y se quita un LF al final si existe. Un registro de longitud cuatro aporta una cadena vacía. Una respuesta sin registros puede decodificarse. En el anuncio faltaría la base esperada. En el resultado de escritura faltarían los acuses y se releería la cabeza.
+
+Fuentes en [ZIP · src/git.mjs L101–115](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0), [ZIP · src/git.mjs L127–150](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).

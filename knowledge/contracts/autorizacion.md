@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_autorizacion.py
-tests_sha256: '9991401aaff7ee68c1797fbbd629739d406eb22e88e3ff892fea329053a0fa7b'
+tests_sha256: '0f058855746871d809ea12d3f54a3072c508c934a47d66fe87759455abcb6850'
 touch_only: ['knowledge/architecture/autorizacion.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

@@ -102,6 +102,32 @@ test('Guardar, restaurar y exportar frente al estado real de Git', {timeout:1500
   await tab.waitForSelector('.transferError:has-text("Adjunto no disponible")')
   assert.ok((await tab.innerText('.transferError')).includes(missing))
   assert.deepEqual(downloads,[])
+
+  // Git conserva la ficha actual. La revisión pedida es incorrecta o precede al alta.
+  const {pathToFileURL}=await import('node:url')
+  const {editorKey}=await import(pathToFileURL(join(cwd,'setup.js')).href)
+  const {contributionText}=await import('../../web/contributions.js')
+  const {noteId}=await import('../../contributions.js')
+  const at='2026-01-01T00:00:00.000Z'
+  const a={proyecto:'inicio',entidad:'local',origen:{tipo:'texto',clave:'lectura',observado:at,revision:'v1'},
+    datos:[{campo:'cantidad',valor:7}]}
+  const ficha=noteId(a)
+  mkdirSync(join(cwd,'notes/fuentes'),{recursive:true})
+  writeFileSync(join(cwd,'notes/'+ficha+'.md'),contributionText(a,ficha,'process:ensayo',at))
+  save('Ficha actual')
+  const tip=git('rev-parse','HEAD')
+  for(const [commit,expected] of [[tip,200],[second,500]]){
+    const cited=new URL(origin)
+    cited.search=new URLSearchParams({lang:'es',ficha,cuaderno:editorKey(),rev:'b'.repeat(64),commit})
+    const reply=tab.waitForResponse(r=>r.url().startsWith(origin+'/api/version?'))
+    await tab.goto(cited.href)
+    assert.equal((await reply).status(),expected)
+    await tab.locator('#error').filter({hasText:'Estás viendo la versión actual'}).waitFor()
+    assert.match(await tab.inputValue('#title'),/lectura/)
+    assert.equal(await tab.locator('dialog[open]').count(),0)
+    assert.equal(git('rev-parse','HEAD'),tip)
+  }
+  assert.equal(git('status','--porcelain'),'')
 })
 
 async function mesaTemporal(t){

@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_interfaz.py
-tests_sha256: '50e2b7be5ab3cce5ba3436a3d3a6f20f3a99ed1898204c23af371d49b2a19cac'
+tests_sha256: '7a6f9ddfe8bc472a0952014ff20b98b953083ad2133ba827bae3ffd84aac323d'
 touch_only: ['knowledge/architecture/interfaz.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

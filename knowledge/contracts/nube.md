@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_nube.py
-tests_sha256: '51b6841b880677d52c324590aa6b915681c05e1898995d6d06d8a4043c7c9cb4'
+tests_sha256: '96436a65ff61ec09612c8d0f27757db5fd7ebd2b5e2d7f4e1ae56847e95e6e95'
 touch_only: ['knowledge/architecture/nube.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

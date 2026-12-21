@@ -6,7 +6,7 @@ from knowledge.checks.support import cloud_node, course_node, ordered, read
 
 class Contexto(unittest.TestCase):
     def test_ensamble(self):
-        """Contrasta las dos huellas exigidas por la clase con el ZIP y el encaminamiento privado."""
+        """Coteja las huellas y ejecuta la lectura histórica de ambos ensambles sobre Git y SQLite temporales."""
         recipe = '+soporte/eventos/clase06.mjs'
         for module in ('store', 'protocol'):
             h = hashlib.sha256(read('@src/' + module + '.mjs').replace('\r', '').encode()).hexdigest()
@@ -25,7 +25,116 @@ class Contexto(unittest.TestCase):
                      '/ladybird/auto-attachments/', 'expires_at en milisegundos', 'No sigas redirecciones',
                      'recovery_of', 'message_at e ID'):
             self.assertIn(term, policy)
+        ordered('+guias/06.txt','self=true','Cliente de Dot vinculado','type sea inbox','cada 12 horas',
+                'renewed y refreshBefore','un solo archivo puede bastar','original privado verificado',
+                'head y summary','Una recuperación no acredita','avanzar los vencimientos',
+                'un PDF y un audio como documento','un dato exclusivo de cada fuente')
+        ordered('+soporte/avisos.py','for(let i=0;i<=5;i++)','loadEarlierMsgs','c.msgs.length<=before',
+                "mediaStage==='INIT'",'ctrl.abort(),12000','b.size===message.size','client_mismatch',
+                'prior.queued','original_missing')
         self.assertRegex(read('+guias/06.txt').splitlines()[0], r'Revisión 23$')
+        ordered('+soporte/textos/instalar.mjs', 'if(sha(current)', 'assert(sha(store)',
+                'else assert(current===', "store.includes('busquedaContenido:true')")
+        # Se ejecuta solo el tramo de preparación del conector previo a Wrangler.
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from knowledge.checks.support import cloud, node
+        with TemporaryDirectory(prefix='folio-kdd-almacen-') as temp:
+            root = Path(temp)
+            for relative, content in cloud().items():
+                if relative.startswith(('src/', 'core/')) or relative in (
+                        'LICENSE', 'package.json', 'scripts/recovery.mjs', 'schema.sql'):
+                    dest = root / 'base' / relative
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(content)
+            for rel in ('eventos/worker.mjs', 'eventos/changes.mjs', 'eventos/pages.mjs',
+                        'eventos/gastos.mjs', 'eventos/roles06.mjs', 'eventos/recibos.mjs',
+                        'textos/main.mjs', 'textos/schema.sql', 'contexto/contexto.mjs',
+                        'contexto/cambios.mjs', 'contexto/adaptar.mjs', 'contexto/contexto.sql'):
+                dest = root / rel
+                dest.parent.mkdir(exist_ok=True)
+                dest.write_text(read('+soporte/' + rel), encoding='utf-8', newline='\n')
+            prep, marker, _ = read(recipe).partition('const config=JSON.parse(read(join(root,')
+            self.assertTrue(marker)
+            self.assertNotIn('execFileSync(', prep)
+            self.assertNotIn('fetch(', prep)
+            (root / 'eventos/preparar.mjs').write_text(prep + '\nexport {stage}\n', 'utf-8', newline='\n')
+            node(r"""
+            import {readFileSync,writeFileSync,mkdirSync,cpSync} from 'node:fs'
+            import {execFileSync} from 'node:child_process'
+            import {DatabaseSync} from 'node:sqlite'
+            import {pathToFileURL} from 'node:url'
+            import {join} from 'node:path'
+            import {adapt} from './contexto/adaptar.mjs'
+            import {noteId} from './base/src/catalog.mjs'
+            import {newConcept} from './base/core/web/okf.js'
+            import {contributionText} from './base/core/web/contributions.js'
+            process.argv=['node','preparar.mjs','compilar','base']
+            const {stage}=await import('./eventos/preparar.mjs')
+            const staged=join(stage,'.official','src')
+            const load=path=>import(pathToFileURL(path).href)
+            const main=await load(join(staged,'store.mjs'))
+            const {default:text}=await load(join(staged,'textos.mjs'))
+            const {installed:[course]}=await load(join(staged,'installed.mjs'))
+            const read=path=>readFileSync(path,'utf8').replaceAll('\r','')
+            cpSync('base','alternativa',{recursive:true})
+            for(const [file,source] of adapt(p=>read(join('base',p))))
+              writeFileSync(join('alternativa',file),source)
+            const alternate=await import('./alternativa/src/store.mjs')
+            const project='ensayo'
+            const actor='puente', texto='Texto histórico de prueba.'
+            const at='2026-01-01T12:00:00.000Z'
+            const aporte={proyecto:project,entidad:'whatsapp-personal',
+              origen:{tipo:'whatsapp',clave:'wa-'+'d'.repeat(32),observado:at,revision:'r1'},
+              datos:[{campo:'tipo',valor:'text'}]}
+            const access={project,actor,write:true},grant={write:true,dot:false}
+            const {aporte:canonical}=await text.prepare({access,grant,input:{base:'b'.repeat(40),aporte,texto}})
+            const id=noteId(canonical)
+            mkdirSync('repo/notes/fuentes',{recursive:true})
+            writeFileSync('repo/notes/ensayo.md',newConcept('Ensayo',{},['Texto'],{type:'Proyecto'}))
+            writeFileSync('repo/notes/'+id+'.md',contributionText(canonical,id,'process:'+actor,at))
+            const git=(...args)=>execFileSync('git',args,{cwd:'repo',windowsHide:true,encoding:'utf8'})
+            git('init','-q','--object-format=sha1','-b','main')
+            git('add','--','notes')
+            git('-c','user.name=Folio Test','-c','user.email=folio@example.invalid','-c','commit.gpgsign=false','commit','-qm','Histórico')
+            const head={hash:git('rev-parse','HEAD').trim(),treeHash:git('rev-parse','HEAD^{tree}').trim()}
+            const repo={log:async()=>[head],
+              readFile:async({ref,path})=>new Blob([git('show',ref+':'+path)]),
+              readBlob:async hash=>new Blob([git('cat-file','blob',hash)]),
+              readTree:async tree=>git('ls-tree','-z',tree).split('\0').filter(Boolean).map(line=>{
+                const [meta,name]=line.split('\t'),[mode,type,hash]=meta.split(' ')
+                return {name,hash,type,mode:String(Number(mode))}
+              })}
+            const local=sql=>{
+              const db=new DatabaseSync(':memory:')
+              db.exec(sql)
+              return {db,prepare:s=>({bind:(...v)=>({first:()=>db.prepare(s).get(...v),
+                all:()=>({results:db.prepare(s).all(...v)}),run:()=>({meta:db.prepare(s).run(...v)})})}),
+                batch:async a=>a.map(x=>x.run())}
+            }
+            for(const [api,mod] of [[main,course],[alternate,text]]){
+              const memory=local(read(join(stage,'contexto.sql')))
+              const store=api===main?local(''):memory
+              store.db.exec(read('base/schema.sql'))
+              const env={REPO:'folio',PROJECT:project,CUADERNOS:{get:async()=>repo},
+                ARTIFACTS_ACCOUNT_ID:'0'.repeat(32),ARTIFACTS_NAMESPACE:'demo',ESTADO:store,DB:memory}
+              const publisher={...access,grants:[{mod,grant}]}
+              const reader={...access,grants:[{mod,grant:{dot:true,write:false}}]}
+              const saved=await api.execute(env,publisher,'folio_propose_text',{base:head.hash,aporte,texto})
+              assert.equal(saved.id,id)
+              assert.equal(saved.stored,false)
+              assert.equal(saved.estado,'repetido')
+              assert.equal(memory.db.prepare('SELECT count(*) AS n FROM folio_context').get().n,0)
+              assert.equal(memory.db.prepare('SELECT contenido FROM pioneros_textos').get().contenido,texto)
+              const lookup=()=>api.execute(env,reader,'folio_read_text',{id})
+              if(api===main)await assert.rejects(lookup(),{code:'NOT_AVAILABLE'})
+              else assert.deepEqual(await lookup(),{id,texto})
+              assert.equal(git('rev-parse','HEAD').trim(),head.hash)
+              assert.equal(git('status','--porcelain'),'')
+              if(store!==memory)store.db.close()
+              memory.db.close()
+            }
+            """, root)
 
     def test_lectura(self):
         """Ejecuta la ingesta real y la búsqueda por texto, nombre e ID con SQLite local."""
@@ -60,6 +169,13 @@ class Contexto(unittest.TestCase):
           assert.equal(found.total,1)
           assert.equal(found.items[0].id,id)
         }
+        const search=(q,fields={})=>query('folio_search',{q,entidad:'whatsapp-personal',...fields})
+        assert.equal((await search('PRESUPUÉSTO lírio',{campo:'tipo'})).total,1)
+        assert.equal((await search('Lirio',{campo:'no-existe'})).total,0)
+        assert.equal((await search('Lirio',{relacionada:'no-existe'})).total,0)
+        assert.match((await search('Lriio audio')).avisoNombre,/aproximada/)
+        assert.equal((await search('Lirio audio')).avisoNombre,undefined)
+        assert.equal((await search('Lirio texto')).total,0)
         assert.equal((await query('folio_read_text',{id})).texto,body)
         assert.equal(await query('folio_search',{q:'Lirio'}),undefined)
         assert.equal(await query('folio_search',{q:id,limit:1}),undefined)
@@ -83,6 +199,15 @@ class Contexto(unittest.TestCase):
         assert.equal((await replay()).estado,'repetido')
         assert.equal((await query('folio_search',{q:second.id})).items[0].texto,body)
         assert.equal(db.prepare('SELECT count(*) AS n FROM folio_context').get().n,2)
+        const first=await search('presupuesto',{limit:1})
+        assert.deepEqual([first.total,first.next],[2,1])
+        const last=await search('presupuesto',{limit:1,offset:first.next})
+        assert.deepEqual([last.total,last.next],[2,null])
+        assert.notEqual(last.items[0].id,first.items[0].id)
+        const old=new Map([[id,{id,entidad:'whatsapp-personal',status:'deprecated'}]])
+        const filtered=await consult(env,role(true),'folio_search',{entidad:'whatsapp-personal',q:'presupuesto'},
+          {records:async()=>old},state)
+        assert.deepEqual(filtered.items.map(i=>i.id),[second.id])
         db.exec("UPDATE folio_context SET body='alterado'")
         await assert.rejects(query('folio_read_text',{id}),{code:'GIT_ERROR'})
         db.close()

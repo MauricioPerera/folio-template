@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_mcp.py
-tests_sha256: '4a334f721630f4e0554416034734b6e693300f0bfc2be8489a369a61cdacb723'
+tests_sha256: '9b533d4f45f5286d658f2bbffd4e73d38dee481050dc749116be0abdad39344c'
 touch_only: ['knowledge/architecture/mcp.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']

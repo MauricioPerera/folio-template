@@ -97,10 +97,13 @@ class Nube(unittest.TestCase):
         tip='c'.repeat(40)
         await assert.rejects(publish(repo,change),{code:'STALE_BASE'})
         assert.equal(reads,3)
-        report='zzzz'
-        await assert.rejects(publish(repo,change),{code:'GIT_ERROR'})
+        const malformed=['zzzz','0001','0002','0003','000Aab','0008x','000']
+        for (report of malformed) {
+          await assert.rejects(publish(repo,change),{code:'GIT_ERROR'})
+          assert.equal(reads,3)
+        }
         report=pkt('unpack ok\n')+pkt('ok '+branch+'\n')+'0000'
         assert.equal(await publish(repo,change),commit)
         assert.equal(reads,3)
-        assert.equal(revokes,5)
+        assert.equal(revokes,4+malformed.length)
         """)

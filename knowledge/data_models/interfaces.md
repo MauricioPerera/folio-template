@@ -9,6 +9,8 @@ tags: ['folio', 'kdd', 'interfaces']
 
 En todas las tablas la base es la revisión documentada en el [índice](../index.md). El catálogo que devuelve una conexión depende de sus permisos. Identifica primero el programa y el transporte.
 
+Los enlaces **ZIP** abren la entrega oficial de Folio 0.11.0. Para consultar las líneas de la etiqueta, [verifica el paquete](../validacion.md) y abre la ruta indicada dentro de `folio-cloudflare-0.11.0/`.
+
 ## Editor local
 
 El servidor HTTP de escritorio escucha en loopback y comprueba `Host` y `Origin`. En POST exige origen propio y el tipo literal `application/json`. El límite del cuerpo se cuenta por longitud de la cadena UTF-8 ya decodificada en JavaScript, 20 000 000 unidades o 64 000 000 en importación. Las rutas de escritura del cuaderno usan [el diagnóstico de identidad almacenado](../architecture/editor.md#cómo-se-localiza-el-editor-y-cuándo-se-actualiza-el-diagnóstico). Durante una sincronización, las demás rutas POST se bloquean con 409 salvo la consulta al asistente que se despacha antes de ese control.
@@ -40,7 +42,7 @@ Fuentes en [server.js L36–104](https://github.com/MauricioPerera/folio-templat
 
 ## Herramientas oficiales
 
-Consulta los [dominios de campos y cursores](../architecture/mcp.md#dominios-del-protocolo-y-validación-del-contenido). En la plantilla local `at` y `base` admiten 40 o 64 hexadecimales minúsculos en el esquema. En el adaptador anuncian 40. El historial y los eventos no garantizan una URL en cada fila.
+Consulta los [dominios de campos y cursores](../architecture/mcp.md#dominios-del-protocolo-y-validación-del-contenido). En la plantilla local `at` y `base` admiten 40 o 64 hexadecimales minúsculos en el esquema. En el adaptador anuncian 40. Consulta la [excepción de validación de resoluciones](../architecture/mcp.md#ancho-de-la-base-al-proponer-una-resolución). El historial y los eventos no garantizan una URL en cada fila.
 
 | Operación | Entrada | Salida y límite |
 | --- | --- | --- |
@@ -69,7 +71,7 @@ La guía 05 comprueba catorce herramientas cuando están presentes las siete ofi
 | `folio_add_expense` | Base y campos del comprobante, devuelve escritura con receipt o stored=false con possibleDuplicate y existing |
 | `folio_event_status` | Estado y caducidad del receptor, última entrega y detalle reciente autorizado |
 | `folio_renew_events` | Verificación y renovación del receptor existente |
-| `folio_read_text` | Lectura de un texto autorizado por ID, con revisión y cuerpo. En contexto privado también se puede pedir `folio_search` con solo `q` igual al ID completo |
+| `folio_read_text` | La vía privada devuelve ID, revisión y cuerpo. En la 06 una [importación conservada solo en Git](../architecture/contexto.md#lectura-por-id-de-una-importación-histórica) puede dar `NOT_AVAILABLE` aunque el adaptador alternativo devuelva ID y texto. En contexto privado también se puede pedir `folio_search` con solo `q` igual al ID completo |
 | `folio_propose_text` | El puente envía base, aporte y texto para la ingesta privada |
 | `folio_media_receipts` | El puente con escritura y sin rol Dot envía `checks` vacío para descubrir candidatos o pares `key,sha` para cotejarlos. Respuesta v4 en orden de entrada |
 

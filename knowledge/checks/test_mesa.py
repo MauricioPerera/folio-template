@@ -7,6 +7,11 @@ from knowledge.checks.support import course_node, ordered, read
 class Mesa(unittest.TestCase):
     def test_paginas(self):
         """La plantilla contiene los cinco destinos y la edición compara base, texto y commit."""
+        ordered('+soporte/mesa/install.mjs', "'remote','get-url','--all'", "'--push','--all'",
+                "'branch','--show-current'", "'status','--porcelain'", 'if(installed)',
+                'const before=remote()', 'if(!installed)', "assert.equal(before,git('rev-parse','HEAD')",
+                "flag:'wx'", "git('commit','--only'", "git('rev-parse','HEAD^')===before",
+                "git('push','origin','HEAD:refs/heads/main')", 'assert.equal(remote(),head)')
         paths = re.findall(r'Identificador del MCP \x60([\w-]+)\x60', read('+soporte/mesa/plantilla.md'))
         self.assertEqual(paths, [k + '-pioneros' for k in ('cartera', 'tareas', 'encargos', 'mesa', 'gastos')])
         ordered('+soporte/eventos/pages.mjs', 'guard(a.base===base', 'possibleDuplicate:true',
@@ -39,12 +44,31 @@ class Mesa(unittest.TestCase):
 
     def test_actualizacion(self):
         """Contrasta la publicación del hash y las condiciones que protegen ediciones locales."""
-        ordered('+soporte/editor/live.mjs', "ws.close(4001", 'ws.send(revision)', 'webSocketMessage(ws)')
+        ordered('+soporte/editor/live.mjs', "ws.close(4001", 'ws.send(revision)', 'ws.close(1011',
+                'status:204', "path!=='/live'", 'status:403', 'status:101', 'webSocketMessage(ws)', 'ws.close(1008')
+        course_node(r'''
+        import {FolioLive} from './editor/live.mjs'
+        const revision='3'.repeat(40), observed=[]
+        const socket=(exp,send)=>({deserializeAttachment:()=>({exp}),send,close:n=>observed.push(n)})
+        const active=socket(Date.now()/1000+3600,v=>observed.push(v))
+        const expired=socket(1,()=>assert.fail())
+        const broken=socket(Date.now()/1000+3600,()=>{throw Error('transporte')})
+        const server=new FolioLive({getWebSockets:()=>[active,expired,broken]})
+        assert.equal((await server.fetch(new Request('https://internal.invalid/live'))).status,403)
+        const req=new Request('https://internal.invalid/publish/'+revision,{method:'POST'})
+        assert.equal((await server.fetch(req)).status,204)
+        server.webSocketMessage(active)
+        assert.deepEqual(observed,[revision,4001,1011,1008])
+        ''','editor/live.mjs')
         ordered('+soporte/editor/resumen.js', "r.status==='Registrado'", 'r.currency===code',
                 'when.setUTCMonth(when.getUTCMonth()-1)', 'new WebSocket(', 'ws.onmessage=',
                 'pendienteMesa=data', 'const libre=()=>!dirty&&!saving', "api('pages?evento='+evento)",
                 'page===actual&&page?.rev===rev', 'refreshPages(data)')
         self.assertNotIn('setInterval(', read('+soporte/editor/resumen.js'))
+        ordered('+soporte/editor/build.py', "p?.rec&&!p.doc", 'cartera-pioneros/proyectos',
+                'tareas-pioneros/tareas', 'relatedBase(p,b)', "all:false,date:''")
+        ordered('+soporte/editor/storage.mjs', 'if(depth>17)return', "e.mode==='40000'",
+                "e.mode==='100644'", 'page(f)||source.test(f)', "walk(n.hash,'notes',0)")
 
     def test_plantilla(self):
         """La plantilla aparece al listar y al leer. callPage rechaza su edición."""

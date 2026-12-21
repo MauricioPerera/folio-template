@@ -12,6 +12,11 @@ for (const x of ['log','a/INDEX','..','CON','a/'.repeat(16)+'b','e'.repeat(101)]
 assert.equal(resolveLink('a/b','../c.md#x'),'c')
 assert.equal(resolveLink('a/b','https://example.invalid/x.md'),null)
 assert.throws(()=>parseNote('---\ntype: Nota\ntype: Otra\n---\nx'))
+assert.throws(()=>parseNote('---\ntype: Nota\nlista: &a [*a]\n---\nTexto','a'))
+const flow=parseNote('---\n{type: Nota, extra: yes}\n---\nTexto','a')
+const after=parseNote(patchNote(flow,{status:'draft'}),'a')
+assert.equal(after.data.extra,'yes')
+assert.equal(after.data.status,'draft')
 const p=parseNote('---\ntype: Nota\nextra: 42\n---\nTexto','a')
 assert.equal(parseNote(patchNote(p,{status:'draft'}),'a').data.extra,42)
 const at='2026-01-02T00:00:00Z'
@@ -32,6 +37,13 @@ assert.equal(parseNote(recordChange('---\ntype: Nota\n---\nNueva','a',p,true,at)
 
     def test_transaction_order(self):
         """Comprueba el orden del bloqueo, comparación, commit acotado y restauración."""
+        ordered('server.js', 'function save(', 'hash(old))!==rev', 'transaction(pending,verb+',
+                '.slice(0,80))', 'transaction(pending,message,{auto:false,expected:{head,branch}})',
+                'function importBatch(', 'read(path)!==null', "transaction(pending,'Importar '+pages.length+' páginas en Folio')")
+        ordered('notebook.js', 'maxBuffer:64*1024*1024', 'function snapshot(', 'const unique=[...new Set(ids)]',
+                "['cat-file','--batch']", 'function preview()', 'classic.push(pathOf(id))', 'broken.push([pathOf(id),pathOf(target)])',
+                'concepts:notes.size-classic.length', 'function maintain(', 'summary.revision!==revision',
+                "if(!['migrate','refresh'].includes(action)) fail(400", '{auto:false})', 'return {changed}')
         ordered('notebook.js', 'function lockNotebook(', "code:'BUSY'", 'const release=lockNotebook()',
                 'finally{release()}', 'function commitChanges(', 'if(expected&&', 'dirty.some(',
                 'if(!pending.size) return 0', 'atomic(path,bytes', "scoped(['commit','--only'",

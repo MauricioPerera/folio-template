@@ -94,7 +94,7 @@ python -B -m knowledge.checks.integral entregas ../folio-evidencia
 | --- | ---: | --- |
 | editor | 123 | 54 posiciones V8 de las suites originales, incluidas ramas de navegador. |
 | cloudflare | 48 | 53 posiciones en el laboratorio del ZIP. Incluye navegación del lector, consentimiento y formularios reales de navegador. |
-| recorrido | 3 | Guardado, adjuntos, restauración, exportación y consola. Límites del proveedor HTTP local. Importación rechazada, descarte en pantalla de una respuesta tardía al cambiar de alcance, selección de fuentes con casillas y una sola cita entre varias fuentes. Escape deja el diálogo abierto durante la petición de guardado. Se cierra después del commit. |
+| recorrido | 3 | Guardado, adjuntos, restauración, exportación y consola. Una cita con huella distinta y otra anterior al alta mantienen visible la ficha actual con advertencia. Límites del proveedor HTTP local. Importación rechazada, descarte en pantalla de una respuesta tardía al cambiar de alcance, selección de fuentes con casillas y una sola cita entre varias fuentes. Escape deja el diálogo abierto durante la petición de guardado. Se cierra después del commit. |
 | paginacion | 3 | Cinco commits sin evento y un aporte posterior. Confirmaciones repetidas antes y después de avanzar la rama. Filtros con acentos y separadores sobre una ficha retirada, eliminada y reincorporada. |
 | entregas | 2 | Diferencia entre disco y Git al empaquetar, tipos y tope por tabla con SQLite en memoria. Se aceptan dos tablas de 10.000 filas en una llamada y se rechaza la fila 10.001 en la segunda. |
 

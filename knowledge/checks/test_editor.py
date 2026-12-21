@@ -23,7 +23,7 @@ assert.equal(templateRemote('https://github.com/example/private'),false)
                 'while(dirty)', "await api('save'", 'page.rev=result.rev', 'dirty=page.text!==text',
                 "i18n('Guardado en Git')", "i18n('Reintentar')")
         ordered('server.js', 'text.length>2000000', 'hash(old))!==rev', 'if(old===text)',
-                'bytes.length>10*1024*1024', 'hash(bytes)!==asset.name', 'transaction(pending,verb')
+                'bytes.length>10*1024*1024', 'hash(bytes)!==asset.name', 'transaction(pending,verb+', '.slice(0,80))\n  return page(id,text)')
         ordered('server.js', 'req.headers.host !== host', "q.get('cuaderno')!==editorKey()",
                 "req.headers.origin !== 'http://'+host", "!== 'application/json'",
                 '64000000:20000000', "git('log','-50'", "server.listen(port,'127.0.0.1')")

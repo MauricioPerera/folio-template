@@ -7,6 +7,8 @@ tags: ['folio', 'kdd', 'formatos']
 
 # Identidad, formatos y cambios persistentes
 
+Los enlaces **ZIP** abren la entrega oficial de Folio 0.11.0. Para consultar las líneas de la etiqueta, [verifica el paquete](../validacion.md) y abre la ruta indicada dentro de `folio-cloudflare-0.11.0/`.
+
 ## Mismo nombre, objetos diferentes
 
 | Objeto | Identidad | Versión comprobable |

@@ -35,6 +35,14 @@ class Pioneros(unittest.TestCase):
           readBlob:async ref=>new Blob([data.get(ref)]),
           readFile:async({ref})=>new Blob([data.get(ref)])}
         const env={REPO:'local',NOTEBOOK:{get:async()=>repo}}
+        const empty='0'.repeat(40)
+        const entry=(name,mode='100644')=>({name,mode,hash:'nuevo'})
+        const inspect={log:async({ref})=>[{hash:ref,treeHash:'raiz'}],
+          readTree:async id=>id==='raiz'?[entry('notes','40000')]:
+            [entry('index.md'),entry('log.md'),entry('fuentes','40000'),entry('café','40000'),entry('apta.md')]}
+        const delta=await describe({REPO:'local',NOTEBOOK:{get:async()=>inspect}},empty,b)
+        assert.deepEqual(delta.pages,['apta'])
+        assert.equal(delta.partial,true)
         const custom='f'.repeat(40)
         data.set(custom,text('Dot').replace('Pendiente','En espera'))
         const admitted=await describe(env,custom,b)
@@ -75,10 +83,13 @@ class Pioneros(unittest.TestCase):
         """Coteja de forma estática el orden de los controles de acuse, renovación, límites y reserva temporal de la entrega."""
         ordered('+soporte/eventos/worker.mjs', "name='folio.notebook.changed'", 'AbortSignal.timeout(10000)',
                 "name:'folio_renew_events'", 'expires=unixepoch()+86400', 'await verifyAssignments(env,recent)',
-                'Math.min(86400,', 'INSERT OR REPLACE INTO receiver', 'async function drain(', 'LIMIT 10',
+                'if(!await verify({id:key,url,secret}))', 'ttl=p.ttlMs??86400000', 'ttl<1000',
+                'Math.min(86400,Math.floor(ttl/1000))', 'INSERT OR REPLACE INTO receiver', 'async function drain(', 'LIMIT 10',
                 'can_write=1', 'listUserGrants(', 'due=unixepoch()+120', 'await post(sub,row.id',
                 'status>=200&&status<300', 'Math.min(3600,30*2**', "type!=='cf.artifacts.repo.pushed'",
-                'INSERT OR IGNORE INTO inbox', 'env.LIVE.get(', 'msg.ack()', 'await drain(env)')
+                'INSERT OR IGNORE INTO inbox', 'env.LIVE.get(', 'msg.ack()', 'await drain(env)',
+                'async scheduled(', 'DELETE FROM inbox WHERE sent<unixepoch()-2592000', 'await drain(env)')
+        self.assertIn("crons:['*/5 * * * *']",read('+soporte/eventos/install.mjs'))
 
     def test_receptor(self):
         """Ejecuta cola, renovación y reserva del Worker con SQLite, receptor y concesión locales."""

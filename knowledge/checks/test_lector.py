@@ -38,10 +38,21 @@ class Lector(unittest.TestCase):
         assert.equal(mobileRoute(u('/revisar')).post,true)
         assert.equal(mobileRoute(u('/confirmar-aviso')).post,true)
         assert.equal(mobileRoute(u('/nueva')).post,false)
+        const id='fuentes/aporte-'+path.slice(1),version=v.slice(3),grupo='1'.repeat(64)
+        assert.deepEqual(parseCitation(u(path+v)),{id,view:'',version,number:0})
+        assert.deepEqual(mobileRoute(u('/')),{action:'inicio',post:false,lang:undefined})
+        for(const action of ['editar','nueva'])
+          assert.deepEqual(mobileRoute(u(path+'/'+action+v)),{action,id,version,lang:undefined})
+        assert.deepEqual(mobileRoute(u(path+'/resolver'+v+'&grupo='+grupo+'&lang=en')),
+          {action:'resolver',id,version,lang:'en',grupo})
         """)
 
     def test_confirmacion(self):
         """Comprueba en el código la presencia y el orden de los controles de corrección y resolución."""
+        ordered('@src/mobile-view.mjs','errors.FULL','used>=capacity*.8?')
+        ordered('@src/mobile.mjs','const commit=await commitHuman(', 'saved=await replay()',
+                "e.code==='STALE_BASE'", 'ctx=await current(', "e.code==='REVIEW_REQUIRED'",
+                "ticket:form.ticket,data,item,head,code:'UNKNOWN'")
         ordered('@src/mobile-model.mjs', 'const lifetime=60*60*2', "const writer='human:movil'",
                 'hash(form.ticket)', 'hash(form.contenido)!==grant.digest', 'source===contributionText(',
                 'grant.base!==state.head.hash', 'grant.rev!==item.rev', '!sameOrigin(data,item)',

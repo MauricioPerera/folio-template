@@ -20,7 +20,7 @@ class Interfaz(unittest.TestCase):
         ordered('web/app.js', 'const resume=initLanguage(', 'if((dirty||saving)&&!await flush())',
                 'setTimeout(flush,1800)', 'if(saving) return saving', 'while(dirty)',
                 "api('save',{id:page.id,rev:page.rev,text})", 'page.rev=result.rev', 'dirty=page.text!==text',
-                "i18n('Reintentar')", "api('version?id='", "prior.rev===citation.get('rev')", "dialog.showModal()")
+                "i18n('Reintentar')", "openPage(target,true)", "api('version?id='", "prior.rev===citation.get('rev')", "dialog.showModal()")
 
     def test_vistas(self):
         """Ejecuta las tres pruebas puras de persistencia de vistas, calendario y gráficos."""

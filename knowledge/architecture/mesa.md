@@ -116,3 +116,31 @@ Se recortan comercio, moneda y folio. Si falta el nombre se muestra «Sin identi
 Para comparar comercio y folio se aplica NFKC, se pasa a minúsculas y se conservan solo letras y números Unicode. Con el mismo comercio y dos folios no vacíos tras normalizar, la igualdad de folios decide la coincidencia. Si alguno queda vacío se exige igualdad de fecha, moneda e importe.
 
 Fuentes en [Pioneros · soporte/eventos/gastos.mjs L5–33](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/eventos/gastos.mjs#L5-L33).
+
+## Creación o reanudación de la mesa de trabajo
+
+El instalador valida el proyecto y el archivo de configuración, las cinco páginas OKF y los destinos de sus enlaces. Exige `main` sin cambios en el clon y comprueba que todas las URL de lectura y de publicación de `origin` den exactamente el destino HTTPS de Artifacts para la cuenta, el espacio y `folio.git`. Busca el último commit de la página de mesa con la marca `Pioneros · Instalar mesa de trabajo`. Si lo encuentra, deben existir todas las rutas y coincidir los textos iniciales de ese commit al recortarlos. No sustituye las ediciones posteriores. Sin esa marca exige que no exista ninguna de las rutas.
+
+Tras verificar la cuenta obtiene acceso temporal de escritura y consulta `refs/heads/main` en el remoto. Para iniciar, esa cabeza debe coincidir con la local. Crea los archivos en modo exclusivo y confirma solo esas rutas. Si la cabeza local difiere de la remota observada, permite publicar únicamente cuando el asunto del último commit coincide con la marca y el primer padre de HEAD es la cabeza remota que observó. Así puede reanudar una publicación interrumpida. Al final lee de nuevo el remoto y exige igualdad con la cabeza local.
+
+Fuentes en [Pioneros · soporte/mesa/install.mjs L10–31](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/mesa/install.mjs#L10-L31), [Pioneros · soporte/mesa/install.mjs L32–59](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/mesa/install.mjs#L32-L59).
+
+## Respuesta y cierre del canal en vivo
+
+En el objeto privado `FolioLive` un POST a `/publish/<revisión>` con 40 dígitos hexadecimales minúsculos recorre los sockets y devuelve 204. Para cada uno coteja el vencimiento guardado en segundos con la hora actual. Si falta un vencimiento futuro cierra con 4001. De lo contrario envía la revisión. Ante un error durante esa comprobación o el envío intenta cerrar con 1011. La comprobación de una sesión ya abierta ocurre al publicar. El objeto no programa una alarma individual.
+
+Para una apertura exige `/live`, `Upgrade` igual a `websocket` sin distinguir mayúsculas y `X-Expires` numérico en el futuro. Acepta el extremo servidor, guarda el vencimiento como adjunto y responde 101 con el extremo cliente. El resto recibe 403. Si el cliente envía un mensaje se cierra con 1008. Al recibir el cierre del otro extremo se reproduce el código y la razón.
+
+Fuentes en [Pioneros · soporte/editor/live.mjs L1–24](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/live.mjs#L1-L24).
+
+## Tareas que el panel asocia a una fila de cartera
+
+El ensamblado del editor amplía el panel de proyectos. Si se selecciona una fila de `cartera-pioneros/proyectos` sin página propia, busca una base con ruta `tareas-pioneros/tareas` que además cumpla `relatedBase`. Si existe, conserva el resto de la configuración y asigna a `tasks` una sola entrada `{base:"tareas-pioneros/tareas",all:false,date:""}`. Es una configuración de esa vista en memoria. Esta instrucción no crea una página ni confirma una edición de la fila.
+
+Fuentes en [Pioneros · soporte/editor/build.py L54–58](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/build.py#L54-L58).
+
+## Rutas candidatas del almacén web
+
+El recorrido parte de `notes` en modo 40000 a profundidad cero. Desciende solo por árboles de ese modo y se detiene por encima de profundidad 17. Incorpora archivos de modo 100644 que terminen en `.md` con ruta admitida por `validPath` o que estén en `notes/fuentes/` y se llamen `criterios-`, `propuestas-` o `sugerencias-` seguidos de 64 hexadecimales minúsculos y `.json`. La profundidad del recorrido es distinta del máximo de 16 segmentos impuesto al identificador de la página.
+
+Fuentes en [Pioneros · soporte/editor/storage.mjs L5–6](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/storage.mjs#L5-L6), [Pioneros · soporte/editor/storage.mjs L27–40](https://github.com/MauricioPerera/pioneros-ia/blob/84e65bbc43b3599768c7e576e174e7ace7fb5e74/soporte/editor/storage.mjs#L27-L40), [ZIP · core/web/okf.js L16–23](https://github.com/MauricioPerera/folio-template/releases/tag/v0.11.0).

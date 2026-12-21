@@ -6,7 +6,7 @@ tags: ['folio', 'kdd', 'mesa']
 task: folio_mesa
 intent: 'Ubicar las ampliaciones web de la clase 05, la escritura de páginas y los cálculos visibles para la persona.'
 target: knowledge/architecture/mesa.md
-signature: 'perform(env, name, a) → Promise de listado, lectura, coincidencia o escritura según la operación. callPage(env, p) → Promise de contenido MCP. expense(body, args) → duplicate o row y body. FolioLive.fetch(request) → respuesta asíncrona.'
+signature: 'perform(env, name, a) → Promise de listado, lectura, coincidencia o escritura según la operación. callPage(env, p) → Promise de contenido MCP. expense(body, args) → duplicate o row y body. FolioLive.fetch(request) → Promise de Response con estado 101, 204 o 403.'
 test_command: 'python -m unittest knowledge/checks/test_mesa.py'
 test_runner: python-unittest
 oracle_files: ['knowledge/checks/test_mesa.py']
@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_mesa.py
-tests_sha256: '32e7e159522c292234886608303ca4b425c693c82b9f6e746f7a12819ca8df53'
+tests_sha256: '12a1c2886a31b8b56a55c0d18fc998b62978149aa7f2a95ea2b8de32bd1f2163'
 touch_only: ['knowledge/architecture/mesa.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -26,7 +26,7 @@ Ubicar las ampliaciones web de la clase 05, la escritura de páginas y los cálc
 
 ## Interface
 
-perform(env, name, a) → Promise de listado, lectura, coincidencia o escritura según la operación. callPage(env, p) → Promise de contenido MCP. expense(body, args) → duplicate o row y body. FolioLive.fetch(request) → respuesta asíncrona.
+perform(env, name, a) → Promise de listado, lectura, coincidencia o escritura según la operación. callPage(env, p) → Promise de contenido MCP. expense(body, args) → duplicate o row y body. FolioLive.fetch(request) → Promise de Response con estado 101, 204 o 403.
 
 ## Invariants
 

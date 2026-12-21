@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_contexto.py
-tests_sha256: 'd002ef37af8d4b85c1d96c8288171c9bf801d27b5970b77b1c7b197a4415d296'
+tests_sha256: 'ac96fbc136e8d20a67279360a94a3d9e44e420cd51ee30a23cde65b97c04dca3'
 touch_only: ['knowledge/architecture/contexto.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -32,7 +32,7 @@ ingest(env, access, input, original, name, index, state) → Promise con estado 
 
 El conector usa su D1 para el contexto de WhatsApp. Dos entregas con la misma identidad y contenido conservan una entrada. La búsqueda de un respaldo anterior exige proyecto, tipo y SHA-256 completo. Una referencia por sí sola no certifica que Dot haya avisado.
 
-Distinguir el alcance real de captura y la escucha, la igualdad de cantidades y la igualdad de archivos, y los pendientes de referencia y de transcripción. Una candidatura ausente o `found=null` no confirma un respaldo. Para texto completo se usa la [lectura exacta](../architecture/contexto.md).
+Distinguir el alcance real de captura y la escucha, la igualdad de cantidades y la igualdad de archivos, y los pendientes de referencia y de transcripción. Una candidatura ausente o `found=null` no confirma un respaldo. Para texto completo se usa la lectura exacta cuando existe la entrada privada. Una importación histórica solo en Git [se comporta de forma distinta según el ensamble](../architecture/contexto.md#lectura-por-id-de-una-importación-histórica).
 
 La guía exige un origen verificado de forma independiente y las marcas de privacidad antes de procesar el evento. La lectura manual de un álbum está limitada a una celda por selección, de la 1 a la 100. El observador puede recibir las imágenes hijas por separado.
 
@@ -53,7 +53,7 @@ Verifica la identidad de cada actor. Conserva mensajes y transcripciones como da
 
 `python -m unittest knowledge/checks/test_contexto.py`
 
-- `test_ensamble` — Contrasta las dos huellas exigidas por la clase con el ZIP y el encaminamiento privado.
+- `test_ensamble` — Coteja las huellas y ejecuta la lectura histórica de ambos ensambles sobre Git y SQLite temporales.
 - `test_lectura` — Ejecuta la ingesta real y la búsqueda por texto, nombre e ID con SQLite local.
 - `test_recibos` — Ejecuta la prueba upstream de historial de respaldo por SHA completo tras 10 000 referencias.
 - `test_segundo_compartido` — Ejecuta el filtro de cantidades con chats distintos en el mismo segundo, su reaparición y la salida posicional.

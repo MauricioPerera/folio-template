@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_editor.py
-tests_sha256: 'cf8011754cf971d39146252a73625ce4334589920e8b303d6fac49eb36038486'
+tests_sha256: 'e0517e91f0acd37e1289fd8c910a6921be5284d04b84b3dbc88bec520533b813'
 touch_only: ['knowledge/architecture/editor.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -30,11 +30,11 @@ changed(event) → edición local. flush() → guardado asíncrono. POST /api/sa
 
 ## Invariants
 
-Cada guardado compara la huella del texto anterior con rev. La creación espera null. Un conflicto conserva la edición pendiente. La identidad y la rama habilitan operaciones distintas de la simple apertura del editor.
+Cada guardado compara la huella del texto leído con rev antes del bloqueo. La creación espera null. La ruta de guardado ordinaria no vuelve a comprobar esa revisión dentro del bloqueo. Un conflicto conserva la edición pendiente. La identidad y la rama habilitan operaciones distintas de la simple apertura del editor.
 
 ## Examples
 
-- Dos ventanas salen de la misma revisión. Al guardar la segunda recibe 409 si la primera ya cambió el archivo.
+- Dos ventanas salen de la misma revisión. La segunda recibe 409 si al leer para guardar ya ve el texto distinto de la primera. Dos procesos que superan la comparación antes de la primera confirmación pueden guardar en secuencia sin un 409.
 - Una ubicación equivocada del editor devuelve 409 para una cita con clave de otro cuaderno.
 - Si otro proceso usa 4317 y no se indicó PORT, el editor intenta un puerto libre.
 

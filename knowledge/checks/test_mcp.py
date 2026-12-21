@@ -15,6 +15,10 @@ class MCP(unittest.TestCase):
             self.assertEqual(set(names), expected)
             ordered(file, "tool('folio_events'", 'if(access.write&&access.suggest===true)',
                     "tool('folio_propose_resolution'", 'if(access.write)', "tool('folio_propose_contribution'")
+        for source in ('web/comparison.js','@core/web/comparison.js'):
+            ordered(source, 'const validHead=', '[a-f0-9]{40}|[a-f0-9]{64}', 'if(same(group.propuesta)',
+                    'export function proposal(', 'validHead(input.base)', 'if(!result)return null',
+                    "check(base===head,'STALE_BASE')")
         ordered('@src/installed.mjs', 'export const installed=[]')
         ordered('@src/protocol.mjs', "request.method!=='POST'", "'application/json'", 'MCP-Protocol-Version')
 
