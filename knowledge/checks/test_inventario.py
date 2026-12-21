@@ -47,28 +47,28 @@ PACKAGES = {
 # Each digest covers contract (except test seal), architecture and the test module.
 # The inventory's own module is sealed solely in its contract to avoid a circular digest.
 REVIEWED = {
-    'actualizaciones': 'd6e9deda66608bef2bbed4a722bd1ba23bef7f000247dcab4a7290c3bfc0034c',
+    'actualizaciones': '56a4b8077f65b4ddbdd18ae3919ade7f95d99fc21855f3bccea4ea5b8aa9d1e9',
     'aportes': '1be1c0161b68ed895ecf2862bbe8c5cc330352cddf04e60d7718b2a94f6d168b',
     'asistente': '1f33c4cf98b2f5e2338def086289bcb977c64c3b536e351948072e37b35d4aec',
     'autorizacion': '112bffebebbf0e9909ffc4d1b95850b862e819b9b3dc2008959a0a0746fc9aac',
     'bloques': '58584d7884bfa0300e4eaa0ac0521aae83e402a9b55da9acb1bf1517e17e6ca1',
     'comparaciones': '17d4a9fa2971caff4289c0eaacf24490e48e7dc578d913f67470ab5e025e0f10',
-    'contexto': '518922f6dea9c62600700323145fd73b118225a58a9f846ec08a928b7ba592cb',
+    'contexto': '04047b53e7033ad86210a29727e423607ebfa724c8f6f149fee5aef2071869d9',
     'cuaderno': 'b874c6f9d150945aab98977b7a0af7364d3a192586bbe2137df9f02c1bc27bae',
     'datos': '306abd70bd465acc031012014b5d062bebd93f39e3b5fb716922e5782f974e71',
     'distribucion': 'f2afe9688bd6d827949e572c42c10c47fa82b8801fdc8b6dc5c7ba8b919843ec',
     'editor': '41c89229c58a785796fe956ff9eac599d17bcb0b15dbfd41b55a90aca0f7c032',
     'evidencia': '7a65c326ddb7f2860453f798636bbde40c21c4592784fdc9ff4c5dd6984e9d87',
     'interfaz': 'f61e2af784f7a06ca64a0f797817bf5761c85ba3c62c1eff90f593b355feaeec',
-    'inventario': '32bf532b75efcb46099f7d0845230fa2aa0f1ea00f73aca78748f1acbc8a5d86',
+    'inventario': 'ae9fd0893aebc9da02ab3de7e232dc65f6106c88d1f1581ef5b9a95a442d1ff1',
     'lector': 'bdbfdd9edf128ecb8ef77ba213949d2a1f9a7ebc87ded4cec8bb1737eae488ca',
     'mcp': 'db494a9fe7628c84dcaf2d5ee58fa55fcd4a91f14bf1f26dc00e875318d61940',
     'mesa': '7632376588d886bb37598565c4c9225ffc4002198ca090132e99d2395fc93e1a',
     'nube': '168bd61fb121e8c393bebd642b7b59de8a1c943e013a40986746d44627faf024',
     'pioneros': 'cb24100c9cdd3ffffd83fc7e71c0bc75ffac790017daae473dbaab4fe6b6f6a2',
     'proyectos': '9ca7f5dee477d37d7e88b1aca98bf18e22d88b8a3e5194f0334026841bfb7f48',
-    'sincronizacion': 'd47d5a7ff0996df7b02f45ecba816edc6dc2ec518d2133503eb75c95a3f243eb',
-    'trazabilidad': '2d567905bec1b1f70003c0807e5111990678e1505e8b81f56eada3b6ca9a18fe',
+    'sincronizacion': 'c09548420600959abf6d323067b9955e76116fa2d485e98d110d756ddff73821',
+    'trazabilidad': '0b28a61c73d6182d9ec60b1198e52dca0687f217f0b3c1fa11a733d0581ba31b',
 }
 
 SHARED = {
@@ -137,19 +137,22 @@ def sqlite_returning():
         raise ValueError('Se requiere SQLite de Python con DELETE RETURNING') from exc
 
 
+def validator_checkout(repo, revision):
+    validator_files(repo, revision)
+    if (git(repo, 'rev-parse', 'HEAD').decode().strip() != revision or
+            git(repo, 'diff', '--no-ext-diff', '--name-only', revision, '--', 'scripts')):
+        raise ValueError('El validador no corresponde a la revisión revisada')
+
+
 def preflight(mode):
     sqlite_returning()
     revisions = [(ROOT, BASE), (PI, PION)]
     if mode == 'all':
         revisions.append((TOOLS, VALIDATOR))
-        validator_files(TOOLS, VALIDATOR)
+        validator_checkout(TOOLS, VALIDATOR)
     for repo, sha in revisions:
         if git(repo, 'cat-file', '-t', sha).strip() != b'commit':
             raise ValueError(f'Falta el commit {sha}')
-    if mode == 'all':
-        if (git(TOOLS, 'rev-parse', 'HEAD').decode().strip() != VALIDATOR or
-                git(TOOLS, 'diff', '--no-ext-diff', '--name-only', VALIDATOR, '--', 'scripts')):
-            raise ValueError('El validador no corresponde a la revisión revisada')
     if PACKAGE.name not in PACKAGES or PACKAGES[PACKAGE.name] != CLOUD:
         raise ValueError('Se esperaba el ZIP de Cloudflare')
     for name, sha in PACKAGES.items():
@@ -287,7 +290,16 @@ class Inventario(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'difiere'):
                 validator_files(root, sha)
             f.write_bytes(b'pass\r\n')
+            validator_checkout(root, sha)
+            git(root, 'update-index', '--no-skip-worktree', '--', 'scripts/control.py')
+            attrs = root / '.gitattributes'
+            attrs.write_bytes(b'scripts/*.py -text\n')
             validator_files(root, sha)
+            self.assertEqual(git(root, 'diff', '--name-only', sha, '--', 'scripts').strip(), b'scripts/control.py')
+            with self.assertRaisesRegex(ValueError, 'no corresponde'):
+                validator_checkout(root, sha)
+            attrs.write_bytes(b'scripts/*.py text eol=crlf\n')
+            validator_checkout(root, sha)
 
     def test_carpeta(self):
         """Ninguna suite puede depositar resultados en la plantilla o en el adaptador."""

@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_actualizaciones.py
-tests_sha256: '13ecc2886e688207e55fb456beea709d6126e3e566e8c082b5fbc85cc11c8a80'
+tests_sha256: '191162bc8112ba2e7f377a9140fa2facb9471ca58b1703d0cf48800b3587b6a5'
 touch_only: ['knowledge/architecture/actualizaciones.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -32,7 +32,7 @@ verifyCatalog(envelope,component,key=PUBLIC_KEY) → release · planUpdate(direc
 
 El catálogo delimita el programa. Se comprueba el plan de nuevo antes de tocar archivos. Un conflicto conserva la edición ajena. La activación del servicio comprueba destino, versión, recursos y respaldo por separado. Se exige una única versión al 100 % del tráfico y una versión más reciente identificable (`TRAFFIC`).
 
-Una recuperación sin operación abierta devuelve `action=recover`, `status=current` y `mode=none` con componente y tres listas vacías. `installPlan` requiere un plan recalculado en estado `ready` con la misma huella. Solo para el editor se comprueba el proceso en ejecución y se exige que esté cerrado. La actualización local del adaptador puede devolver `verified:true` con `commit:null`, `checks.history:false` y `checks.protectedTree:false`. La comprobación del recibo para volver es propia de cada componente.
+Una recuperación sin operación abierta devuelve `action=recover`, `status=current` y `mode=none` con componente y tres listas vacías. `installPlan` requiere un plan recalculado en estado `ready` con la misma huella. Solo para el editor se comprueba el proceso en ejecución y se exige que esté cerrado. La actualización local del adaptador puede devolver `verified:true` con `commit:null`, `checks.history:false` y `checks.protectedTree:false`. El recibo más reciente debe identificar una actualización y su versión de destino. Los campos de `state` distinguen editor y adaptador. El orden de las propiedades, la huella antes de añadir `plan` y la proyección `RECOVERY_PENDING` se especifican en [forma del plan](../architecture/actualizaciones.md#forma-del-plan-y-del-resultado-de-instalación).
 
 `POST /api/updates` exige solo `action` con `review`, `undo` o `recover`. Devuelve una [vista del plan y de sus errores](../architecture/actualizaciones.md#consulta-del-plan-desde-el-navegador). Desde la pantalla se consulta el plan y se muestra el comando para la terminal.
 

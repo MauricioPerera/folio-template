@@ -14,7 +14,7 @@ budget:
   cyclomatic_max: 1
   nesting_max: 1
 tests: knowledge/checks/test_sincronizacion.py
-tests_sha256: '8a7905bec59f10c6e3eebd02848e22264eae5acdcfc8a1abba6ce806f5dc2c75'
+tests_sha256: '74310976f1d5b686a8e7d505b01318bfc113727f1fc56fe92eae0831b121a25c'
 touch_only: ['knowledge/architecture/sincronizacion.md']
 deps_allowed: ['Git', 'Node 24', 'Python 3.11', 'stdlib']
 forbids: ['runtime-changes', 'live-accounts', 'network-in-tests']
@@ -32,7 +32,7 @@ sync({action, target, branch, key, head, remote, choices}) → promesa de estado
 
 La operación vuelve a verificar destino, rama, cabeza y limpieza. La integración valida rutas y detecta decisiones incompatibles. La copia requiere historial completo y rama activa.
 
-La aplicación y la regeneración posterior de índices son transacciones distintas. `indexWarning` puede acompañar a `applied:true`. La advertencia obliga a revisar los índices antes del envío, sin repetir la integración ya confirmada.
+La aplicación y la regeneración posterior de índices son transacciones distintas. `indexWarning` puede acompañar a `applied:true`. Se recomienda revisar los índices antes del envío, sin repetir la integración ya confirmada. La advertencia no añade un bloqueo persistente al envío.
 
 Para `apply` y `push` se reenvía `remote` exactamente, incluso `""` en la creación de rama. Se coteja al listar la rama remota. La integración posterior reutiliza ese valor sin bloquear la rama en el servidor. Sin retraso, `apply` devuelve la comparación. El [contrato de valores](../architecture/sincronizacion.md#valores-que-separan-estado-comparación-y-operación) distingue cada resultado.
 

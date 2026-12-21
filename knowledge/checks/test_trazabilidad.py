@@ -49,6 +49,18 @@ def external(url):
     return destinations(fields[0], fields[2]).get(path) == fields[1]
 
 
+def citation_lines(origin, filename):
+    """Cuenta líneas en la fuente citada, incluso en sistemas sin distinción de mayúsculas."""
+    if origin == 'ZIP':
+        return len(cloud()[filename].decode('utf8').splitlines())
+    project, repo, rev = (('pioneros-ia', PI, PION) if origin == 'Pioneros'
+                          else ('folio-template', ROOT, BASE))
+    if destinations(project, rev).get(filename) != 'blob':
+        raise ValueError('No existe el archivo citado en la revisión indicada ' + filename)
+    blob = git(repo, 'cat-file', 'blob', rev + ':' + filename)
+    return len(blob.decode('utf8').splitlines())
+
+
 def instructions_match(repo, base):
     original = git(repo, 'show', base + ':AGENTS.md')
     views = {
@@ -175,7 +187,7 @@ class Trazabilidad(unittest.TestCase):
                     self.assertEqual(url, URL + prefix + '/' + filename + '#L' + start + ('-L'+end if end else ''))
                     key = ('+' if origin else '') + filename
                 if key not in refs:
-                    refs[key] = len(read(key).splitlines())
+                    refs[key] = citation_lines(origin, filename)
                 self.assertTrue(1 <= int(start) <= int(end or start) <= refs[key], (path.name, label))
                 total += 1
             if path.parent.name == 'architecture' and path.stem != 'inventario':
@@ -271,6 +283,11 @@ class Trazabilidad(unittest.TestCase):
             self.assertFalse(external(prefix + rev + '/no-existe-folio-inventario.txt'))
             self.assertFalse(external(URL + project + '/tree/' + rev + '/README.md'))
             self.assertTrue(external(URL + project + '/tree/' + rev))
+        self.assertGreater(citation_lines(None, 'server.js'), 300)
+        self.assertTrue((ROOT / 'knowledge/index.md').is_file())
+        for candidate in ('knowledge/index.md', 'Server.js', 'web', '../server.js'):
+            with self.subTest(candidate=candidate), self.assertRaises(ValueError):
+                citation_lines(None, candidate)
         self.assertTrue(external(URL + 'folio-template/tree/' + BASE + '/web'))
         self.assertFalse(external(URL + 'folio-template/blob/' + BASE + '/web'))
         for project, rev in [('folio-template', BASE), ('pioneros-ia', PION), ('KDD', VALIDATOR)]:

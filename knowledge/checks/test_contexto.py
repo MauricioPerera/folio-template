@@ -24,7 +24,8 @@ class Contexto(unittest.TestCase):
         ordered('+guias/06.txt','primeros 16 caracteres del hash','list_folder_page','next_page_token',
                 'SHA-256 completo, tamaño y tipo','reintenta sin subir','reutiliza el ID privado anterior',
                 'Agrupa las solicitudes simultáneas por SHA-256','vuelve a comprobar la carpeta',
-                'conserva la anterior y avisa sin borrar archivos')
+                'conserva la anterior y avisa sin borrar archivos', 'usa el nombre wa- seguido del hash y su extensión',
+                'wa- seguida de los primeros 32 caracteres del SHA-256', 'No cambies los nombres de archivo en Drive')
         ordered('+guias/06.txt','Si solo falla Folio','a los 2, 5, 15 y 60 minutos sin volver a subirlo',
                 'pendiente por evento de mensaje', '30 segundos, 2, 5 y 15 minutos', 'un reintento pendiente por evento')
         policy = read('+guias/06.txt').split('INICIO DE POLÍTICA PARA DOT', 1)[1].splitlines()[1]
@@ -324,6 +325,19 @@ class Contexto(unittest.TestCase):
         assert.deepEqual(lookup.found,[false])
 
         assert.deepEqual((await ask([check,{key:'f'.repeat(32),sha:'b'.repeat(64)}])).found,[false,null])
+        // El mismo sufijo vacío vale para el conteo, pero no para la prueba histórica.
+        const refId=check.sha.slice(0,32)
+        add(refId,'4'.repeat(16),check.sha)
+        const reference=ref=>db.prepare("UPDATE folio_context SET record=json_set(record,'$.origen.referencia',?) WHERE note=?").run(ref,refId)
+        reference('ref:archivo:')
+        assert.equal((await ask([])).pending.length,0)
+        add('f'.repeat(32),'5'.repeat(16),null)
+        assert.equal((await ask([])).pending.length,3)
+        assert.deepEqual((await ask([check])).found,[false])
+        reference('ref:archivo:id incorrecto')
+        assert.deepEqual((await ask([check])).found,[false])
+        reference('ref:archivo:A1_id-2')
+        assert.deepEqual((await ask([check])).found,[true])
         await assert.rejects(ask(Array(301).fill(check)))
         await assert.rejects(ask([{key:clave,sha:'a'}]))
         db.close()

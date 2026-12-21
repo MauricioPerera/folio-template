@@ -29,11 +29,19 @@ class Actualizaciones(unittest.TestCase):
         """)
         ordered('@scripts/deployment.mjs', '/^[0-9a-f]{64}$/.test(attempt.confirmed)',
                 'previousPlan:attempt?.confirmed||null', 'requirePlan(ctx.plan,confirm)')
+        ordered('scripts/update-engine.mjs', "prior?.plan.action==='update'&&prior.plan.to===version",
+                "git(install.dir,'merge-base','--is-ancestor',prior.commit,state.head)", 'for(const c of prior.plan.changes)',
+                'info.observed=digest(observed)', 'info.plan=digest(info)', 'function pending(install)',
+                "return {...result.info,status:'blocked',blocked:[{reason:'RECOVERY_PENDING'},...result.info.blocked]}")
         ordered('@scripts/guards.mjs', "data.status==='ready'", 'data.plan===confirmation')
         ordered('@scripts/deployment.mjs', 'await rehearse(source,extensions)', 'const copy=await safeCopy(ctx)',
                 'await unchanged(ctx,copy,live)', 'const id=stage(cfg,source,plan.resources.changes,true)')
         ordered('@scripts/guards.mjs', 'live.versions[0].percentage===100', 'function checkBase(', "'DRIFT'")
         ordered('@scripts/maintenance.mjs', "op==='verificar'&&value", 'verifyRecovery(resolve(value))')
+        ordered('@scripts/recovery.mjs', 'async function readTables(', "ORDER BY '+key.join(',')+' LIMIT 50 OFFSET '+rows.length",
+                'rows.length<=10000', 'page.length<50', 'SELECT COUNT(*) AS total', 'count[0]?.total===rows.length')
+        ordered('@scripts/recovery.mjs', 'new Set(keys).size===4', '/^[a-z0-9-]{1,64}$/.test(link.field)',
+                'Number.isInteger(link.length)&&link.length>=20&&link.length<=64')
         ordered('@scripts/recovery.mjs', 'function verifyRecovery(file,context)', 'JSON.parse(readFileSync(file))',
                 "PRAGMA integrity_check", 'function createRecovery(', "'respaldo.folio'", 'verifyRecovery(file,context)',
                 'const check=await readTables', 'current.head===state.head', "'verificacion.json'")
@@ -91,7 +99,14 @@ class Actualizaciones(unittest.TestCase):
           assert.deepEqual(planRecovery(dir),{action:'recover',status:'current',mode:'none',component:'editor',
             changes:[],preserve:[],blocked:[]})
           assert.throws(()=>planUndo(dir),/NO_UNDO/)
-          const result=installPlan(dir,planUpdate(dir,release),release,payload)
+          const fingerprint=({plan,...info})=>assert.equal(plan,hash(JSON.stringify(info)))
+          const update=planUpdate(dir,release)
+          fingerprint(update)
+          assert.deepEqual(Object.keys(update.state),['head','branch','busy','dirty','shallow','remotes'])
+          assert.equal(update.manifest,hash(JSON.stringify(release)))
+          assert.deepEqual(update.compatibility,release.compatibility)
+          for(const change of update.changes)assert.deepEqual(Object.keys(change),['path','action','before','after'])
+          const result=installPlan(dir,update,release,payload)
           assert.equal(result.status,'applied')
           assert.equal(result.files,2)
           assert.equal(planUndo(dir).status,'ready')
@@ -107,11 +122,19 @@ class Actualizaciones(unittest.TestCase):
           const from=setup('0.10.0'),to=setup('0.11.0')
           for(const [path,value] of Object.entries(from))writeFileSync(join(adapter,path),value)
           const bundle={component:'cloudflare',version:'0.11.0',files:hashes(to),bases:{'0.10.0':hashes(from)}}
-          const applied=installPlan(adapter,planUpdate(adapter,bundle),bundle,
+          const newPlan=planUpdate(adapter,bundle)
+          fingerprint(newPlan)
+          assert.deepEqual(newPlan.state,{configuration:hash(JSON.stringify([null,null,null]))})
+          const applied=installPlan(adapter,newPlan,bundle,
             new Map(Object.entries(to).map(([k,v])=>[k,Buffer.from(v)])))
           assert.equal(applied.verified,true)
           assert.equal(applied.commit,null)
           assert.deepEqual(applied.checks,{history:false,program:true,protectedTree:false})
+          const undo=planUndo(adapter)
+          fingerprint(undo)
+          assert.equal(undo.previous,newPlan.plan)
+          assert.equal(installPlan(adapter,undo).version,'0.10.0')
+          assert.throws(()=>planUndo(adapter),/NO_UNDO/)
           put('notes/a.md','# Dos\n')
           assert.ok(planUndo(dir).blocked.some(x=>x.reason==='GIT_STATE'))
           put('server.js','const another=2\n')

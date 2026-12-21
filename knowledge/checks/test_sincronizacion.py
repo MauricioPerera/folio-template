@@ -18,6 +18,12 @@ class Sincronizacion(unittest.TestCase):
                 'remote.username||remote.password||remote.search||remote.hash', "remote.protocol!=='https:'",
                 'remote.hostname!==account_id', 'remote.pathname!==', "'--ttl','120'",
                 "'get-url','--all','origin')!==meta.remote", "'--push','origin')!==meta.remote")
+        ordered('@scripts/remote.mjs', "git('fsck','--strict')", "operation!=='estado')syncReaderCheckout(config())",
+                "git('rev-parse','HEAD')", "git('ls-remote','origin'", "operation!=='estado'&&head!==other")
+        ordered('@scripts/reader.mjs', 'function syncReaderCheckout(', "join(root,'cuaderno')",
+                'loc?.base!==expected.base)return', "const key='folio.reader'", 'if(readerLive(local.vars))',
+                "git('config','--local','--replace-all',key,value)",
+                "else if(has)git('config','--local','--unset-all',key)")
         ordered('@scripts/recovery.mjs','const url=', "meta.remote===url&&meta.default_branch==='main'")
 
     def test_integracion(self):
